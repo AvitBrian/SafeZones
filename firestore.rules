@@ -1,0 +1,120 @@
+rules_version = '2';
+
+// Security rules for the SafeZones app.
+// Deploy with: firebase deploy --only firestore:rules
+//
+// Predictions (userId == "AI", source == "model") are written only by the
+// prediction service in server/, which uses the Admin SDK and is not bound
+// by these rules. Clients can read them and vote on them, nothing else.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isPrediction(data) {
+      return data.get('userId', '') == 'AI' || data.get('source', '') == 'model';
+    }
+
+    // Fields written by FirestoreService.addFlaggedZone, with size limits.
+    function hasValidFlagFields(data) {
+      return data.keys().hasOnly([
+               'latitude', 'longitude', 'location', 'dangerTag', 'timeOfDay',
+               'createdAt', 'userId', 'policeDistance', 'hospitalDistance',
+               'buildingDistance', 'weatherData', 'roadType'])
+        && data.keys().hasAll(['latitude', 'longitude', 'location',
+                               'dangerTag', 'userId', 'createdAt'])
+        && data.userId == request.auth.uid
+        && !isPrediction(data)
+        && data.latitude is number && data.longitude is number
+        && data.location is latlng
+        && data.location.latitude() == data.latitude
+        && data.location.longitude() == data.longitude
+        && data.dangerTag in ['Theft', 'Assault', 'Accident',
+                              'Natural Hazard', 'Other']
+        && (!('timeOfDay' in data)
+            || data.timeOfDay in ['morning', 'afternoon', 'evening', 'night'])
+        && (!('weatherData' in data) || data.weatherData == null
+            || (data.weatherData is map && data.weatherData.size() <= 30))
+        && (!('roadType' in data)
+            || (data.roadType is string && data.roadType.size() <= 40));
+    }
+
+    // A vote, as FirestoreService.voteOnZone writes it: the caller's id is
+    // added to voteIds with "yes" or "no", the matching counter goes up by
+    // one, the other counter and every other field stay the same. A user who
+    // has voted cannot vote again or change the vote.
+    function isValidVote() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let oldVotes = before.get('voteIds', {});
+      let newVotes = after.get('voteIds', {});
+      let up = before.get('upVotes', 0);
+      let down = before.get('downVotes', 0);
+      let vote = newVotes.get(request.auth.uid, '');
+      return after.diff(before).affectedKeys()
+               .hasOnly(['upVotes', 'downVotes', 'voteIds'])
+        && !(request.auth.uid in oldVotes)
+        && newVotes.diff(oldVotes).affectedKeys().hasOnly([request.auth.uid])
+        && newVotes.diff(oldVotes).addedKeys().hasOnly([request.auth.uid])
+        && up is int && down is int && up >= 0 && down >= 0
+        && ((vote == 'yes'
+             && after.get('upVotes', 0) == up + 1
+             && after.get('downVotes', 0) == down)
+         || (vote == 'no'
+             && after.get('downVotes', 0) == down + 1
+             && after.get('upVotes', 0) == up));
+    }
+
+    // The owner removing a flag from the map: only `hidden` (true) and
+    // `hiddenAt` (the server time) are added. The document stays, so the
+    // flag can't come back from the app.
+    function isHideByOwner() {
+      let after = request.resource.data;
+      return resource.data.userId == request.auth.uid
+        && !resource.data.get('hidden', false)
+        && after.diff(resource.data).affectedKeys()
+             .hasOnly(['hidden', 'hiddenAt'])
+        && after.hidden == true
+        && after.hiddenAt == request.time;
+    }
+
+    match /flaggedZones/{zoneId} {
+      allow read: if signedIn();
+
+      // New user flags only; createdAt must be the server time.
+      allow create: if signedIn()
+        && hasValidFlagFields(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      // Predictions accept votes only. User flags have no voting; only the
+      // owner may edit them, keeping the original createdAt, or remove them
+      // from the map.
+      allow update: if signedIn() && (
+        (isPrediction(resource.data) && isValidVote())
+        || (!isPrediction(resource.data) && isHideByOwner())
+        || (!isPrediction(resource.data)
+            && resource.data.userId == request.auth.uid
+            && hasValidFlagFields(request.resource.data)
+            && request.resource.data.createdAt == resource.data.createdAt)
+      );
+
+      // Owners delete their own flags (also used when deleting an account).
+      allow delete: if signedIn()
+        && !isPrediction(resource.data)
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // Profiles: each user reads and writes only their own document, with the
+    // fields AuthService writes.
+    match /users/{userId} {
+      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+             'uid', 'email', 'username', 'location', 'profileImageUrl',
+             'emailVerified', 'flags', 'createdAt', 'firebaseUser',
+             'flagsCount']);
+    }
+  }
+}
