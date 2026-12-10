@@ -1,0 +1,13 @@
+{
+  "places": [
+    {
+      "displayName": { "text": "Station de Police Kimihurura" },
+      "location": { "latitude": -1.9377694, "longitude": 30.0619 }
+    },
+    {
+      "displayName": { "text": "Police post" },
+      "location": { "latitude": -1.9409347, "longitude": 30.0619 }
+    },
+    { "displayName": { "text": "No location" } }
+  ]
+}
