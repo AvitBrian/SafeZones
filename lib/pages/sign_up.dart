@@ -1,15 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:safezones/screens/map_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../Components/button.dart';
 import '../Components/textfield.dart';
+import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../providers/connection_provider.dart';
-import '../utils/constants.dart';
+import '../widgets/auth/auth_form_widgets.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_text_styles.dart';
 import '../utils/next_screen.dart';
 import '../utils/snack_bar.dart';
+import '../theme/app_icons.dart';
 
 class SignUpForm extends StatefulWidget {
   const SignUpForm({super.key});
@@ -26,8 +29,6 @@ class _SignUpFormState extends State<SignUpForm> {
   final TextEditingController _locationController = TextEditingController();
 
   final _formKey = GlobalKey<FormState>();
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
@@ -43,7 +44,6 @@ class _SignUpFormState extends State<SignUpForm> {
   Widget build(BuildContext context) {
     final authProvider = context.read<AuthService>();
     final connProvider = context.read<ConnectionProvider>();
-    final screenWidth = MediaQuery.of(context).size.width;
 
     Future<void> handleSignUp() async {
       if (!_formKey.currentState!.validate()) return;
@@ -59,18 +59,30 @@ class _SignUpFormState extends State<SignUpForm> {
       }
 
       final user = await authProvider.signUpWithEmail(email, password);
+      if (!context.mounted) return;
       if (user != null) {
-        /// save data to firestore
+        // signUpWithEmail stored the default username 'User'; save the typed one.
         final success = await authProvider.saveUserData(
-          user,
+          UserModel(
+            uid: user.uid,
+            email: user.email,
+            username: username.isNotEmpty ? username : user.username,
+            location: location,
+            profileImageUrl: user.profileImageUrl,
+            emailVerified: user.emailVerified,
+            flags: user.flags,
+            createdAt: user.createdAt,
+            firebaseUser: user.firebaseUser,
+          ),
           location,
           '',
           createdAt: Timestamp.now(),
         );
 
+        if (!context.mounted) return;
         if (success) {
           await user.firebaseUser?.sendEmailVerification();
-          handleAfterSignUp();
+          if (context.mounted) handleAfterSignUp();
         } else {
           openSnackBar(context, "Failed to save user data", Colors.red);
         }
@@ -80,140 +92,86 @@ class _SignUpFormState extends State<SignUpForm> {
     }
 
     return Padding(
-      padding: const EdgeInsets.all(20.0),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.md),
       child: Form(
         key: _formKey,
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * .7,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const SizedBox(height: 16.0),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "How are you today?",
-                        style: TextStyle(
-                          color: MyConstants.textColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 30,
-                        ),
-                      ),
-                      Text(
-                        "Let's sign you up,",
-                        style: TextStyle(
-                          color: MyConstants.textColor,
-                          fontSize: 16,
-                        ),
-                      )
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8.0),
-                MyTextField(
-                  hintText: "Username",
-                  icon: const Icon(Icons.person_2_outlined),
-                  controller: _usernameController,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) return 'Please enter a username';
-                    if (value.length < 3) return 'Username must be at least 3 characters';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 8.0),
-                MyTextField(
-                  hintText: "Email",
-                  icon: const Icon(Icons.email_outlined),
-                  controller: _emailController,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) return 'Please enter an email';
-                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                      return 'Please enter a valid email';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 8.0),
-                MyTextField(
-                  hintText: "Location",
-                  icon: const Icon(Icons.location_on_outlined),
-                  controller: _locationController,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) return 'Please enter your location';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 8.0),
-                MyTextField(
-                  hintText: "Password",
-                  icon: const Icon(Icons.lock_outline),
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  suffixIcon: IconButton(
-                    icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) return 'Please enter a password';
-                    if (value.length < 6) return 'Password must be at least 6 characters';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 8.0),
-                MyTextField(
-                  hintText: "Confirm Password",
-                  icon: const Icon(Icons.lock_outline),
-                  controller: _confirmPasswordController,
-                  obscureText: _obscureConfirmPassword,
-                  suffixIcon: IconButton(
-                    icon: Icon(_obscureConfirmPassword ? Icons.visibility : Icons.visibility_off),
-                    onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) return 'Please confirm your password';
-                    if (value != _passwordController.text) return 'Passwords do not match';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 20.0),
-                Stack(
-                  children: [
-                    MyButton(
-                      label: "Sign Up",
-                      onTap: handleSignUp,
-                      width: screenWidth,
-                      height: 60,
-                    ),
-                    if (authProvider.isLoading)
-                      Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          color: MyConstants.secondaryColor,
-                        ),
-                        height: 76,
-                        width: screenWidth,
-                        child: const Center(
-                          child: CircularProgressIndicator(
-                            color: Colors.amber,
-                            strokeWidth: 5,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AuthGreeting(
+              title: "How are you today?",
+              titleStyle: AppTextStyles.headline,
+              lines: ["Let's sign you up,"],
+              lineStyle: AppTextStyles.body,
             ),
-          ),
+            const SizedBox(height: AppSpacing.lg),
+            MyTextField(
+              hintText: "Username",
+              icon: const Icon(AppIcons.personOutline),
+              controller: _usernameController,
+              validator: (value) {
+                if (value == null || value.isEmpty) return 'Please enter a username';
+                if (value.length < 3) return 'Username must be at least 3 characters';
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            MyTextField(
+              hintText: "Email",
+              icon: const Icon(AppIcons.email),
+              controller: _emailController,
+              validator: (value) {
+                if (value == null || value.isEmpty) return 'Please enter an email';
+                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                  return 'Please enter a valid email';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            MyTextField(
+              hintText: "Location",
+              icon: const Icon(AppIcons.place),
+              controller: _locationController,
+              validator: (value) {
+                if (value == null || value.isEmpty) return 'Please enter your location';
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            PasswordField(
+              hintText: "Password",
+              controller: _passwordController,
+              validator: (value) {
+                if (value == null || value.isEmpty) return 'Please enter a password';
+                if (value.length < 6) return 'Password must be at least 6 characters';
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            PasswordField(
+              hintText: "Confirm Password",
+              controller: _confirmPasswordController,
+              validator: (value) {
+                if (value == null || value.isEmpty) return 'Please confirm your password';
+                if (value != _passwordController.text) return 'Passwords do not match';
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            LoadingButton(
+              label: "Sign Up",
+              onTap: handleSignUp,
+              isLoading: authProvider.isLoading,
+            ),
+          ],
         ),
       ),
     );
   }
 
   void handleAfterSignUp() {
-    nextScreen(context, const MapScreen());
+    nextScreen(context, const MapScreen(), transition: ScreenTransition.fade);
   }
 }
