@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safezones-server"
+version = "0.1.0"
+description = "Prediction job for the SafeZones app: hotspot zones per time of day plus a danger-type classifier, written to Firestore."
+requires-python = ">=3.9,<3.14"
+readme = "README.md"
+dependencies = [
+    "numpy>=1.24,<2.2",
+    "pandas>=2.0,<2.3",
+    "scikit-learn>=1.3,<1.6",
+    "firebase-admin>=6.2,<7",
+    "tzdata>=2023.3",
+]
+
+[project.scripts]
+safezones-server = "safezones_server.__main__:main"
+
+[tool.setuptools]
+packages = ["safezones_server"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning", "ignore:Mean of empty slice:RuntimeWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# Optional/Union kept for readability on Python 3.9; dataclass fields need runtime-valid annotations.
+ignore = ["UP006", "UP007", "UP035"]
+
+[tool.ruff.lint.per-file-ignores]
+# SVG markup reads better on one line per element
+"safezones_server/charts.py" = ["E501"]
