@@ -5,6 +5,26 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Optional Google Maps key, only needed for the Google Maps option in
+// Settings. Taken from GOOGLE_MAPS_API_KEY in config/keys.json (Flutter passes
+// it as a dart define), else MAPS_API_KEY in android/local.properties or the
+// environment. Empty is allowed: the app then uses OpenStreetMap.
+def dartDefines = [:]
+if (project.hasProperty("dart-defines")) {
+    project.property("dart-defines").split(",").each { entry ->
+        def pair = new String(entry.decodeBase64(), "UTF-8").split("=", 2)
+        if (pair.length == 2) dartDefines[pair[0]] = pair[1]
+    }
+}
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader("UTF-8") { reader -> localProperties.load(reader) }
+}
+def mapsApiKey = dartDefines["GOOGLE_MAPS_API_KEY"] ?:
+        localProperties.getProperty("MAPS_API_KEY") ?:
+        System.getenv("MAPS_API_KEY") ?: ""
+
 android {
     namespace = "com.alu.safezones"
     compileSdk = flutter.compileSdkVersion
@@ -27,6 +47,7 @@ android {
         targetSdk = 33
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     buildTypes {

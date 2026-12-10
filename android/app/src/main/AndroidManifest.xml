@@ -1,13 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.alu.safezones">
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="safezones"
+        android:label="SafeZones"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -42,9 +40,10 @@
         <meta-data
             android:name="com.google.android.gms.version"
             android:value="@integer/google_play_services_version" />
+        <!-- Optional; empty unless a Google Maps key is configured. -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyClx316yUjXy8BziS5raKTNjdDUkriX_g8" />
+            android:value="${MAPS_API_KEY}" />
         <service
             android:name="com.baseflow.geolocator.service.LocationForegroundService"
             android:foregroundServiceType="location" />
