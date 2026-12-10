@@ -1,0 +1,186 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (test fixture)",
+  "elements": [
+    {
+      "type": "way",
+      "id": 99,
+      "center": {
+        "lat": -1.9214907,
+        "lon": 30.0619
+      },
+      "nodes": [
+        1,
+        2,
+        3
+      ],
+      "tags": {
+        "amenity": "marketplace",
+        "highway": "pedestrian"
+      }
+    },
+    {
+      "type": "node",
+      "id": 101,
+      "lat": -1.9413869,
+      "lon": 30.0619,
+      "tags": {
+        "amenity": "police",
+        "name": "Police post"
+      }
+    },
+    {
+      "type": "node",
+      "id": 102,
+      "lat": -1.9359607,
+      "lon": 30.0619,
+      "tags": {
+        "amenity": "police"
+      }
+    },
+    {
+      "type": "way",
+      "id": 201,
+      "center": {
+        "lat": -1.9332475,
+        "lon": 30.0619
+      },
+      "nodes": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "tags": {
+        "amenity": "hospital",
+        "building": "hospital"
+      }
+    },
+    {
+      "type": "node",
+      "id": 202,
+      "lat": -1.936865,
+      "lon": 30.0619,
+      "tags": {
+        "amenity": "clinic"
+      }
+    },
+    {
+      "type": "way",
+      "id": 301,
+      "center": {
+        "lat": -1.9439643,
+        "lon": 30.0619
+      },
+      "nodes": [
+        4,
+        5,
+        6,
+        4
+      ],
+      "tags": {
+        "building": "yes"
+      }
+    },
+    {
+      "type": "way",
+      "id": 302,
+      "center": {
+        "lat": -1.9435574,
+        "lon": 30.0619
+      },
+      "nodes": [
+        7,
+        8,
+        9,
+        7
+      ],
+      "tags": {
+        "building": "house"
+      }
+    },
+    {
+      "type": "node",
+      "id": 501,
+      "lat": -1.9404825,
+      "lon": 30.0619,
+      "tags": {
+        "highway": "bus_stop"
+      }
+    },
+    {
+      "type": "node",
+      "id": 601,
+      "lat": -1.9260126,
+      "lon": 30.0619,
+      "tags": {
+        "amenity": "marketplace"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 701,
+      "tags": {
+        "amenity": "police"
+      }
+    },
+    {
+      "type": "node",
+      "id": 801,
+      "lat": -1.9440548,
+      "lon": 30.0619
+    },
+    {
+      "type": "way",
+      "id": 398,
+      "geometry": [
+        {
+          "lat": -1.9433765,
+          "lon": 30.0609
+        },
+        {
+          "lat": -1.9433765,
+          "lon": 30.0629
+        }
+      ],
+      "tags": {
+        "highway": "trunk"
+      }
+    },
+    {
+      "type": "way",
+      "id": 401,
+      "geometry": [
+        {
+          "lat": -1.9438287,
+          "lon": 30.0609
+        },
+        {
+          "lat": -1.9438287,
+          "lon": 30.0629
+        }
+      ],
+      "tags": {
+        "highway": "residential",
+        "name": "KN 5 Rd"
+      }
+    },
+    {
+      "type": "way",
+      "id": 402,
+      "geometry": [
+        {
+          "lat": -1.943693,
+          "lon": 30.0609
+        },
+        {
+          "lat": -1.943693,
+          "lon": 30.0629
+        }
+      ],
+      "tags": {
+        "highway": "primary"
+      }
+    }
+  ]
+}
