@@ -1,20 +1,8 @@
 import 'dart:math';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:cloud_firestore/cloud_firestore.dart';
-
-extension on List<LatLng> {
-  double calculateSpread() {
-    if (length <= 1) return 0;
-    double maxDistance = 0;
-    for (int i = 0; i < length; i++) {
-      for (int j = i + 1; j < length; j++) {
-        final distance = Zone.calculateDistance(this[i], this[j]);
-        maxDistance = max(maxDistance, distance);
-      }
-    }
-    return maxDistance;
-  }
-}
+import '../utils/firestore_values.dart';
+import '../utils/time_of_day.dart';
 
 enum ZoneType { flag, dangerZone }
 
@@ -36,6 +24,23 @@ class Zone {
   final int? upVotes;
   final int? downVotes;
   final Map<String, dynamic>? voteIds;
+  final DateTime? createdAt;
+  final DateTime? expiresAt;
+  final String? source;
+
+  /// Prediction service only: P(any report in the window) and
+  /// P([dangerTag] | report). `confidence` is their product.
+  final double? zoneProbability;
+  final double? tagProbability;
+
+  /// Removed by its owner: kept in Firestore but not shown or trained on.
+  final bool hidden;
+
+  /// Written by the prediction service.
+  static const String aiUserId = 'AI';
+  static const String modelSource = 'model';
+
+  static const double cardMinScore = 0.5;
 
   Zone({
     required this.id,
@@ -55,7 +60,30 @@ class Zone {
     this.upVotes,
     this.downVotes,
     this.voteIds,
+    this.createdAt,
+    this.expiresAt,
+    this.source,
+    this.zoneProbability,
+    this.tagProbability,
+    this.hidden = false,
   });
+
+  bool get isAiPrediction => userId == aiUserId;
+
+  bool isOwnFlag(String? currentUserId) =>
+      currentUserId != null &&
+      currentUserId.isNotEmpty &&
+      type == ZoneType.flag &&
+      !isAiPrediction &&
+      userId == currentUserId;
+
+  bool isExpired([DateTime? now]) =>
+      expiresAt != null && expiresAt!.isBefore(now ?? DateTime.now());
+
+  double? get zoneScore => zoneProbability ?? confidence;
+
+  bool get meetsCardThreshold =>
+      !isAiPrediction || (zoneScore ?? 0) >= cardMinScore;
 
   Zone copyWith({
     String? id,
@@ -75,6 +103,11 @@ class Zone {
     int? upVotes,
     int? downVotes,
     Map<String, dynamic>? voteIds,
+    DateTime? createdAt,
+    DateTime? expiresAt,
+    String? source,
+    double? zoneProbability,
+    double? tagProbability,
   }) {
     return Zone(
       id: id ?? this.id,
@@ -94,39 +127,87 @@ class Zone {
       upVotes: upVotes ?? this.upVotes,
       downVotes: downVotes ?? this.downVotes,
       voteIds: voteIds ?? this.voteIds,
+      createdAt: createdAt ?? this.createdAt,
+      expiresAt: expiresAt ?? this.expiresAt,
+      source: source ?? this.source,
+      zoneProbability: zoneProbability ?? this.zoneProbability,
+      tagProbability: tagProbability ?? this.tagProbability,
+      hidden: hidden,
     );
   }
 
   factory Zone.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    return Zone.fromMap(doc.id, doc.data() as Map<String, dynamic>);
+  }
+
+  /// A `flaggedZones` document; user flags and predictions share it.
+  factory Zone.fromMap(String id, Map<String, dynamic> data) {
+    double? latitude = toDoubleOrNull(data['latitude']);
+    double? longitude = toDoubleOrNull(data['longitude']);
+    final location = data['location'];
+    if ((latitude == null || longitude == null) && location is GeoPoint) {
+      latitude = location.latitude;
+      longitude = location.longitude;
+    }
+    if (latitude == null || longitude == null) {
+      throw FormatException('Zone $id has no latitude/longitude');
+    }
+
     return Zone(
-      id: doc.id,
-      center: LatLng(data['latitude'], data['longitude']),
+      id: id,
+      center: LatLng(latitude, longitude),
       type: ZoneType.values.firstWhere(
-        (e) => e.toString() == 'ZoneType.${data['type']}',
+        (e) => e.name == data['type'],
         orElse: () => ZoneType.flag,
       ),
-      dangerTag: data['dangerTag'],
-      timeOfDay: data['timeOfDay'],
-      policeDistance: data['policeDistance']?.toDouble(),
-      hospitalDistance: data['hospitalDistance']?.toDouble(),
-      buildingDistance: data['buildingDistance']?.toDouble(),
-      confidence: data['confidence']?.toDouble(),
-      weatherData: data['weatherData'],
-      userId: data['userId'],
-      upVotes: data['upVotes'] ?? 0,
-      downVotes: data['downVotes'] ?? 0,
-      voteIds: data['voteIds'] != null
+      radius: toDoubleOrNull(data['radius']) ?? 0,
+      dangerLevel: toDoubleOrNull(data['dangerLevel']) ?? 0,
+      count: toIntOrNull(data['count']) ?? 1,
+      dangerTag: data['dangerTag']?.toString(),
+      timeOfDay: data['timeOfDay']?.toString(),
+      policeDistance: toDoubleOrNull(data['policeDistance']),
+      hospitalDistance: toDoubleOrNull(data['hospitalDistance']),
+      buildingDistance: toDoubleOrNull(data['buildingDistance']),
+      confidence: toDoubleOrNull(data['confidence']),
+      weatherData: data['weatherData'] is Map
+          ? Map<String, dynamic>.from(data['weatherData'])
+          : null,
+      userId: data['userId']?.toString(),
+      upVotes: toIntOrNull(data['upVotes']) ?? 0,
+      downVotes: toIntOrNull(data['downVotes']) ?? 0,
+      voteIds: data['voteIds'] is Map
           ? Map<String, dynamic>.from(data['voteIds'])
-          : {},
+          : <String, dynamic>{},
+      createdAt: toDateTimeOrNull(data['createdAt']),
+      expiresAt: toDateTimeOrNull(data['expiresAt']),
+      source: data['source']?.toString(),
+      zoneProbability: toDoubleOrNull(data['zoneProbability']),
+      tagProbability: toDoubleOrNull(data['tagProbability']),
+      hidden: data['hidden'] == true,
     );
+  }
+
+  /// Older AI documents without `source == "model"` are never shown; a
+  /// prediction without `timeOfDay` applies all day.
+  bool isValidAt(DateTime now) {
+    if (isExpired(now)) return false;
+    if (!isAiPrediction) return true;
+    if (source != modelSource) return false;
+    if (timeOfDay == null || timeOfDay!.isEmpty) return true;
+    return timeOfDay!.toLowerCase() == timeOfDayFor(now);
+  }
+
+  /// Metres; 0 when inside.
+  double edgeDistanceFrom(LatLng position) {
+    final distance = calculateDistance(position, center) - radius;
+    return distance < 0 ? 0.0 : distance;
   }
 
   Map<String, dynamic> toJson() {
     return {
       'latitude': center.latitude,
       'longitude': center.longitude,
-      'type': type.toString().split('.').last,
+      'type': type.name,
       'dangerTag': dangerTag,
       'timeOfDay': timeOfDay,
       'policeDistance': policeDistance,
@@ -141,6 +222,10 @@ class Zone {
       'voteIds': voteIds ?? {},
       'userId': userId,
       'weatherData': weatherData,
+      if (expiresAt != null) 'expiresAt': Timestamp.fromDate(expiresAt!),
+      if (source != null) 'source': source,
+      if (zoneProbability != null) 'zoneProbability': zoneProbability,
+      if (tagProbability != null) 'tagProbability': tagProbability,
     };
   }
 
@@ -168,102 +253,6 @@ class Zone {
     );
   }
 
-  static List<Zone> createZones(List<LatLng> coordinates,
-      {double clusterDistance = 300, String? dangerTag}) {
-    final clusters = <Zone>[];
-    final coords = List<LatLng>.from(coordinates);
-    final flaggedZones = <Zone>[];
-    while (coords.isNotEmpty) {
-      final current = coords.removeAt(0);
-      final cluster = [current];
-      coords.removeWhere((point) {
-        if (calculateDistance(current, point) < clusterDistance) {
-          cluster.add(point);
-          return true;
-        }
-        return false;
-      });
-      if (cluster.length > 1) {
-        clusters.add(createCluster(cluster));
-      } else {
-        flaggedZones.add(Zone(
-          id: 'flagged_${DateTime.now().millisecondsSinceEpoch}',
-          center: cluster.first,
-          type: ZoneType.flag,
-          dangerTag: dangerTag,
-        ));
-      }
-    }
-    final mergedClusters = mergeOverlappingClusters(clusters);
-    return [...mergedClusters, ...flaggedZones];
-  }
-
-  static Zone createCluster(List<LatLng> points) {
-    double maxDistance = 0;
-    for (int i = 0; i < points.length; i++) {
-      for (int j = i + 1; j < points.length; j++) {
-        final distance = calculateDistance(points[i], points[j]);
-        if (distance > maxDistance) {
-          maxDistance = distance;
-        }
-      }
-    }
-    final radius = (maxDistance / 2).clamp(50.0, 500.0);
-    return Zone(
-      id: 'cluster_${DateTime.now().millisecondsSinceEpoch}',
-      center: calculateCenter(points),
-      radius: radius,
-      dangerLevel: (points.length * 0.15).toDouble().clamp(0.1, 1.0),
-      type: ZoneType.dangerZone,
-      count: points.length,
-      upVotes: 0,
-      downVotes: 0,
-      voteIds: {},
-    );
-  }
-
-  static List<Zone> mergeOverlappingClusters(List<Zone> clusters) {
-    List<Zone> merged = List.from(clusters);
-    bool hasOverlaps;
-    do {
-      hasOverlaps = false;
-      for (int i = 0; i < merged.length; i++) {
-        for (int j = i + 1; j < merged.length; j++) {
-          if (merged[i].overlapsWith(merged[j])) {
-            final combined = combineZones(merged[i], merged[j]);
-            merged
-              ..removeAt(j)
-              ..removeAt(i)
-              ..add(combined);
-            hasOverlaps = true;
-            break;
-          }
-        }
-        if (hasOverlaps) break;
-      }
-    } while (hasOverlaps);
-    return merged;
-  }
-
-  static Zone combineZones(Zone a, Zone b) {
-    return Zone(
-      id: 'merged_${a.id}_${b.id}',
-      center: LatLng(
-        (a.center.latitude * a.count + b.center.latitude * b.count) /
-            (a.count + b.count),
-        (a.center.longitude * a.count + b.center.longitude * b.count) /
-            (a.count + b.count),
-      ),
-      radius: max(a.radius, b.radius),
-      dangerLevel: (a.dangerLevel + b.dangerLevel).toDouble().clamp(0.1, 1.0),
-      type: ZoneType.dangerZone,
-      count: a.count + b.count,
-      upVotes: 0,
-      downVotes: 0,
-      voteIds: {},
-    );
-  }
-
   bool overlapsWith(Zone other) {
     return calculateDistance(center, other.center) < (radius + other.radius);
   }
@@ -285,30 +274,5 @@ class Zone {
             (1 - cos((point2.longitude - point1.longitude) * p)) /
             2;
     return 12742 * asin(sqrt(a)) * 1000;
-  }
-
-  static List<Zone> reclusterZones(List<Zone> zones,
-      {double? clusterDistance}) {
-    final flaggedLocations = zones
-        .where((zone) => zone.type == ZoneType.flag)
-        .map((zone) => zone.center)
-        .toList();
-    final customClusterDistance =
-        clusterDistance ?? _calculateDynamicClusterDistance(flaggedLocations);
-    final newZones =
-        createZones(flaggedLocations, clusterDistance: customClusterDistance);
-    final dangerZones =
-        zones.where((zone) => zone.type != ZoneType.flag).toList();
-    newZones.addAll(dangerZones);
-    return newZones;
-  }
-
-  static double _calculateDynamicClusterDistance(List<LatLng> coordinates) {
-    if (coordinates.length <= 3) return 300.0;
-    final spread = coordinates.calculateSpread();
-    if (spread < 500) return 300.0;
-    if (spread < 1000) return 500.0;
-    if (spread < 2000) return 750.0;
-    return 1000.0;
   }
 }
