@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import '../theme/app_spacing.dart';
 
-/// Default transition duration
-const Duration _defaultDuration = Duration(milliseconds: 350);
+const Duration _defaultDuration = AppMotion.medium;
 
-/// Enum to pick transition type
 enum ScreenTransition {
   fade,
   slideRightToLeft,
@@ -13,7 +12,6 @@ enum ScreenTransition {
   rotate,
 }
 
-/// Slide from right to left
 RouteTransitionsBuilder slideRightToLeft = (context, animation, _, child) {
   final offsetTween =
       Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero);
@@ -24,7 +22,6 @@ RouteTransitionsBuilder slideRightToLeft = (context, animation, _, child) {
   );
 };
 
-/// Slide from left to right
 RouteTransitionsBuilder slideLeftToRight = (context, animation, _, child) {
   final offsetTween =
       Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero);
@@ -35,7 +32,6 @@ RouteTransitionsBuilder slideLeftToRight = (context, animation, _, child) {
   );
 };
 
-/// Slide from bottom + fade
 RouteTransitionsBuilder slideFadeFromBottom = (context, animation, _, child) {
   final slideTween = Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero);
   final fadeTween = Tween<double>(begin: 0.0, end: 1.0);
@@ -50,7 +46,6 @@ RouteTransitionsBuilder slideFadeFromBottom = (context, animation, _, child) {
   );
 };
 
-/// Scale (zoom in)
 RouteTransitionsBuilder scaleIn = (context, animation, _, child) {
   return ScaleTransition(
     scale: animation.drive(CurveTween(curve: Curves.fastOutSlowIn)),
@@ -58,7 +53,6 @@ RouteTransitionsBuilder scaleIn = (context, animation, _, child) {
   );
 };
 
-/// Rotate + fade
 RouteTransitionsBuilder rotateFade = (context, animation, _, child) {
   return RotationTransition(
     turns: animation,
@@ -66,7 +60,6 @@ RouteTransitionsBuilder rotateFade = (context, animation, _, child) {
   );
 };
 
-/// Fade transition (default)
 RouteTransitionsBuilder fadeIn = (context, animation, _, child) {
   return FadeTransition(
     opacity: animation,
@@ -74,7 +67,6 @@ RouteTransitionsBuilder fadeIn = (context, animation, _, child) {
   );
 };
 
-/// Returns the right transition builder
 RouteTransitionsBuilder _getTransitionBuilder(ScreenTransition? transition) {
   switch (transition) {
     case ScreenTransition.slideRightToLeft:
@@ -93,28 +85,27 @@ RouteTransitionsBuilder _getTransitionBuilder(ScreenTransition? transition) {
   }
 }
 
-/// Push screen with custom animation
-void nextScreen(BuildContext context, Widget screen,
-    {ScreenTransition? transition}) {
-  Navigator.push(
-    context,
-    PageRouteBuilder(
-      transitionDuration: _defaultDuration,
-      pageBuilder: (_, __, ___) => screen,
-      transitionsBuilder: _getTransitionBuilder(transition),
-    ),
+/// Sideways slides use the platform route, for the iOS edge swipe and
+/// Android predictive back.
+Route<void> _route(Widget screen, ScreenTransition? transition) {
+  if (transition == null ||
+      transition == ScreenTransition.slideRightToLeft ||
+      transition == ScreenTransition.slideLeftToRight) {
+    return MaterialPageRoute<void>(builder: (_) => screen);
+  }
+  return PageRouteBuilder<void>(
+    transitionDuration: _defaultDuration,
+    pageBuilder: (_, __, ___) => screen,
+    transitionsBuilder: _getTransitionBuilder(transition),
   );
 }
 
-/// Replace screen with custom animation
+void nextScreen(BuildContext context, Widget screen,
+    {ScreenTransition? transition}) {
+  Navigator.push(context, _route(screen, transition));
+}
+
 void nextScreenReplacement(BuildContext context, Widget screen,
     {ScreenTransition? transition}) {
-  Navigator.pushReplacement(
-    context,
-    PageRouteBuilder(
-      transitionDuration: _defaultDuration,
-      pageBuilder: (_, __, ___) => screen,
-      transitionsBuilder: _getTransitionBuilder(transition),
-    ),
-  );
+  Navigator.pushReplacement(context, _route(screen, transition));
 }
