@@ -40,13 +40,13 @@ Data is safely stored and encrypted to prevent unauthorized access and safeguard
 3.1.1 Encryption:
 All user data, including location data and reports, is encrypted using industry-standard techniques. These include Google server-side encryption and Firebase security rules.
 
-3.1.2 Anonymization:
-SafeZones anonymizes user reports to cover your identity using cryptographic hashing. No PII is stored along with user-generated safety data.
+3.1.2 Your identity in reports:
+Reports are stored with your user ID, not your name or email. Other signed-in users can see each report's location, time, danger type and the user ID that posted it. You can remove your reports in Settings, and deleting your account deletes them.
 
 3.2 User Authentication and Verification
 
 3.2.1 Account Security
-SafeZones is restricted to authorized users. We use email and phone verification to ensure that users are genuine, reducing the scope of abuse.
+SafeZones is restricted to authorized users. We use email verification to ensure that users are genuine, reducing the scope of abuse.
 
 3.2.2 Usage Restrictions:
 The app terms prohibit using the platform for personal gain, political activities, or any other activity that threatens public safety.
