@@ -1,0 +1,18 @@
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.env
+*.json
+# ...except the road features the job reads (OpenStreetMap data, no secrets)
+!geodata/*.json
+data
+docs
+notebooks
+results
+tests
+secrets
+Makefile
+compose.yaml
