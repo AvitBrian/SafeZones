@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MyContainer extends StatelessWidget {
   final String? image;
@@ -16,7 +16,7 @@ class MyContainer extends StatelessWidget {
       decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: color, width: 2),
-          color: fill ?? Colors.white.withOpacity(.5)),
+          color: fill ?? Colors.white.withValues(alpha: .5)),
       child: Image.asset(
         image!,
         height: height,

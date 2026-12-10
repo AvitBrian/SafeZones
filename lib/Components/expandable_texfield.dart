@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:safezones/utils/constants.dart';
 
 class MyExpandableTextField extends StatelessWidget {
@@ -18,7 +18,6 @@ class MyExpandableTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     double width = MyConstants.screenWidth(context);
-    double height = MyConstants.screenHeight(context);
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: width * 0.005),
