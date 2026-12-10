@@ -13,6 +13,13 @@ A Flutter app for Android and iOS that warns you about dangerous places around y
   <img src="docs/screenshots/flag.png" alt="Flagging a place on the map" width="200"/>
 </p>
 
+<p>
+  <img src="docs/screenshots/ios-alerts.png" alt="iPhone: map with flags and a busy bus park alert" width="200"/>
+  <img src="docs/screenshots/ios-safe-places.png" alt="iPhone: nearby hospitals and police stations" width="200"/>
+  <img src="docs/screenshots/ios-walk-there.png" alt="iPhone: a police station with a walking route button" width="200"/>
+  <img src="docs/screenshots/ios-sos.png" alt="iPhone: SOS options to call a contact, share location on WhatsApp or call 112" width="200"/>
+</p>
+
 Demo: [video of the prototype](https://drive.google.com/file/d/148bTnqBxP98kSioGt8Jdu51pBKAqMkOi/view?usp=drive_link) · [Android APK](https://drive.google.com/file/d/1kMU1M_m9CPdgExdhUHl5rOtPZJGmRFV4/view?usp=drive_link)
 
 ## Features
