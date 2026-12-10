@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:safezones/utils/constants.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:safezones/theme/app_colors.dart';
+import 'package:safezones/theme/app_text_styles.dart';
+import 'package:safezones/theme/app_spacing.dart';
 
 class MyButton extends StatelessWidget {
   final String? label;
@@ -22,23 +24,25 @@ class MyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-          height: height,
-          width: width,
-          decoration: BoxDecoration(
-              color: backgroundColor ?? MyConstants.primaryColor,
-              borderRadius: roundness ?? BorderRadius.circular(10)),
-          child: Center(
-            child: Text(
-              label!,
-              style: TextStyle(
-                  color: color ?? Colors.black54,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16),
-            ),
-          )),
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+            height: height,
+            width: width,
+            decoration: BoxDecoration(
+                color: backgroundColor ?? AppColors.primary,
+                borderRadius: roundness ?? AppRadius.card),
+            child: Center(
+              child: Text(
+                label!,
+                // White on navy (11.9:1); black54 read at 1.5:1.
+                style: AppTextStyles.label
+                    .copyWith(color: color ?? AppColors.onPrimary),
+              ),
+            )),
+      ),
     );
   }
 }

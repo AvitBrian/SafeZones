@@ -1,24 +1,50 @@
 import 'dart:async';
-import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:flutter/services.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:http/http.dart' as http;
-import 'package:provider/provider.dart';
-import 'package:safezones/utils/constants.dart';
-import 'package:safezones/utils/map_config.dart';
-import 'package:safezones/widgets/alert_carousel.dart';
-import 'package:safezones/widgets/top_panel.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:lottie/lottie.dart' as lottie;
-import '../providers/map_provider.dart';
+import 'package:provider/provider.dart';
+import '../map/map_backend.dart';
+import '../map/safe_map.dart';
+import '../map/zone_map_items.dart';
+import '../services/hazard_source.dart' show HazardPart;
+import '../models/hazard.dart';
 import '../models/zone_model.dart' as custom;
-import 'package:safezones/widgets/alert_panel.dart';
+import '../models/zone_queries.dart';
+import '../providers/dev_settings.dart';
+import '../providers/map_provider.dart';
 import '../providers/settings_provider.dart';
-import '../services/osm_service.dart';
-import '../services/places_service.dart';
-import '../services/weather_service.dart';
-import '../widgets/warning.dart';
-import 'package:geolocator/geolocator.dart';
+import '../services/auth_service.dart';
+import '../services/location_service.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_text_styles.dart';
+import '../theme/app_theme.dart';
+import '../utils/route_observer.dart';
+import '../utils/snack_bar.dart';
+import '../utils/time_of_day.dart';
+import '../widgets/alert_carousel.dart';
+import '../widgets/map_controls.dart';
+import '../widgets/loading_overlay.dart';
+import '../widgets/location_unavailable.dart';
+import '../widgets/map_bottom_bar.dart';
+import '../widgets/osm_attribution.dart';
+import '../widgets/map_item_sheet.dart';
+import '../widgets/place_search_panel.dart';
+import '../theme/app_icons.dart';
+import '../widgets/vote_dialog.dart';
+import '../widgets/remove_flag_dialogs.dart';
+import '../widgets/safe_places_sheet.dart';
+import '../widgets/sos_button.dart';
+import '../pages/profile_page.dart';
+import '../widgets/map_buttons.dart';
+import '../widgets/profile_avatar.dart';
+import '../utils/next_screen.dart';
+import '../widgets/top_panel.dart';
+import '../widgets/notification_manager.dart';
+import '../widgets/warning_sync.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -27,493 +53,636 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
-  BitmapDescriptor? customUserIcon;
-  BitmapDescriptor? customPinIcon;
+class _MapScreenState extends State<MapScreen> with RouteAware {
   bool _showLottie = false;
   bool _mapInitialized = false;
+  SettingsProvider? _settings;
+  DevSettings? _dev;
+  MapProvider? _mapProvider;
+  bool? _tracking;
+  int? _flagAge;
+  MapBackend? _backend;
+  // Another page (such as Settings) is on top.
+  bool _covered = false;
+  // The alert cards take the bar's place while it is hidden.
+  final _bar = BottomBarController();
+  bool _barShown = true;
+  Timer? _barTimer;
+  static const _swap = Duration(milliseconds: 700);
+  final _cardsKey = GlobalKey();
+  double _cardsHeight = 0;
+  int _fingers = 0;
+  bool _searching = false;
 
   @override
   void initState() {
     super.initState();
     _initializeMap();
+    NotificationManager.alertingZone.addListener(_onAlert);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final settings = Provider.of<SettingsProvider>(context);
-    settings.addListener(_onSettingsChanged);
+    // Runs more than once; keep the reference so dispose needn't use context.
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (!identical(settings, _settings)) {
+      _settings?.removeListener(_onSettingsChanged);
+      _settings = settings;
+      _tracking = settings.locationTracking;
+      _flagAge = settings.flagMaxAgeDays;
+      settings.addListener(_onSettingsChanged);
+    }
+    _mapProvider = Provider.of<MapProvider>(context, listen: false);
+    final dev = Provider.of<DevSettings>(context, listen: false);
+    if (!identical(dev, _dev)) {
+      _dev?.removeListener(_onTestLocationChanged);
+      _dev = dev..addListener(_onTestLocationChanged);
+    }
+    final route = ModalRoute.of(context);
+    if (route != null) routeObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPushNext() => _covered = true;
+
+  @override
+  void didPopNext() {
+    // Rebuild so a map provider chosen in Settings takes effect.
+    if (mounted) setState(() => _covered = false);
   }
 
   @override
   void dispose() {
-    final settings = Provider.of<SettingsProvider>(context, listen: false);
-    settings.removeListener(_onSettingsChanged);
+    routeObserver.unsubscribe(this);
+    _dev?.removeListener(_onTestLocationChanged);
+    _settings?.removeListener(_onSettingsChanged);
+    _mapProvider?.clearMapController();
+    NotificationManager.alertingZone.removeListener(_onAlert);
+    _barTimer?.cancel();
+    _bar.dispose();
     super.dispose();
   }
 
+  void _onTestLocationChanged() {
+    final settings = _settings;
+    if (!mounted || settings == null) return;
+    Provider.of<MapProvider>(context, listen: false)
+        .checkLocationPermissions(settings, context);
+  }
+
   void _onSettingsChanged() {
-    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final settings = _settings;
+    if (!mounted || settings == null) return;
     final mapProvider = Provider.of<MapProvider>(context, listen: false);
+    if (_tracking != settings.locationTracking) {
+      _tracking = settings.locationTracking;
+      mapProvider.checkLocationPermissions(settings, context);
+    }
+    if (_flagAge != settings.flagMaxAgeDays) {
+      _flagAge = settings.flagMaxAgeDays;
+      mapProvider.applyFlagAge(settings);
+      return;
+    }
     mapProvider.updateMap(settings);
   }
 
   Future<void> _initializeMap() async {
-    await _loadCustomMarkers();
+    // Wait a frame so the providers are in place.
+    await Future<void>.delayed(Duration.zero);
 
     if (!mounted) return;
 
     final mapProvider = Provider.of<MapProvider>(context, listen: false);
     final settings = Provider.of<SettingsProvider>(context, listen: false);
 
-    if (customPinIcon != null) {
-      mapProvider.applyCustomIconToAllMarkers(customPinIcon!);
-    }
-
     mapProvider.checkLocationPermissions(settings, context);
   }
 
-  Future<void> _loadCustomMarkers() async {
-    final userIcon = await BitmapDescriptor.asset(
-      const ImageConfiguration(size: Size(125, 125)),
-      'assets/avatars/user.png',
-    );
-    final pinIcon = await BitmapDescriptor.asset(
-      const ImageConfiguration(size: Size(100, 100)),
-      'assets/avatars/default.png',
-    );
-
+  /// Firestore gets only the search area's latitude band, never the user's
+  /// position; the prediction service gets nothing.
+  Future<void> _showNearbyPredictions() async {
+    final settings = context.read<SettingsProvider>();
+    final mapProvider = context.read<MapProvider>();
+    setState(() {
+      _showLottie = true;
+    });
+    bool loaded = false;
+    try {
+      loaded = await mapProvider.refreshZones();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _showLottie = false;
+        });
+      }
+    }
     if (!mounted) return;
 
-    setState(() {
-      customUserIcon = userIcon;
-      customPinIcon = pinIcon;
-    });
-  }
-
-  Future<void> sendPredictionData(
-    BuildContext context,
-    SettingsProvider settingsProvider,
-  ) async {
-    const String apiUrl = 'http://54.209.56.238:8000/predict';
-    debugPrint("[sendPredictionData] Starting prediction data process.");
-
-    final currentPosition = context.read<MapProvider>().currentPosition;
-    final userLat = currentPosition?.latitude ?? 0.0;
-    final userLon = currentPosition?.longitude ?? 0.0;
-    debugPrint("[sendPredictionData] User location: ($userLat, $userLon)");
-
-    final osmService = OsmService();
-    final placesService = PlacesService();
-    final weatherService = WeatherService();
-
-    // Fetch distances
-    final buildingDistance =
-        await osmService.getDistanceToNearestBuilding(userLat, userLon);
-    // final roadDistance =
-    //     await osmService.getDistanceToNearestRoad(userLat, userLon);
-    final roadType = await osmService.getRoadType(userLat, userLon);
-    final policeDistance = await placesService.getDistanceToClosestPlace(
-        latitude: userLat, longitude: userLon, types: ['police']);
-    final marketDistance = await placesService.getDistanceToClosestPlace(
-        latitude: userLat, longitude: userLon, types: ['supermarket']);
-    final busStationDistance = await placesService.getDistanceToClosestPlace(
-        latitude: userLat,
-        longitude: userLon,
-        types: ['bus_station', 'transit_station']);
-    final weatherData = await weatherService.fetchWeather(userLat, userLon);
-
-    // Debug prints
-    debugPrint("[sendPredictionData] market distance: $marketDistance m");
-    debugPrint(
-        "[sendPredictionData] Bus station distance: $busStationDistance m");
-
-    // Prepare payload
-    final payload = {
-      "hour": DateTime.now().hour,
-      "roadType": roadType,
-      "weather": weatherData["weather"][0]["main"].toString().toLowerCase(),
-      "buildingDistance": buildingDistance,
-      "policeDistance": policeDistance,
-      "marketDistance": marketDistance,
-      "busStationDistance": busStationDistance,
-      "latitude": userLat,
-      "longitude": userLon,
-    };
-
-    debugPrint("[sendPredictionData] Payload prepared: ${jsonEncode(payload)}");
-
-    try {
-      debugPrint("[sendPredictionData] Sending POST request to $apiUrl");
-      final response = await http.post(
-        Uri.parse(apiUrl),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode(payload),
-      );
-
-      debugPrint(
-          "[sendPredictionData] Response Status Code: ${response.statusCode}");
-      debugPrint("[sendPredictionData] Response Body: ${response.body}");
-    } catch (e) {
-      debugPrint("[sendPredictionData] Error sending prediction data: $e");
+    if (!loaded) {
+      openSnackBar(context, 'Could not load predictions', AppColors.danger);
+    } else if (!settings.showAiPredictions) {
+      openSnackBar(context,
+          'AI predictions are turned off in Settings', AppColors.warning);
+    } else if (!mapProvider.centerOnClosestPrediction(settings)) {
+      final message = mapProvider.hasUnexpiredPredictions
+          ? 'No predictions near you for ${timeOfDayHours(DateTime.now())}'
+          : 'No AI predictions within '
+              '${MapProvider.zoneLoadRadiusKm.round()} km of you yet';
+      openSnackBar(context, message, AppColors.warning);
     }
   }
 
-  void _moveCameraToClosestAIPrediction(MapProvider mapProvider) {
-    final aiZones = mapProvider.zones.where((z) => z.userId == 'AI');
-    final userLocation = mapProvider.currentPosition;
+  void _showMarker(
+      String id, MapProvider mapProvider, LatLng user, String? userId) {
+    final matches = mapProvider.markers.where((m) => m.id == id).toList();
+    if (matches.isEmpty) return;
+    final zone = mapProvider.zoneById(id);
+    void closeThen(VoidCallback action) {
+      Navigator.of(context).pop();
+      action();
+    }
 
-    if (userLocation != null && aiZones.isNotEmpty) {
-      final closest = aiZones.reduce((a, b) {
-        final aDist = Geolocator.distanceBetween(
-          userLocation.latitude,
-          userLocation.longitude,
-          a.center.latitude,
-          a.center.longitude,
-        );
-        final bDist = Geolocator.distanceBetween(
-          userLocation.latitude,
-          userLocation.longitude,
-          b.center.latitude,
-          b.center.longitude,
-        );
-        return aDist < bDist ? a : b;
+    showMapItemSheet(
+      context,
+      marker: matches.first,
+      from: user,
+      extra: zone != null && !zone.isAiPrediction
+          ? placedAgo(zone.createdAt, DateTime.now())
+          : null,
+      actions: [
+        if (zone case final flag? when flag.isOwnFlag(userId))
+          TextButton.icon(
+            onPressed: () =>
+                closeThen(() => showRemoveFlagDialog(context, flag)),
+            icon: const Icon(AppIcons.delete, color: AppColors.dangerOnDark),
+            label: const Text('Remove flag',
+                style: TextStyle(color: AppColors.dangerOnDark)),
+          ),
+        if ((zone, userId) case (final prediction?, final uid?)
+            when prediction.isAiPrediction)
+          FilledButton(
+            onPressed: () =>
+                closeThen(() => showVoteDialog(context, prediction, uid)),
+            style: FilledButton.styleFrom(
+                backgroundColor: AppColors.linkOnDark,
+                foregroundColor: AppColors.secondary),
+            child: const Text('Agree or disagree'),
+          ),
+        if (mapProvider.hazards
+                .where((h) => h.id == id && isHelpPlace(h))
+                .toList()
+            case [final place])
+          FilledButton.icon(
+            onPressed: () => closeThen(() => _walkTo(mapProvider, place)),
+            icon: const Icon(AppIcons.walk),
+            label: const Text('Walk there'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _walkTo(MapProvider map, Hazard place) async {
+    if (!await map.routeTo(place) && mounted) {
+      openSnackBar(context, 'Could not find a walking route to ${place.title}. '
+          'Check your connection.', AppColors.warning);
+    }
+  }
+
+  static String _length(double metres) => metres < 1000
+      ? '${(metres / 10).round() * 10} m'
+      : '${(metres / 1000).toStringAsFixed(1)} km';
+
+  Widget _routeChip(MapProvider map) {
+    const ink = AppColors.onRoute;
+    final route = map.route;
+    final to = map.routeTarget!.title;
+    return Material(
+      color: AppColors.route,
+      elevation: 3,
+      borderRadius: AppRadius.small,
+      child: Padding(
+        padding: const EdgeInsets.only(left: AppSpacing.md),
+        child: Row(children: [
+          const Icon(AppIcons.walk, size: AppSizes.iconSmall, color: ink),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+                route == null
+                    ? 'Finding a route to $to…'
+                    : '${_length(route.metres)}, ${route.minutes} min walk to $to',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodySmall
+                    .copyWith(color: ink, fontWeight: FontWeight.w600)),
+          ),
+          IconButton(
+            tooltip: 'Stop directions',
+            icon: const Icon(AppIcons.close, size: 18, color: ink),
+            onPressed: map.clearRoute,
+          ),
+        ]),
+      ),
+    );
+  }
+
+  String _exploreLabel(MapProvider map, SettingsProvider settings) {
+    final name = map.exploring?.name ?? '';
+    if (!settings.showHazards) return name;
+    if (map.loadingHazards) return '$name: finding hazards…';
+    if (map.hazardProblems.length == HazardPart.values.length) {
+      return '$name: hazards unavailable';
+    }
+    final count = map.hazards.where((h) => !h.kind.isSafetyPlace).length;
+    return '$name: $count possible hazard${count == 1 ? '' : 's'}';
+  }
+
+  Widget _exploreChip(MapProvider map, SettingsProvider settings) {
+    final failed = settings.showHazards &&
+        !map.loadingHazards &&
+        map.hazardProblems.length == HazardPart.values.length;
+    final fill =
+        AppColors.snackBackground(failed ? AppColors.warning : AppColors.primary);
+    final ink = AppColors.onColor(fill);
+    return InputChip(
+      backgroundColor: fill,
+      side: BorderSide.none,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
+      avatar: Icon(failed ? AppIcons.warningOutline : AppIcons.explore,
+          size: AppSizes.iconSmall, color: ink),
+      label: Text(_exploreLabel(map, settings),
+          style: AppTextStyles.bodySmall.copyWith(color: ink)),
+      deleteIcon: Icon(AppIcons.close, size: 18, color: ink),
+      deleteButtonTooltipMessage: 'Back to my location',
+      onDeleted: map.stopExploring,
+      onPressed: map.stopExploring,
+    );
+  }
+
+  void _showSafePlaces(MapProvider map, SettingsProvider settings, LatLng user,
+      String? userId) {
+    showSafePlacesSheet(context,
+        places: () => settings.showHazards ? map.hazards : const [],
+        loading: () => map.loadingHazards,
+        updates: map,
+        from: map.exploring?.center ?? user,
+        dark: settings.darkMode,
+        message: () => !settings.showHazards
+            ? 'Turn on Possible hazards in Settings: safe places come from the '
+                'same map data.'
+            : map.loadingHazards
+                ? 'Looking for police, hospitals and cameras nearby…'
+                : 'No police, hospitals or cameras found within 5 km in the '
+                    'map data.',
+        onSelected: (place) {
+      map.centerOnPoint(place.center);
+      _showMarker(place.id, map, user, userId);
+    }, onWalk: (place) => _walkTo(map, place));
+  }
+
+
+  void _showBarUnlessBusy() {
+    if (!_searching && !NotificationManager.isShowing) _bar.show();
+  }
+
+  void _onAlert() =>
+      NotificationManager.isShowing ? _bar.hide() : _showBarUnlessBusy();
+
+  /// The bar makes way for the alert cards only once the map is dragged
+  /// far enough that the user's own position is off screen.
+  void _onCameraMove(MapProvider map, LatLng center, double zoom) {
+    map.updateCameraPosition(center, zoom);
+    if (_bar.isVisible && (_fingers == 0 || !_farFromUser(map, center, zoom))) {
+      return;
+    }
+    _bar.hide();
+    _barTimer?.cancel();
+    _barTimer = Timer(const Duration(seconds: 2), _showBarUnlessBusy);
+  }
+
+  bool _farFromUser(MapProvider map, LatLng center, double zoom) {
+    final user = map.currentPosition;
+    if (user == null) return false;
+    final metresPerPixel = 156543.03 *
+        math.cos(center.latitude * math.pi / 180) /
+        math.pow(2, zoom);
+    final metres = custom.Zone.calculateDistance(
+        LatLng(user.latitude, user.longitude), center);
+    return metres / metresPerPixel > MediaQuery.sizeOf(context).width / 2;
+  }
+
+  void _measureCards() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final height = _cardsKey.currentContext?.size?.height ?? 0;
+        if (mounted && height != _cardsHeight) {
+          setState(() => _cardsHeight = height);
+        }
       });
 
-      mapProvider.centerOnZone(closest, closest.type);
-    }
+  void _setSearching(bool searching) {
+    setState(() => _searching = searching);
+    searching ? _bar.hide() : _showBarUnlessBusy();
   }
 
   @override
   Widget build(BuildContext context) {
     final mapProvider = Provider.of<MapProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
-    final backgroundColor = MyConstants.getBackgroundColor(settings.darkMode);
-    final showAiPrediction = settings.showAiPredictions;
-    if (mapProvider.currentPosition == null && !mapProvider.isLoading) {
-      return Scaffold(
-        backgroundColor: backgroundColor,
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text(
-                'Unable to get location',
-                style: TextStyle(color: Colors.white),
-              ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () {
-                  final settings =
-                      Provider.of<SettingsProvider>(context, listen: false);
-                  mapProvider.checkLocationPermissions(settings, context);
-                  setState(() {});
-                },
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+    final position = mapProvider.currentPosition;
+    if (position == null && !mapProvider.isLoading) {
+      return LocationUnavailable(
+        problem: mapProvider.locationProblem ?? LocationProblem.noFix,
+        backgroundColor: AppColors.background(settings.darkMode),
+        onRetry: () => mapProvider.checkLocationPermissions(settings, context),
+        // _onSettingsChanged then checks access again.
+        onTurnOnTracking: () => settings.setLocationTracking(true),
+      );
+    }
+    if (!mapProvider.firebaseDataLoaded || position == null) {
+      return Center(
+        child: lottie.Lottie.asset(LoadingOverlay.mapLoading,
+            width: 250, height: 250, fit: BoxFit.contain),
       );
     }
 
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: MyConstants.secondaryColor.withBlue(110)));
+    SystemChrome.setSystemUIOverlayStyle(settings.darkMode
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark);
+    syncWarningBanner(context, mapProvider);
+    _measureCards();
 
-    final warningMessage = mapProvider.isInDangerZone
-        ? "You are in a danger zone!"
-        : "You are close to a danger zone!";
+    // The panels apply the alert radius.
+    final user = LatLng(position.latitude, position.longitude);
+    final userId = context.watch<AuthService>().currentUser?.uid;
+    final filteredDangerZones = ZoneQueries.rankByDistance(
+        ZoneQueries.visibleZones(mapProvider.zones,
+            showAiPredictions: settings.showAiPredictions),
+        user);
+    // Swap providers only while visible: a Google map created behind
+    // Settings can stay blank on iOS. didPopNext rebuilds on return.
+    final wanted = settings.effectiveMapBackend;
+    if (_backend == null || (_backend != wanted && !_covered)) {
+      if (_backend != null) {
+        // Loading overlay until the new map is ready.
+        _mapInitialized = false;
+        mapProvider.clearMapController();
+      }
+      _backend = wanted;
+    }
+    final backend = _backend!;
+    void selectZone(custom.Zone zone) =>
+        mapProvider.centerOnZone(zone, zone.type);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mapProvider.isWarningActive && !NotificationManager.isShowing) {
-        NotificationManager.show(
-          context,
-          message: warningMessage,
-          color: Colors.red,
-          onSnooze: () {
-            mapProvider.snoozeAlert();
+    return AnimatedContainer(
+      duration: AppMotion.long,
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: mapProvider.isInDangerZone
+              ? AppColors.danger
+              : Colors.transparent,
+          width: mapProvider.isInDangerZone ? 8.0 : 0.0,
+        ),
+      ),
+      child: Theme(
+        data: AppTheme.chrome(Theme.of(context)),
+        child: MapBottomBar(
+          controller: _bar,
+          onVisibilityChanged: (shown) => setState(() => _barShown = shown),
+          userLocation: position,
+          dangerZones: filteredDangerZones,
+          onZoneSelected: selectZone,
+          onSearch: () => _setSearching(true),
+          onFlag: () => mapProvider.handleMapLongPress(user, context),
+          onSafePlaces: () =>
+              _showSafePlaces(mapProvider, settings, user, userId),
+          onProfile: () => nextScreen(context, const ProfilePage()),
+          profileIcon: const ProfileAvatar(),
+          hazards: settings.showHazards ? mapProvider.hazards : const [],
+          hazardsFrom: mapProvider.exploring?.center ?? user,
+          onHazardSelected: (hazard) {
+            mapProvider.centerOnPoint(hazard.center);
+            _showMarker(hazard.id, mapProvider, user, userId);
           },
-          zoneId: mapProvider.notifiedZoneId,
-        );
-      } else if (!mapProvider.isWarningActive &&
-          NotificationManager.isShowing) {
-        NotificationManager.hide();
-      }
-    });
-
-    // Filter danger zones based on proximity and settings
-    final filteredDangerZones = mapProvider.zones.where((zone) {
-      final user = mapProvider.currentPosition;
-      if (zone.userId == 'AI' && settings.showAiPredictions) {
-        return true; // Always show AI predictions for now
-      }
-
-      if (user != null) {
-        double distance = Geolocator.distanceBetween(
-          user.latitude,
-          user.longitude,
-          zone.center.latitude,
-          zone.center.longitude,
-        );
-        return distance <= settings.alertRadius;
-      }
-      return false;
-    }).toList();
-
-    return (!mapProvider.firebaseDataLoaded ||
-            mapProvider.currentPosition == null)
-        ? Center(
-            child: lottie.Lottie.asset(
-              'assets/animations/Animation - 1717779538633.json',
-              width: 250,
-              height: 250,
-              fit: BoxFit.contain,
-            ),
-          )
-        : AnimatedContainer(
-            duration: const Duration(milliseconds: 500),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: mapProvider.isInDangerZone
-                    ? Colors.red
-                    : Colors.transparent,
-                width: mapProvider.isInDangerZone ? 8.0 : 0.0,
-              ),
-            ),
-            child: Scaffold(
-              backgroundColor: MyConstants.primaryColor,
-              body: Stack(
-                children: [
-                  Consumer2<MapProvider, SettingsProvider>(
-                    builder: (context, mapProvider, settings, child) {
-                      return Stack(
-                        children: [
-                          GoogleMap(
-                            style: settings.darkMode
-                                ? MapConfig.mapStyleDark
-                                : MapConfig.mapStyle,
-                            initialCameraPosition: CameraPosition(
-                              target: LatLng(
-                                mapProvider.currentPosition!.latitude,
-                                mapProvider.currentPosition!.longitude,
-                              ),
-                              zoom: 19,
-                              tilt: 60.0,
-                              bearing: 30.0,
-                            ),
-                            onMapCreated: (controller) {
-                              mapProvider.setMapController(controller);
-                              setState(() {
-                                _mapInitialized = true;
-                              });
-                            },
-                            onCameraMove: (position) {
-                              mapProvider.updateCameraPosition(position);
-                            },
-                            markers: {
-                              ...mapProvider.markers,
-                              if (customUserIcon != null)
-                                Marker(
-                                  markerId: const MarkerId("user_location"),
-                                  position: LatLng(
-                                    mapProvider.currentPosition!.latitude,
-                                    mapProvider.currentPosition!.longitude,
-                                  ),
-                                  icon: customUserIcon!,
-                                ),
-                            },
-                            circles: mapProvider.circles,
-                            myLocationEnabled: false,
-                            myLocationButtonEnabled: false,
-                            zoomControlsEnabled: false,
-                            onLongPress: (latLng) =>
-                                mapProvider.handleMapLongPress(latLng, context),
-                          ),
-
-                          // Optional overlay: show Lottie animation only during initialization
-                          if (!_mapInitialized)
-                            Positioned.fill(
-                              child: Container(
-                                color: Colors.black.withValues(alpha: 0.9),
-                                child: Center(
-                                  child: lottie.Lottie.asset(
-                                    'assets/animations/Animation - 1717779538633.json',
-                                    width: 250,
-                                    height: 250,
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                              ),
-                            ),
+          body: _TopSnackBars(
+            child: PopScope(
+              canPop: !_searching,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) _setSearching(false);
+              },
+              child: Scaffold(
+                backgroundColor: AppColors.chrome,
+                resizeToAvoidBottomInset: false,
+                body: Stack(
+                  children: [
+                    Listener(
+                      onPointerDown: (_) => _fingers++,
+                      onPointerUp: (_) => _fingers--,
+                      onPointerCancel: (_) => _fingers--,
+                      child: SafeMap(
+                        backend: backend,
+                        initialCenter: user,
+                        markers: [
+                          for (final marker in mapProvider.markers)
+                            marker.withDetailsTap(),
+                          ZoneMapItems.userMarker(user),
                         ],
-                      );
-                    },
-                  ),
-                  if (_showLottie)
-                    Positioned.fill(
-                      child: Container(
-                        color: Colors.black.withValues(alpha: .9),
-                        // Optional overlay effect
-                        child: Center(
-                          child: lottie.Lottie.asset(
-                            'assets/animations/Animation - 1743277175794.json',
-                            width: 200,
-                            height: 200,
-                            fit: BoxFit.contain,
+                        onMarkerTap: (id) =>
+                            _showMarker(id, mapProvider, user, userId),
+                        circles: mapProvider.circles,
+                        polygons: mapProvider.placeOutlines,
+                        polylines: mapProvider.routeLines,
+                        darkMode: settings.darkMode,
+                        locked3d: settings.map3d,
+                        onMapReady: (controller) {
+                          mapProvider.setMapController(controller);
+                          setState(() => _mapInitialized = true);
+                        },
+                        onLongPress: (point) {
+                          HapticFeedback.mediumImpact();
+                          mapProvider.handleMapLongPress(point, context);
+                        },
+                        onCameraMove: (center, zoom) =>
+                            _onCameraMove(mapProvider, center, zoom),
+                      ),
+                    ),
+                    if (!_mapInitialized)
+                      const LoadingOverlay(animation: LoadingOverlay.mapLoading),
+                    if (_showLottie)
+                      const LoadingOverlay(
+                          animation: LoadingOverlay.predictionsLoading, size: 200),
+                    Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: TopBar(
+                            busy: mapProvider.isLoading ||
+                                mapProvider.loadingHazards,
+                            onLogoTap: mapProvider.toggleZoom,
+                            center: context.watch<DevSettings>().testLocation ==
+                                    null
+                                ? null
+                                : Chip(
+                                    backgroundColor:
+                                        AppColors.glass(settings.darkMode),
+                                    side: BorderSide(
+                                        color: AppColors.glassBorder(
+                                            settings.darkMode)),
+                                    avatar: Icon(AppIcons.flask,
+                                        size: AppSizes.iconSmall,
+                                        color: AppColors.glassText(
+                                            settings.darkMode)),
+                                    label: Text('Test location',
+                                        style: TextStyle(
+                                            color: AppColors.glassText(
+                                                settings.darkMode))),
+                                  ))),
+                    Positioned(
+                      top: MediaQuery.paddingOf(context).top +
+                          TopBar.contentHeight +
+                          8,
+                      left: 0,
+                      right: 0,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md),
+                          child: ChipTheme(
+                            data: ChipTheme.of(context).copyWith(
+                              backgroundColor: AppColors.glass(settings.darkMode),
+                              side: BorderSide(
+                                  color: AppColors.glassBorder(settings.darkMode)),
+                              labelStyle: TextStyle(
+                                  color: AppColors.glassText(settings.darkMode)),
+                              iconTheme: IconThemeData(
+                                  color: AppColors.glassText(settings.darkMode)),
+                              deleteIconColor: AppColors.glassMuted(settings.darkMode),
+                            ),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.sm,
+                              children: [
+                                if (mapProvider.exploring != null)
+                                  _exploreChip(mapProvider, settings),
+                                if (mapProvider.routeTarget != null)
+                                  _routeChip(mapProvider),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ]),
+                    ),
+                    BottomBarBodyPadding(
+                      // Builder: the bar's scope is below this widget.
+                      child: Builder(builder: (context) => ValueListenableBuilder<double>(
+                        valueListenable: BottomBarScope.of(context).barHeight,
+                        builder: (context, bar, controls) => AnimatedPadding(
+                          duration: _swap,
+                          curve: Curves.easeInOutCubic,
+                          // Just clear of the cards that take the bar's place.
+                          padding: EdgeInsets.only(
+                              bottom: _barShown
+                                  ? 0
+                                  : math.max(
+                                      0.0,
+                                      MediaQuery.paddingOf(context).bottom +
+                                          2 * AppSpacing.sm +
+                                          _cardsHeight -
+                                          bar +
+                                          MapControls.dropBy)),
+                          child: controls,
+                        ),
+                        child: MapControls(
+                          // Required by the OSM tile licence; Google shows its own.
+                          attribution: backend == MapBackend.openStreetMap
+                              ? const OsmAttribution()
+                              : null,
+                          controls: [
+                            PredictionsButton(
+                                predictionsShown: settings.showAiPredictions,
+                                onPressed: _showNearbyPredictions,
+                                dark: settings.darkMode),
+                            RecenterButton(
+                                onPressed: mapProvider.exploring == null
+                                    ? mapProvider.centerOnUser
+                                    : mapProvider.stopExploring,
+                                dark: settings.darkMode),
+                          ],
+                          sos: SosButton(userLocation: position),
+                        ),
+                      )),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.sm,
+                      child: IgnorePointer(
+                        ignoring: _barShown,
+                        child: AnimatedSlide(
+                          offset: _barShown ? const Offset(0, 1.5) : Offset.zero,
+                          duration: _swap,
+                          curve: Curves.easeInOutCubic,
+                          child: AnimatedOpacity(
+                            opacity: _barShown ? 0 : 1,
+                            duration: _swap,
+                            child: AlertsCarousel(
+                              key: _cardsKey,
+                              userLocation: position,
+                              dangerZones: filteredDangerZones,
+                              onZoneSelected: selectZone,
+                              userId: userId,
+                              hazards: settings.showHazards
+                                  ? mapProvider.hazards
+                                  : const [],
+                              hazardsFrom: mapProvider.exploring?.center ?? user,
+                              onHazardSelected: (hazard) {
+                                mapProvider.centerOnPoint(hazard.center);
+                                _showMarker(hazard.id, mapProvider, user, userId);
+                              },
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: MyConstants.screenHeight(context) * .20,
-                      width: MyConstants.screenWidth(context),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            MyConstants.secondaryColor.withValues(alpha: 1.0),
-                            MyConstants.secondaryColor.withValues(alpha: 0.8),
-                            MyConstants.secondaryColor.withValues(alpha: 0.3),
-                            MyConstants.secondaryColor.withValues(alpha: 0.2),
-                            MyConstants.secondaryColor.withValues(alpha: 0.1),
-                            MyConstants.secondaryColor.withValues(alpha: 0.0),
-                          ],
+                    if (_searching)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: PlaceSearchPanel(
+                          near: user,
+                          dark: settings.darkMode,
+                          onClose: () => _setSearching(false),
+                          onPicked: (place) {
+                            _setSearching(false);
+                            mapProvider.explore(place);
+                          },
                         ),
                       ),
-                    ),
-                  ),
-                  Positioned(
-                    top: MediaQuery.of(context).padding.top + 5,
-                    left: 0,
-                    right: 0,
-                    child: const TopBar(),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: MyConstants.screenHeight(context) * .3,
-                      width: MyConstants.screenWidth(context),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            MyConstants.secondaryColor.withValues(alpha: 0.0),
-                            MyConstants.secondaryColor.withValues(alpha: 0.1),
-                            MyConstants.secondaryColor.withValues(alpha: 0.2),
-                            MyConstants.secondaryColor.withValues(alpha: 0.3),
-                            MyConstants.secondaryColor.withValues(alpha: 0.8),
-                            MyConstants.secondaryColor.withValues(alpha: 1.0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: MyConstants.screenHeight(context) * .300,
-                    left: MyConstants.screenWidth(context) * .82,
-                    right: MyConstants.screenWidth(context) * .03,
-                    child: FloatingActionButton(
-                        backgroundColor: showAiPrediction
-                            ? MyConstants.primaryColor.withBlue(-50)
-                            : MyConstants.primaryColor,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: MyConstants.roundness,
-                            side: BorderSide(
-                              color: MyConstants.secondaryColor,
-                              width: .9,
-                            )),
-                        onPressed: () async {
-                          setState(() {
-                            _showLottie = true;
-                          });
-
-                          final settings = context.read<SettingsProvider>();
-                          final mapProvider = context.read<MapProvider>();
-                          await mapProvider.updateMap(settings);
-
-                          if (context.mounted) {
-                            await sendPredictionData(context, settings);
-                          }
-
-                          Future.delayed(const Duration(seconds: 3), () {
-                            if (mounted) {
-                              setState(() {
-                                _showLottie = false;
-                              });
-                              _moveCameraToClosestAIPrediction(mapProvider);
-                            }
-                          });
-                        },
-                        elevation: 0,
-                        child: SizedBox(
-                            height: 35,
-                            width: 35,
-                            child: Image.asset('assets/images/ai.png'))),
-                  ),
-                  Positioned(
-                    bottom: MyConstants.screenHeight(context) * .230,
-                    left: MyConstants.screenWidth(context) * .82,
-                    right: MyConstants.screenWidth(context) * .03,
-                    child: FloatingActionButton(
-                        splashColor: MyConstants.primaryColor.withBlue(-50),
-                        heroTag: null,
-                        backgroundColor: MyConstants.primaryColor,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: MyConstants.roundness,
-                            side: BorderSide(
-                              color: MyConstants.secondaryColor,
-                              width: .9,
-                            )),
-                        onPressed: () {
-                          mapProvider.centerOnUser();
-                        },
-                        elevation: 0,
-                        child: const Icon(
-                          Icons.my_location,
-                          size: 33,
-                        )),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Expanded(child: Container()),
-                      Padding(
-                        padding: EdgeInsets.only(
-                            left: 20,
-                            right: 20,
-                            bottom: MediaQuery.of(context).padding.bottom + 5),
-                        child: AlertsPanel(
-                          userLocation: mapProvider.currentPosition,
-                          dangerZones: filteredDangerZones,
-                          onZoneSelected: (custom.Zone zone) =>
-                              mapProvider.centerOnZone(zone, zone.type),
-                          customPinIcon: customPinIcon,
-                          color: MyConstants.primaryColor,
-                        ),
-                      ),
-                      AlertsCarousel(
-                        userLocation: mapProvider.currentPosition,
-                        dangerZones: mapProvider.zones,
-                        onZoneSelected: (custom.Zone zone) =>
-                            mapProvider.centerOnZone(zone, zone.type),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          );
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopSnackBars extends StatelessWidget {
+  final Widget child;
+
+  const _TopSnackBars({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MediaQuery.of(context);
+    return Theme(
+      data: Theme.of(context).copyWith(
+          snackBarTheme: SnackBarTheme.of(context).copyWith(
+              insetPadding: EdgeInsets.fromLTRB(15, 0, 15,
+                  m.size.height - m.padding.vertical - TopBar.contentHeight - 80))),
+      child: child,
+    );
   }
 }

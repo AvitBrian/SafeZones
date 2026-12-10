@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
-import '../utils/constants.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../pages/sign_in.dart';
 import '../pages/sign_up.dart';
 
@@ -11,87 +12,60 @@ class AuthScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
+    final background = AppColors.background(dark);
+    final iconBrightness = dark ? Brightness.light : Brightness.dark;
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: MyConstants.backgroundColor,
-      systemNavigationBarColor: MyConstants.backgroundColor,
-      systemNavigationBarIconBrightness: Brightness.dark,
-      statusBarIconBrightness: Brightness.light,
+      statusBarColor: background,
+      systemNavigationBarColor: background,
+      systemNavigationBarIconBrightness: iconBrightness,
+      statusBarIconBrightness: iconBrightness,
     ));
 
     final authService = Provider.of<AuthService>(context);
+    final signIn = authService.showSignIn;
 
     return Scaffold(
-      backgroundColor: MyConstants.backgroundColor,
+      backgroundColor: background,
       body: SafeArea(
-        child: SizedBox(
-          height: MyConstants.screenHeight(context),
-          width: MyConstants.screenWidth(context),
-          child: Column(
-            children: [
-              Expanded(
-                flex: 10,
-                child: SizedBox(
-                  width: MyConstants.screenWidth(context),
-                  child: SingleChildScrollView(
-                    child: authService.showSignIn
-                        ? const SignInForm()
-                        : const SignUpForm(),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Container(
-                  alignment: Alignment.bottomCenter,
-                  width: MyConstants.screenWidth(context),
-                  child: authService.showSignIn
-                      ? Row(
+        // Scrolls only when the form doesn't fit (keyboard, small phone, big text).
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Column(
+                    children: [
+                      signIn ? const SignInForm() : const SignUpForm(),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              "Not a Member?",
-                              style: TextStyle(color: MyConstants.subtextColor),
+                              signIn ? "Not a member?" : "Already a member?",
+                              style: TextStyle(color: AppColors.subtext(dark)),
                             ),
                             TextButton(
                               onPressed: authService.toggleAuthState,
-                              style: ButtonStyle(
-                                overlayColor:
-                                    WidgetStateProperty.all(Colors.transparent),
-                              ),
                               child: Text(
-                                "Register",
-                                style: TextStyle(
-                                    color: MyConstants.primaryColor
-                                        .withAlpha(250)),
-                              ),
-                            ),
-                          ],
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              "Already a member?",
-                              style: TextStyle(color: MyConstants.subtextColor),
-                            ),
-                            TextButton(
-                              onPressed: authService.toggleAuthState,
-                              style: ButtonStyle(
-                                overlayColor:
-                                    WidgetStateProperty.all(Colors.transparent),
-                              ),
-                              child: Text(
-                                "Log in",
-                                style: TextStyle(
-                                    color: MyConstants.primaryColor
-                                        .withAlpha(250)),
+                                signIn ? "Register" : "Log in",
+                                style: TextStyle(color: AppColors.link(dark)),
                               ),
                             ),
                           ],
                         ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
