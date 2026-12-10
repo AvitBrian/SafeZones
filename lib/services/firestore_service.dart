@@ -1,73 +1,94 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:safezones/models/zone_model.dart';
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
+import '../utils/nearby_area.dart';
+import '../utils/time_of_day.dart';
 
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  Future<Map<String, dynamic>> fetchFlaggedZones(LatLng center, double radius,
-      {DocumentSnapshot? lastDocument}) async {
+  static const int pageSize = 100;
+  static const int maxDocuments = 2000;
+
+  /// Firestore orders a GeoPoint by latitude first, so the query can only
+  /// bound latitude; longitude and distance are filtered here on the device.
+  Future<Map<String, dynamic>> fetchFlaggedZones(LatLng center, double radiusKm,
+      {DocumentSnapshot? lastDocument, int limit = pageSize}) async {
+    final box = NearbyArea.boundingBox(center, radiusKm);
     Query query = _db
         .collection('flaggedZones')
         .where('location',
-            isGreaterThan:
-                GeoPoint(center.latitude - radius, center.longitude - radius))
-        .where('location',
-            isLessThan:
-                GeoPoint(center.latitude + radius, center.longitude + radius));
+            isGreaterThanOrEqualTo: GeoPoint(box.minLat, -180))
+        .where('location', isLessThanOrEqualTo: GeoPoint(box.maxLat, 180))
+        .orderBy('location');
 
     if (lastDocument != null) {
       query = query.startAfterDocument(lastDocument);
     }
 
-    final snapshot = await query.limit(10).get();
-    List<Zone> zones = snapshot.docs.map((doc) {
-      final data = doc.data() as Map<String, dynamic>;
-      print("📥 Loading zone \${doc.id} | userId: \${data['userId']}");
-      return Zone(
-          id: doc.id,
-          center: LatLng(data['latitude'], data['longitude']),
-          radius: data['radius'] ?? 0,
-          dangerLevel: data['dangerLevel'] ?? 0,
-          type: ZoneType.flag,
-          count: data['count'] ?? 1,
-          dangerTag: data['dangerTag'] ?? '',
-          timeOfDay: data['timeOfDay'],
-          policeDistance: data['policeDistance']?.toDouble(),
-          hospitalDistance: data['hospitalDistance']?.toDouble(),
-          buildingDistance: data['buildingDistance']?.toDouble(),
-          confidence: data['confidence']?.toDouble(),
-          userId: data['userId']?.toString(),
-          upVotes: data['upVotes']?.toInt(),
-          downVotes: data['downVotes']?.toInt(),
-          voteIds: Map<String, dynamic>.from(data['voteIds'] ?? {}));
-    }).toList();
+    final snapshot = await query.limit(limit).get();
+    final zones = <Zone>[];
+    for (final doc in snapshot.docs) {
+      try {
+        final zone = Zone.fromMap(doc.id, doc.data() as Map<String, dynamic>);
+        // Flags their owners removed are kept but never shown.
+        if (zone.hidden) continue;
+        if (NearbyArea.isWithinRadius(zone, center, radiusKm)) {
+          zones.add(zone);
+        }
+      } catch (e) {
+        // One malformed document must not hide every other zone.
+        debugPrint('Skipping zone ${doc.id}: $e');
+      }
+    }
 
     DocumentSnapshot? lastDoc =
         snapshot.docs.isNotEmpty ? snapshot.docs.last : null;
     return {
       'zones': zones,
       'lastDocument': lastDoc,
+      'hasMore': snapshot.docs.length == limit,
     };
   }
 
-  Future<void> addFlaggedZone(LatLng position, String dangerTag, String userId,
+  Future<List<Zone>> fetchAllFlaggedZones(
+      LatLng center, double radiusKm) async {
+    final zones = <Zone>[];
+    DocumentSnapshot? lastDocument;
+    var read = 0;
+    while (true) {
+      final page = await fetchFlaggedZones(center, radiusKm,
+          lastDocument: lastDocument);
+      zones.addAll(page['zones'] as List<Zone>);
+      lastDocument = page['lastDocument'] as DocumentSnapshot?;
+      read += pageSize;
+      if (page['hasMore'] != true || lastDocument == null) break;
+      if (read >= maxDocuments) {
+        debugPrint('Stopped loading zones after $read documents');
+        break;
+      }
+    }
+    debugPrint('Loaded ${zones.length} zones within $radiusKm km');
+    return zones;
+  }
+
+  Future<String> addFlaggedZone(LatLng position, String dangerTag, String userId,
       {double? policeDistance,
       double? hospitalDistance,
       double? buildingDistance,
-      Map<String, dynamic>? weatherData}) async {
+      Map<String, dynamic>? weatherData,
+      String? roadType}) async {
     try {
       final double safePoliceDistance = policeDistance ?? 0.0;
       final double safeHospitalDistance = hospitalDistance ?? 0.0;
       final double safeBuildingDistance = buildingDistance ?? 0.0;
 
       final docRef = _db.collection('flaggedZones').doc();
-      final timeOfDay = _getTimeOfDay(DateTime.now());
+      final timeOfDay = timeOfDayFor(DateTime.now());
 
       debugPrint(
-          '⭐ ABOUT TO SAVE - Police: \$safePoliceDistance, Hospital: \$safeHospitalDistance, Building: \$safeBuildingDistance');
+          'About to save flag - police: $safePoliceDistance, hospital: $safeHospitalDistance, building: $safeBuildingDistance');
 
       final Map<String, dynamic> zoneData = {
         'latitude': position.latitude,
@@ -75,20 +96,22 @@ class FirestoreService {
         'location': GeoPoint(position.latitude, position.longitude),
         'dangerTag': dangerTag,
         'timeOfDay': timeOfDay,
-        'createdAt': Timestamp.now(),
+        // The security rules require the server time here.
+        'createdAt': FieldValue.serverTimestamp(),
         'userId': userId,
         'policeDistance': safePoliceDistance,
         'hospitalDistance': safeHospitalDistance,
         'buildingDistance': safeBuildingDistance,
         'weatherData': weatherData,
+        if (roadType != null) 'roadType': roadType,
       };
 
       await docRef.set(zoneData);
 
-      debugPrint(
-          '✅ Successfully added flagged zone to Firestore with ID: \${docRef.id}');
+      debugPrint('Added flagged zone ${docRef.id}');
+      return docRef.id;
     } catch (e) {
-      debugPrint('❌ Error adding flagged zone: \$e');
+      debugPrint('Error adding flagged zone: $e');
       rethrow;
     }
   }
@@ -102,15 +125,50 @@ class FirestoreService {
           .where('userId', isEqualTo: userId)
           .get();
 
-      return snapshot.docs.length;
+      // Removed flags no longer count as the user's flags.
+      return snapshot.docs
+          .where((doc) =>
+              (doc.data() as Map<String, dynamic>?)?['hidden'] != true)
+          .length;
     } catch (e) {
-      debugPrint('Error counting user flags: \$e');
+      debugPrint('Error counting user flags: $e');
       return 0;
     }
   }
 
+  /// The security rules let the owner add exactly these, with the server time.
+  static Map<String, dynamic> get _hiddenFields => {
+        'hidden': true,
+        'hiddenAt': FieldValue.serverTimestamp(),
+      };
+
+  Future<void> hideFlag(String zoneId) async {
+    await _db.collection('flaggedZones').doc(zoneId).update(_hiddenFields);
+  }
+
+  /// Firestore takes at most 500 writes per batch.
+  Future<int> hideUserFlags(String userId) async {
+    if (userId.isEmpty) return 0;
+    final snapshot = await _db
+        .collection('flaggedZones')
+        .where('userId', isEqualTo: userId)
+        .get();
+    final docs = snapshot.docs
+        .where((doc) => (doc.data()['hidden']) != true)
+        .toList();
+    for (var start = 0; start < docs.length; start += 450) {
+      final batch = _db.batch();
+      for (final doc in docs.skip(start).take(450)) {
+        batch.update(doc.reference, _hiddenFields);
+      }
+      await batch.commit();
+    }
+    debugPrint('Removed ${docs.length} flags from the map');
+    return docs.length;
+  }
+
   Future<void> deleteUserFlags(String userId) async {
-    final querySnapshot = await FirebaseFirestore.instance
+    final querySnapshot = await _db
         .collection('flaggedZones')
         .where('userId', isEqualTo: userId)
         .get();
@@ -119,53 +177,11 @@ class FirestoreService {
       await doc.reference.delete();
     }
 
-    debugPrint(
-        "✅ Deleted \${querySnapshot.docs.length} flags for user \$userId");
+    debugPrint('Deleted ${querySnapshot.docs.length} flags for the user');
   }
 
-  Future<bool> isLocationAlreadyPredicted(LatLng position,
-      {double threshold = 30}) async {
-    try {
-      final snapshot = await _db
-          .collection('flaggedZones')
-          .where('userId', isEqualTo: 'AI')
-          .get();
-
-      for (var doc in snapshot.docs) {
-        final data = doc.data();
-        final existingLat = data['latitude'];
-        final existingLon = data['longitude'];
-
-        if (existingLat != null && existingLon != null) {
-          final distance = Geolocator.distanceBetween(
-            position.latitude,
-            position.longitude,
-            existingLat.toDouble(),
-            existingLon.toDouble(),
-          );
-          if (distance < threshold) return true;
-        }
-      }
-    } catch (e) {
-      debugPrint('❌ Error checking existing prediction: \$e');
-    }
-    return false;
-  }
-
-  String _getTimeOfDay(DateTime dateTime) {
-    final hour = dateTime.hour;
-    if (hour >= 5 && hour < 12) {
-      return 'morning';
-    } else if (hour >= 12 && hour < 17) {
-      return 'afternoon';
-    } else if (hour >= 17 && hour < 21) {
-      return 'evening';
-    } else {
-      return 'night';
-    }
-  }
-
-  Future<void> voteOnZone({
+  /// Records a vote. Returns false when the user had already voted.
+  Future<bool> voteOnZone({
     required String zoneId,
     required String userId,
     required bool isUpvote,
@@ -180,14 +196,14 @@ class FirestoreService {
       }
 
       final data = snapshot.data()!;
-      Map<String, dynamic> voteIds =
-          Map<String, dynamic>.from(data['voteIds'] ?? {});
+      Map<String, dynamic> voteIds = data['voteIds'] is Map
+          ? Map<String, dynamic>.from(data['voteIds'])
+          : <String, dynamic>{};
 
-      // If already voted, prevent double voting
-      if (voteIds.containsKey(userId)) return;
+      if (voteIds.containsKey(userId)) return false;
 
-      int upVotes = (data['upVotes'] ?? 0) as int;
-      int downVotes = (data['downVotes'] ?? 0) as int;
+      int upVotes = (data['upVotes'] as num?)?.toInt() ?? 0;
+      int downVotes = (data['downVotes'] as num?)?.toInt() ?? 0;
 
       voteIds[userId] = isUpvote ? 'yes' : 'no';
       if (isUpvote) {
@@ -201,6 +217,7 @@ class FirestoreService {
         'downVotes': downVotes,
         'voteIds': voteIds,
       });
+      return true;
     });
   }
 }

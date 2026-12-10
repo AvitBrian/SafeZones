@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==8.3.3
+ruff==0.7.4
+# scripts/fetch_grid_layers.py reads GeoTIFF rasters (Python 3.11 and later)
+tifffile==2026.9.20; python_version >= "3.11"
+imagecodecs==2026.11.11; python_version >= "3.11"

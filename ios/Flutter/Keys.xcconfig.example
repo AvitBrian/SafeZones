@@ -1,0 +1,8 @@
+// Optional. Copy to ios/Flutter/Keys.xcconfig (git-ignored) to set the
+// Google Maps key for iOS without putting it in config/keys.json.
+// GOOGLE_MAPS_API_KEY in config/keys.json takes precedence.
+MAPS_API_KEY=
+
+// Google sign-in on iOS: the REVERSED_CLIENT_ID value from
+// ios/Runner/GoogleService-Info.plist (download it from the Firebase console).
+REVERSED_CLIENT_ID=

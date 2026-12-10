@@ -1,0 +1,70 @@
+name: Predict
+
+# The daily prediction job. Setup: server/docs/deploy.md, "GitHub Actions".
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 02:30 in Kigali
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the predictions instead of writing them
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: predict
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+
+      # Road features, population and terrain change slowly: fetched once,
+      # then reused until the fetch scripts change. Without them the job still
+      # runs, with those features missing.
+      - id: geodata
+        uses: actions/cache@v4
+        with:
+          path: server/geodata/*.json
+          key: geodata-${{ hashFiles('server/scripts/fetch_*.py') }}
+      - name: Fetch map layers
+        if: steps.geodata.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          python scripts/fetch_road_features.py
+          python scripts/fetch_grid_layers.py
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Predict
+        env:
+          FIRESTORE_PROJECT: ${{ vars.FIRESTORE_PROJECT }}
+          OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+        run: python -m safezones_server run ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      # Flags, predicted squares and the last run, on the run's summary page.
+      - name: Status
+        if: always()
+        continue-on-error: true
+        env:
+          FIRESTORE_PROJECT: ${{ vars.FIRESTORE_PROJECT }}
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          python scripts/firestore_status.py >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

@@ -37,7 +37,7 @@ class UserModel {
       flags: List<dynamic>.from(data['flags'] ?? []),
       createdAt: data['createdAt'],
       firebaseUser: firebaseUser,
-      flagsCount: data['flagsCount'] ?? 0,
+      flagsCount: (data['flagsCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -50,7 +50,7 @@ class UserModel {
       'profileImageUrl': profileImageUrl,
       'emailVerified': emailVerified,
       'flags': flags,
-      'createdAt': createdAt ?? FieldValue.serverTimestamp(),
+      'createdAt': createdAt,
       'flagsCount': flagsCount,
     };
   }

@@ -1,0 +1,21 @@
+# Development setup: no Python needed on your machine, only Docker.
+#   docker compose build                       once, and after changing requirements
+#   docker compose run --rm server pytest -q   any command, inside the container
+# The Makefile has shortcuts (make test, make evaluate, ...).
+services:
+  server:
+    build:
+      context: .
+      target: dev
+    image: safezones-server-dev
+    working_dir: /app
+    volumes:
+      - .:/app
+    # FIRESTORE_PROJECT and any SAFEZONES_* settings, if you made a .env from .env.example.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      OMP_NUM_THREADS: "1"
+      # Put your Firebase service-account key here (secrets/ is git-ignored).
+      GOOGLE_APPLICATION_CREDENTIALS: /app/secrets/service-account.json

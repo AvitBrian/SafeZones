@@ -1,12 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../utils/constants.dart';
+import '../theme/app_text_styles.dart';
+import '../widgets/readable_width.dart';
+import 'package:safezones/theme/app_spacing.dart';
 
 class TermsSheet {
   static Future<void> show(BuildContext context) async {
     try {
       final content =
           await rootBundle.loadString('assets/texts/terms_conditions.txt');
+      if (!context.mounted) return;
 
       showModalBottomSheet(
         context: context,
@@ -20,9 +24,9 @@ class TermsSheet {
           builder: (context, scrollController) {
             return Container(
               decoration: BoxDecoration(
-                color: MyConstants.primaryColor.withOpacity(0.95),
+                color: MyConstants.primaryColor.withValues(alpha: 0.95),
                 borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(25)),
+                    AppRadius.sheet,
               ),
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -37,23 +41,19 @@ class TermsSheet {
                     ),
                   ),
                   const SizedBox(height: 15),
-                  const Text(
+                  Text(
                     'Terms & Conditions',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold),
+                    style: AppTextStyles.titleLarge.copyWith(color: Colors.white),
                   ),
                   const SizedBox(height: 15),
                   Expanded(
                     child: SingleChildScrollView(
                       controller: scrollController,
-                      child: Text(
-                        content,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                          height: 1.4,
+                      child: ReadableWidth(
+                        child: Text(
+                          content,
+                          style: AppTextStyles.bodySmall
+                              .copyWith(color: Colors.white70, height: 1.55),
                         ),
                       ),
                     ),

@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    name: Flutter app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # pubspec.lock needs Flutter 3.47 or newer and Dart 3.14 (liquid_glass_widgets).
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+
+      # Real keys never reach CI; the empty example is enough to build.
+      - name: Create config/keys.json from the example
+        run: cp config/keys.example.json config/keys.json
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Infos (style hints, deprecations) are reported but do not fail the
+      # build; warnings and errors do.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test --dart-define-from-file=config/keys.json
+
+  # Prediction service in server/ (Python). Independent of the mobile job.
+  server:
+    name: Prediction server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
+      - name: Build the Docker images (development and job)
+        run: docker build --target dev . && docker build -t safezones-server .

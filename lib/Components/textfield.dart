@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:safezones/utils/constants.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:safezones/theme/app_colors.dart';
+import 'package:safezones/theme/app_spacing.dart';
+import 'package:safezones/theme/app_text_styles.dart';
 
 class MyTextField extends StatelessWidget {
   final String? hintText;
@@ -29,48 +31,39 @@ class MyTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MyConstants.screenWidth(context);
+    // Outline at 3:1 or more so the field stands out from the page.
+    final dark = AppColors.isDark(context);
+    final radius = roundness ?? AppRadius.card;
+    OutlineInputBorder outline(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: color, width: width));
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: width * 0.005),
-      child: TextFormField(
-        style: TextStyle(color: MyConstants.secondaryColor),
-        decoration: InputDecoration(
-          prefixIcon: icon,
-          suffixIcon: suffixIcon,
-          hintText: hintText,
-          hintStyle: TextStyle(color: MyConstants.hintText),
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-                color: MyConstants.subtextColor.withValues(alpha: .1)),
-            borderRadius: roundness ?? BorderRadius.circular(10),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: roundness ?? BorderRadius.circular(10),
-            borderSide: BorderSide(color: Colors.grey.shade400),
-          ),
-          errorBorder: OutlineInputBorder(
-            borderRadius: roundness ?? BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Colors.red),
-          ),
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: roundness ?? BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Colors.red),
-          ),
-          fillColor: Colors.grey.shade200,
-          filled: true,
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: 16.0,
-            horizontal: 12.0,
-          ),
-        ),
-        controller: controller,
-        obscureText: obscureText,
-        validator: validator,
-        keyboardType: keyboardType,
-        maxLines: maxLines,
-        enabled: enabled,
+    return TextFormField(
+      style: AppTextStyles.body.copyWith(color: AppColors.fieldText(dark)),
+      decoration: InputDecoration(
+        prefixIcon: icon,
+        prefixIconColor: AppColors.accent(dark),
+        suffixIconColor: AppColors.accent(dark),
+        suffixIcon: suffixIcon,
+        hintText: hintText,
+        hintStyle: TextStyle(color: AppColors.fieldHint(dark)),
+        enabledBorder: outline(AppColors.fieldOutline(dark)),
+        focusedBorder: outline(AppColors.accent(dark), 2),
+        errorBorder: outline(AppColors.dangerText(dark)),
+        focusedErrorBorder: outline(AppColors.dangerText(dark), 2),
+        errorStyle: TextStyle(color: AppColors.dangerText(dark)),
+        fillColor: AppColors.fieldFill(dark),
+        filled: true,
+        contentPadding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.md, horizontal: AppSpacing.md),
       ),
+      controller: controller,
+      obscureText: obscureText,
+      validator: validator,
+      keyboardType: keyboardType,
+      maxLines: maxLines,
+      enabled: enabled,
     );
   }
 }
