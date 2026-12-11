@@ -23,7 +23,6 @@ BATCH_LIMIT = 400
 
 
 def get_client(config: ServerConfig):
-    """Create a Firestore client with firebase-admin (imported here, not at module load)."""
     import firebase_admin
     from firebase_admin import credentials, firestore
 
@@ -36,7 +35,6 @@ def get_client(config: ServerConfig):
 
 
 def is_model_document(data: Dict[str, Any]) -> bool:
-    """True for documents this server wrote (and may replace)."""
     return data.get("userId") == AI_USER_ID and data.get("source") == MODEL_SOURCE
 
 
@@ -112,12 +110,10 @@ class FlagStore:
         return doc_id
 
     def fetch_runs(self, since: pd.Timestamp) -> List[Dict[str, Any]]:
-        """Run records created at or after ``since``."""
         runs = [doc.to_dict() or {} for doc in self.client.collection(RUNS_COLLECTION).stream()]
         return [run for run in runs if "createdAt" in run and pd.Timestamp(run["createdAt"]) >= since]
 
     def legacy_predictions(self) -> List[Tuple[str, Dict[str, Any]]]:
-        """AI documents written by the previous server, as (id, data)."""
         return [(doc_id, data) for doc_id, data in (self._snapshot or self._scan()) if is_legacy_prediction(data)]
 
     def delete_legacy_predictions(self, doc_ids: Iterable[str]) -> int:
@@ -129,7 +125,6 @@ class FlagStore:
         return len(deletes)
 
     def _commit(self, operations: List[Tuple[str, str, Any]]) -> None:
-        """Apply (op, id, data) operations in batches below Firestore's limit."""
         for start in range(0, len(operations), BATCH_LIMIT):
             batch = self.client.batch()
             for op, doc_id, doc in operations[start:start + BATCH_LIMIT]:

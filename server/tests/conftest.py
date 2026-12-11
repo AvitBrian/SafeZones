@@ -1,5 +1,3 @@
-"""Shared fixtures: small hand-made flag tables and a fake Firestore client."""
-
 from __future__ import annotations
 
 from typing import Dict, List, Optional

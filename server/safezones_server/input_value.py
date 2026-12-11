@@ -32,7 +32,6 @@ def _available(X: pd.DataFrame, columns: List[str]) -> bool:
 
 
 def _verdict(low: float, high: float) -> str:
-    """Read the 95% interval of the gain: above zero helps, below zero hurts."""
     if low > 0:
         return "helps"
     if high < 0:
@@ -42,7 +41,6 @@ def _verdict(low: float, high: float) -> str:
 
 def measure_inputs(flags: pd.DataFrame, config: ServerConfig, resamples: int = 1000,
                    min_flags: int = MIN_FLAGS) -> pd.DataFrame:
-    """One row per input group: accuracy with and without it, the gain, its interval and a verdict."""
     flags = flags.dropna(subset=["dangerTag"]).sort_values("createdAt").reset_index(drop=True)
     if len(flags) < min_flags:
         raise ValueError(f"Only {len(flags)} labelled flags; need at least {min_flags} to measure inputs.")

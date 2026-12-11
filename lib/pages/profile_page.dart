@@ -41,7 +41,6 @@ class _ProfilePageState extends State<ProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: AppSpacing.lg),
-              // The photo, or a person icon when there is none.
               CircleAvatar(
                 radius: 50,
                 backgroundImage: photo,

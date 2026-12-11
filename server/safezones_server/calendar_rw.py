@@ -33,7 +33,6 @@ UMUGANDA_HOURS = (8, 11)
 
 
 def easter_sunday(year: int) -> date:
-    """Western (Gregorian) Easter Sunday."""
     return easter(year, EASTER_WESTERN)
 
 

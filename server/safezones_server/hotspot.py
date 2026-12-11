@@ -36,7 +36,6 @@ log = logging.getLogger(__name__)
 
 def flag_weights(flags: pd.DataFrame, now: pd.Timestamp, half_life_days: float,
                  use_recency: bool = True) -> np.ndarray:
-    """Recency weight of each flag: halves every ``half_life_days``."""
     if not use_recency:
         return np.ones(len(flags))
     age_days = (now - flags["createdAt"]).dt.total_seconds().to_numpy() / 86400.0
@@ -160,7 +159,6 @@ class HotspotPredictor:
         return self
 
     def ranking(self, window: str, min_flags: Optional[int] = None) -> pd.DataFrame:
-        """Cells for one time window, best first, that have at least ``min_flags`` flags."""
         min_flags = self.config.min_flags if min_flags is None else min_flags
         table = self.table
         rows = table[(table["timeOfDay"] == window) & (table["count"] >= min_flags)]
@@ -175,13 +173,12 @@ class HotspotPredictor:
             keep = (rows["zoneProbability"] >= cfg.min_confidence) | (rows.index < cfg.min_zones_per_window)
             rows = rows[keep].head(cfg.max_zones_per_window)
             parts.append(rows)
-        zones = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+        zones = pd.concat(parts, ignore_index=True)
         if zones.empty:
             return zones
         return zones.merge(self.zone_context(zones["grid_id"].unique()), on="grid_id", how="left")
 
     def zone_context(self, cells) -> pd.DataFrame:
-        """Per-cell context: centre, median distances, road type and recent tag history."""
         cfg = self.config
         recent = fill_anchor_distances(self.recent)
         rows: List[Dict[str, object]] = []

@@ -70,7 +70,6 @@ def junction_ids(ways: List[dict]) -> List[int]:
 
 
 def road_features(elements: List[dict]) -> Dict[str, List[List[float]]]:
-    """Place lists by kind from an Overpass response's elements."""
     coords = {e["id"]: (e["lat"], e["lon"]) for e in elements if e["type"] == "node" and "lat" in e}
     result: Dict[str, List[List[float]]] = {kind: [] for kind in POINT_KINDS + PLACE_KINDS + ("lit_road",)}
     for element in elements:

@@ -58,7 +58,6 @@ jobs:
           OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
         run: python -m safezones_server run ${{ inputs.dry_run && '--dry-run' || '' }}
 
-      # Flags, predicted squares and the last run, on the run's summary page.
       - name: Status
         if: always()
         continue-on-error: true

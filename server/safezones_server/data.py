@@ -34,14 +34,12 @@ _TAG_LOOKUP.update({"natural_hazard": "Natural Hazard", "hazard": "Natural Hazar
 
 
 def normalise_tag(tag: Any) -> str:
-    """Map any spelling of a danger tag to the app's spelling; unknown tags become "Other"."""
     if tag is None or (isinstance(tag, float) and np.isnan(tag)):
         return "Other"
     return _TAG_LOOKUP.get(str(tag).strip().lower(), "Other")
 
 
 def weather_description(weather_data: Any) -> str:
-    """Pull the OpenWeather description (e.g. "light rain") out of the app's weatherData map."""
     try:
         return str(weather_data["weather"][0]["description"]).lower()
     except (KeyError, IndexError, TypeError):
@@ -70,7 +68,6 @@ def _finish(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def from_notebook_frame(df: pd.DataFrame, timezone: str = "Africa/Kigali") -> pd.DataFrame:
-    """Convert the notebook's CSV format (kilometres, naive local times) to canonical form."""
     df = df.copy().rename(columns={"danger_tag": "dangerTag"})
     stamps = pd.to_datetime(df.pop("timestamp"))
     if stamps.dt.tz is None:
@@ -109,7 +106,6 @@ def load_flags_csv(path: str, timezone: str = "Africa/Kigali") -> pd.DataFrame:
 
 
 def user_flags(df: pd.DataFrame, now: Optional[pd.Timestamp] = None) -> pd.DataFrame:
-    """Drop the server's own predictions (and, if ``now`` is given, flags from the future)."""
     mask = df["userId"] != AI_USER_ID
     if now is not None:
         mask &= df["createdAt"] <= now
