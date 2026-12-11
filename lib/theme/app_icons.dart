@@ -49,7 +49,6 @@ class AppIcons {
   static const IconData lock = IconData(0xe308, fontFamily: _regular);
   static const IconData visible = IconData(0xe220, fontFamily: _regular);
   static const IconData hidden = IconData(0xe224, fontFamily: _regular);
-  /// Police, hospitals and cameras nearby.
   static const IconData safePlaces = IconData(0xe40c, fontFamily: _regular);
   static const IconData safePlacesFill = IconData(0xe40c, fontFamily: _fill);
   static const IconData walk = IconData(0xe73a, fontFamily: _regular);

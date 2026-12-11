@@ -1,5 +1,3 @@
-"""One prediction run: read flags, predict, publish (or print with ``dry_run``)."""
-
 from __future__ import annotations
 
 import logging
@@ -33,7 +31,6 @@ def parse_now(value: Optional[str], flags: Optional[pd.DataFrame] = None) -> pd.
 
 
 def _flag_store(config: ServerConfig, client: Any = None) -> FlagStore:
-    """The flag collection, through ``client`` (tests pass a fake) or a new Firestore client."""
     return FlagStore(client if client is not None else get_client(config), config.collection)
 
 
@@ -42,7 +39,6 @@ class RunRefused(Exception):
 
 
 def check_writable(reference: pd.Timestamp, config: ServerConfig, wall_now: pd.Timestamp) -> None:
-    """Refuse to publish predictions that are already expired or that start in the future."""
     expires = reference + pd.Timedelta(hours=config.prediction_lifetime_hours)
     if expires <= wall_now:
         raise RunRefused(f"These predictions would have expired at {expires.isoformat()}; not writing them. "
@@ -115,7 +111,6 @@ def delete_legacy_ai(config: ServerConfig, dry_run: bool = False, client: Any = 
 
 def input_value(config: ServerConfig, from_csv: Optional[str] = None, client: Any = None,
                 out: TextIO = sys.stdout) -> pd.DataFrame:
-    """Measure which input groups help the classifier on the flags (see ``input_value.py``)."""
     if from_csv:
         flags = load_flags_csv(from_csv, config.timezone)
     else:

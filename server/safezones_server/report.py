@@ -18,7 +18,6 @@ RUN_ZONE_FIELDS = ("gridId", "timeOfDay", "latitude", "longitude", "radius", "da
 
 
 def run_record(documents: Dict[str, Dict[str, Any]], now: pd.Timestamp, config: ServerConfig) -> Dict[str, Any]:
-    """What to keep about one published run: when it was live and its zones."""
     expires = now + pd.Timedelta(hours=config.prediction_lifetime_hours)
     return {
         "createdAt": now.tz_convert("UTC").to_pydatetime(),
@@ -52,7 +51,6 @@ def score_run(run: Dict[str, Any], flags: pd.DataFrame, config: ServerConfig) ->
 
 
 def score_runs(runs: List[Dict[str, Any]], flags: pd.DataFrame, config: ServerConfig) -> pd.DataFrame:
-    """One row per run, oldest first."""
     rows = [score_run(run, flags, config) for run in sorted(runs, key=lambda r: pd.Timestamp(r["createdAt"]))]
     return pd.DataFrame(rows, columns=["run", "zones", "flags", "warned", "rightType"])
 

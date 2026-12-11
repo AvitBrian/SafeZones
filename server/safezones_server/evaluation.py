@@ -42,7 +42,6 @@ METHOD_LABELS = {
 
 
 def frequency_ranking(history: pd.DataFrame, grid_size: float) -> pd.DataFrame:
-    """Baseline: cells ranked by their all-time number of flags (no recency or time of day)."""
     cells = pd.Series(grid_ids(history["latitude"].to_numpy(), history["longitude"].to_numpy(), grid_size))
     counts = cells.value_counts().rename_axis("grid_id").reset_index(name="expected")
     return counts.sort_values(["expected", "grid_id"], ascending=[False, True]).reset_index(drop=True)
@@ -53,7 +52,6 @@ def _centres(cells: Sequence[str], grid_size: float) -> np.ndarray:
 
 
 def _warned(test: pd.DataFrame, centres: np.ndarray, reach_m: float) -> np.ndarray:
-    """Whether each test flag lies within ``reach_m`` of any zone centre."""
     if len(centres) == 0 or len(test) == 0:
         return np.zeros(len(test), dtype=bool)
     d = haversine_m(test["latitude"].to_numpy()[:, None], test["longitude"].to_numpy()[:, None],

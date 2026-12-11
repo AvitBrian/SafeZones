@@ -42,7 +42,6 @@ class HazardBadges {
 
   static String asset(HazardKind kind) => 'assets/hazards/${kind.name}.png';
 
-  /// The kind an asset path from [asset] stands for, else null.
   static HazardKind? kindOf(String path) {
     final match = RegExp(r'^assets/hazards/(\w+)\.png$').firstMatch(path);
     return HazardKind.values.asNameMap()[match?.group(1)];

@@ -27,7 +27,6 @@ MODEL_KINDS = ("logistic_regression", "random_forest", "gradient_boosting")
 
 
 def names_list(raw: str) -> Tuple[str, ...]:
-    """Comma-separated names, e.g. "calendar, terrain"."""
     return tuple(name.strip() for name in raw.split(",") if name.strip())
 
 
@@ -68,14 +67,11 @@ class ServerConfig:
     # OpenWeather key for the forecast (forecast.py); without it the recent weather is used.
     openweather_api_key: Optional[str] = field(default=None, repr=False)
     collection: str = "flaggedZones"
-    # Stage 2 (what): "classifier" or the "zone_history" baseline.
     tag_method: str = "classifier"
     classifier_model: str = "auto"
     # Grid cell size in degrees (0.005 deg is about 550 m in Kigali).
     grid_size: float = 0.005
-    # Only flags from the last N days feed the hotspot model.
     lookback_days: float = 30.0
-    # A flag's weight halves every N days.
     half_life_days: float = 7.0
     # Gaussian kernel width that spreads each flag over nearby cells.
     bandwidth_m: float = 250.0

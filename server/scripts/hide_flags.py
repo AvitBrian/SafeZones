@@ -25,14 +25,12 @@ COLLECTION = "flaggedZones"
 
 
 def user_flags(client):
-    """(id, data) of every user flag, oldest first."""
     docs = [(d.id, d.to_dict() or {}) for d in client.collection(COLLECTION).stream()]
     flags = [(i, d) for i, d in docs if d.get("userId") != AI_USER_ID]
     return sorted(flags, key=lambda f: _when(f[1]))
 
 
 def _when(data: dict) -> pd.Timestamp:
-    """When the flag was raised; the earliest time for a flag without a date."""
     created = data.get("createdAt")
     return pd.Timestamp(created) if created is not None else pd.Timestamp.min.tz_localize("UTC")
 

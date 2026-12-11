@@ -34,7 +34,6 @@ def window_contexts(window: str, now: pd.Timestamp, timezone: str) -> pd.Datetim
 
 
 def recent_weather(flags: pd.DataFrame, now: pd.Timestamp, hours: float = 24.0) -> str:
-    """Most common weather among flags of the last ``hours`` hours ("unknown" if none)."""
     age = (now - flags["createdAt"]).dt.total_seconds() / 3600.0
     values = flags.loc[(age > 0) & (age <= hours), "weather"]
     values = values[values != "unknown"]
@@ -95,5 +94,4 @@ def predict_dangers_pipeline(flags: pd.DataFrame, now: pd.Timestamp, config: Ser
 
 
 def split_counts(zones: pd.DataFrame) -> Tuple[int, ...]:
-    """Number of zones per time window, in window order (for logging)."""
     return tuple(int((zones["timeOfDay"] == w).sum()) for w in TIME_WINDOWS)

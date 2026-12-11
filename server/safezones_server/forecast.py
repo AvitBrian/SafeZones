@@ -42,7 +42,6 @@ class Forecast:
         return cls([t for t, _ in entries], [d for _, d in entries])
 
     def at(self, stamp: pd.Timestamp) -> Optional[str]:
-        """The description of the entry nearest ``stamp``, or None when none is close."""
         if not self.times:
             return None
         stamp = pd.Timestamp(stamp).tz_convert("UTC")
@@ -55,7 +54,6 @@ class Forecast:
 
 def fetch_forecast(api_key: Optional[str], lat: float = KIGALI[0], lon: float = KIGALI[1],
                    timeout: float = 20.0) -> Optional[Forecast]:
-    """The forecast for (lat, lon), or None without a key or when the request fails."""
     if not api_key:
         log.info("No OPENWEATHER_API_KEY; predictions use the recent weather")
         return None

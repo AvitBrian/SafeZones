@@ -37,7 +37,6 @@ jobs:
       - name: Test
         run: flutter test --dart-define-from-file=config/keys.json
 
-  # Prediction service in server/ (Python). Independent of the mobile job.
   server:
     name: Prediction server
     runs-on: ubuntu-latest

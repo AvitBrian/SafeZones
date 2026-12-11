@@ -41,7 +41,6 @@ class GridLayers:
         return bool(self.cells)
 
     def add_values(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Copy of ``df`` with one column per layer for the cell of each row's point."""
         df = df.copy()
         if not self.available or df.empty:
             for column in GRID_LAYER_COLUMNS:

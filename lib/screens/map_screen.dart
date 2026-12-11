@@ -321,7 +321,6 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
 
   void _showSafePlaces(MapProvider map, SettingsProvider settings, LatLng user,
       String? userId) {
-    // Shown when the sheet has no places to list.
     String emptyMessage() {
       if (!settings.showHazards) {
         return 'Turn on Possible hazards in Settings: safe places come from '

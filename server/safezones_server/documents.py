@@ -95,7 +95,6 @@ def build_documents(zones: pd.DataFrame, method: str, now: pd.Timestamp, config:
 
 
 def to_json(doc: Dict[str, Any], doc_id: Optional[str] = None) -> str:
-    """Readable JSON for ``--dry-run`` (GeoPoint as a map, timestamps as ISO 8601)."""
     out = {"id": doc_id} if doc_id else {}
     for key, value in doc.items():
         if hasattr(value, "latitude") and hasattr(value, "longitude") and key == "location":

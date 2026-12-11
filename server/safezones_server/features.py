@@ -31,7 +31,6 @@ TIME_COLUMNS = ["hour", "day_of_week", "is_weekend", "is_morning_rush", "is_even
 
 
 def history_column(tag: str) -> str:
-    """Column holding a tag's share of a zone's recent flags, e.g. ``hist_natural_hazard``."""
     return f"hist_{tag.lower().replace(' ', '_')}"
 
 
@@ -55,7 +54,6 @@ INPUT_GROUPS: Dict[str, List[str]] = {
 
 
 def blank_inputs(X: pd.DataFrame, groups: Iterable[str]) -> pd.DataFrame:
-    """Copy of ``X`` with the groups' columns emptied, so the model cannot use them."""
     X = X.copy()
     for group in groups:
         for column in INPUT_GROUPS[group]:
@@ -83,14 +81,12 @@ def get_grid_index(lat: float, lon: float, grid_size: float = 0.02,
 
 def grid_indices(lat: np.ndarray, lon: np.ndarray, grid_size: float,
                  min_lat: float = GRID_MIN_LAT, min_lon: float = GRID_MIN_LON) -> Tuple[np.ndarray, np.ndarray]:
-    """Vectorised ``get_grid_index`` for arrays of points."""
     lat_idx = np.floor((np.asarray(lat, dtype=float) - min_lat) / grid_size).astype(int)
     lon_idx = np.floor((np.asarray(lon, dtype=float) - min_lon) / grid_size).astype(int)
     return lat_idx, lon_idx
 
 
 def make_grid_id(lat_idx: int, lon_idx: int) -> str:
-    """Join two indices into the notebook's grid id format, e.g. ``"3_-1"``."""
     return f"{int(lat_idx)}_{int(lon_idx)}"
 
 
@@ -123,7 +119,6 @@ def haversine_m(lat1, lon1, lat2, lon2) -> np.ndarray:
 
 
 def distance_to_nearest(lat, lon, places: Sequence[Tuple[float, float]]) -> np.ndarray:
-    """Distance in metres from each point to the nearest of ``places``."""
     lat = np.atleast_1d(np.asarray(lat, dtype=float))
     lon = np.atleast_1d(np.asarray(lon, dtype=float))
     anchors = np.asarray(places, dtype=float)
@@ -132,7 +127,6 @@ def distance_to_nearest(lat, lon, places: Sequence[Tuple[float, float]]) -> np.n
 
 
 def fill_anchor_distances(df: pd.DataFrame) -> pd.DataFrame:
-    """Fill missing police, market and bus-station distances from the fixed place lists."""
     df = df.copy()
     for column, places in (("policeDistance", POLICE_STATIONS), ("marketDistance", MARKETS),
                            ("busStationDistance", BUS_STATIONS)):
@@ -148,7 +142,6 @@ def fill_anchor_distances(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_time_features(df: pd.DataFrame, timezone: str = "Africa/Kigali") -> pd.DataFrame:
-    """Add hour, weekday, the notebook's rush-hour flags, public holidays and Umuganda, in local time."""
     df = df.copy()
     local = pd.to_datetime(df["createdAt"], utc=True).dt.tz_convert(timezone)
     df["hour"] = local.dt.hour

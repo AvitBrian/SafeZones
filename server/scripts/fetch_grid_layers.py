@@ -80,7 +80,6 @@ def pixel_cells(values: np.ndarray, west: float, north: float, dx: float, dy: fl
 
 
 def per_cell(lat_idx: np.ndarray, lon_idx: np.ndarray, values: np.ndarray, how: str) -> Dict[Tuple[int, int], float]:
-    """Sum or mean of the finite values in each cell."""
     finite = np.isfinite(values)
     keys = np.stack([lat_idx[finite], lon_idx[finite]], axis=1)
     if not len(keys):
@@ -93,7 +92,6 @@ def per_cell(lat_idx: np.ndarray, lon_idx: np.ndarray, values: np.ndarray, how: 
 
 
 def slope_degrees(elevation: np.ndarray, dx_deg: float, dy_deg: float, lat: float) -> np.ndarray:
-    """Slope of each pixel, from the elevation differences to its neighbours."""
     pixel_height_m = dy_deg * METRES_PER_DEGREE
     pixel_width_m = dx_deg * METRES_PER_DEGREE * math.cos(math.radians(lat))
     gy, gx = np.gradient(elevation, pixel_height_m, pixel_width_m)
@@ -125,7 +123,6 @@ def download(url: str, folder: str) -> str:
 
 
 def build(population_tif: str, dem_tifs: Iterable[str]) -> Dict[str, Dict[str, float]]:
-    """The cells of the output file from the downloaded rasters."""
     values, west, north, dx, dy = read_geotiff(population_tif)
     population = per_cell(*pixel_cells(values, west, north, dx, dy), how="sum")
     elevation: Dict[Tuple[int, int], float] = {}

@@ -107,7 +107,6 @@ class DangerClassifier:
         return self
 
     def predict_proba(self, X: pd.DataFrame) -> pd.DataFrame:
-        """Columns in ``DANGER_TAGS`` order."""
         proba = self.model.predict_proba(self.preprocessor.transform(X))
         frame = pd.DataFrame(proba, columns=list(self.model.classes_), index=X.index)
         return frame.reindex(columns=list(DANGER_TAGS), fill_value=0.0)

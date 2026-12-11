@@ -137,7 +137,6 @@ def confusion_chart(matrix: Sequence[Sequence[int]], labels: Sequence[str], titl
 
 
 def calibration_chart(rows: Sequence[Dict], title: str) -> str:
-    """Predicted zone probability against the observed share of zones that got a flag."""
     w, h, left, right, top, bottom = 460, 420, 60, 24, 44, 52
     pw, ph = w - left - right, h - top - bottom
     sx = lambda v: left + v * pw  # noqa: E731

@@ -16,7 +16,6 @@ class GlassBackdrop extends StatelessWidget {
         MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return Stack(children: [
       Positioned.fill(child: ColoredBox(color: AppColors.background(dark))),
-      // One soft glow rising from the bottom.
       Positioned.fill(
         child: DecoratedBox(
           decoration: BoxDecoration(

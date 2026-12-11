@@ -102,7 +102,6 @@ class MapProvider with ChangeNotifier {
   /// The searched place, or null at the user's location.
   Place? get exploring => _explore;
 
-  /// The safe place being walked to, if any.
   Hazard? get routeTarget => _routeTo;
 
   WalkingRoute? get route => _route;
