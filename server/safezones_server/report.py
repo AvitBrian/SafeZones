@@ -39,8 +39,10 @@ def score_run(run: Dict[str, Any], flags: pd.DataFrame, config: ServerConfig) ->
         candidates = zones[zones["timeOfDay"] == window]
         if candidates.empty:
             continue
-        edge = haversine_m(flag["latitude"], flag["longitude"], candidates["latitude"].to_numpy(dtype=float),
-                           candidates["longitude"].to_numpy(dtype=float)) - candidates["radius"].to_numpy(dtype=float)
+        to_centre = haversine_m(flag["latitude"], flag["longitude"], candidates["latitude"].to_numpy(dtype=float),
+                                candidates["longitude"].to_numpy(dtype=float))
+        # Measured to the zone's edge, as the app's alert does.
+        edge = to_centre - candidates["radius"].to_numpy(dtype=float)
         nearest = int(np.argmin(edge))
         if edge[nearest] <= config.alert_radius_m:
             warned += 1

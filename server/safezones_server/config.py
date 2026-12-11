@@ -25,6 +25,7 @@ TAG_METHODS = ("classifier", "zone_history")
 # Classifier candidates, simplest first; "auto" picks one on a time-ordered validation split.
 MODEL_KINDS = ("logistic_regression", "random_forest", "gradient_boosting")
 
+
 def names_list(raw: str) -> Tuple[str, ...]:
     """Comma-separated names, e.g. "calendar, terrain"."""
     return tuple(name.strip() for name in raw.split(",") if name.strip())

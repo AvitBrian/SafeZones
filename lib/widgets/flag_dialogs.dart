@@ -127,7 +127,8 @@ Future<void> showInvalidLocationDialog(BuildContext context) {
       title: Text('Invalid Location',
           style: AppTextStyles.title.copyWith(color: AppColors.onPrimary)),
       content: const Text(
-        "The selected location is too close to a building (less than 20 meters). Please select a different location.",
+        "The selected location is too close to a building (less than 20 "
+        "meters). Please select a different location.",
         style: TextStyle(color: AppColors.onPrimaryMuted),
       ),
       actions: [

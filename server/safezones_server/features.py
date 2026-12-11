@@ -28,6 +28,8 @@ TIME_WINDOWS: Dict[str, Tuple[int, ...]] = {
 DISTANCE_COLUMNS = ["policeDistance", "hospitalDistance", "buildingDistance", "marketDistance", "busStationDistance"]
 TIME_COLUMNS = ["hour", "day_of_week", "is_weekend", "is_morning_rush", "is_evening_rush", "is_late_night",
                 "is_public_holiday", "is_umuganda"]
+
+
 def history_column(tag: str) -> str:
     """Column holding a tag's share of a zone's recent flags, e.g. ``hist_natural_hazard``."""
     return f"hist_{tag.lower().replace(' ', '_')}"

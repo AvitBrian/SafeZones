@@ -31,6 +31,15 @@ def _available(X: pd.DataFrame, columns: List[str]) -> bool:
     return False
 
 
+def _verdict(low: float, high: float) -> str:
+    """Read the 95% interval of the gain: above zero helps, below zero hurts."""
+    if low > 0:
+        return "helps"
+    if high < 0:
+        return "hurts"
+    return "no measurable help"
+
+
 def measure_inputs(flags: pd.DataFrame, config: ServerConfig, resamples: int = 1000,
                    min_flags: int = MIN_FLAGS) -> pd.DataFrame:
     """One row per input group: accuracy with and without it, the gain, its interval and a verdict."""
@@ -52,17 +61,18 @@ def measure_inputs(flags: pd.DataFrame, config: ServerConfig, resamples: int = 1
     picks = rng.integers(0, len(y_test), size=(resamples, len(y_test)))
     rows: List[Dict[str, object]] = []
     for group, columns in INPUT_GROUPS.items():
-        if group in config.disabled_inputs or not _available(X, columns):
-            rows.append({"group": group, "verdict": "not available" if group not in config.disabled_inputs
-                         else "switched off"})
+        if group in config.disabled_inputs:
+            rows.append({"group": group, "verdict": "switched off"})
+            continue
+        if not _available(X, columns):
+            rows.append({"group": group, "verdict": "not available"})
             continue
         without = DangerClassifier(kind, config.seed).fit(blank_inputs(X_train, [group]), y_train)
         right_without = without.predict(blank_inputs(X_test, [group])) == y_test
         diff = right_with.astype(float) - right_without.astype(float)
         low, high = np.percentile(diff[picks].mean(axis=1), [2.5, 97.5])
-        verdict = "helps" if low > 0 else "hurts" if high < 0 else "no measurable help"
         rows.append({"group": group, "with": right_with.mean(), "without": right_without.mean(),
-                     "gain": diff.mean(), "low": low, "high": high, "verdict": verdict})
+                     "gain": diff.mean(), "low": low, "high": high, "verdict": _verdict(low, high)})
     table = pd.DataFrame(rows, columns=["group", "with", "without", "gain", "low", "high", "verdict"])
     table.attrs.update(model=kind, train_flags=cut, test_flags=len(y_test))
     return table

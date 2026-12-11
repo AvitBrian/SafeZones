@@ -240,33 +240,38 @@ class HazardRules {
   /// nearest the user. [elevations] follow [grid], null where unknown.
   static List<Hazard> steepGround(LatLng at, List<double?> elevations) {
     final points = grid(at);
-    final w = 2 * (searchRadius / gridSpacing).ceil() + 1;
+    // Points per row and per column; cell i * width + j is row i, column j.
+    final width = 2 * (searchRadius / gridSpacing).ceil() + 1;
     if (elevations.length != points.length) return const [];
-    double? z(int i, int j) =>
-        i < 0 || j < 0 || i >= w || j >= w ? null : elevations[i * w + j];
+    double? heightAt(int i, int j) => i < 0 || j < 0 || i >= width || j >= width
+        ? null
+        : elevations[i * width + j];
 
     final slope = <int, double>{};
-    for (var i = 0; i < w; i++) {
-      for (var j = 0; j < w; j++) {
-        final e = z(i, j + 1), west = z(i, j - 1);
-        final n = z(i + 1, j), s = z(i - 1, j);
-        if (e == null || west == null || n == null || s == null) continue;
-        final gx = (e - west) / (2 * gridSpacing);
-        final gy = (n - s) / (2 * gridSpacing);
+    for (var i = 0; i < width; i++) {
+      for (var j = 0; j < width; j++) {
+        final east = heightAt(i, j + 1), west = heightAt(i, j - 1);
+        final north = heightAt(i + 1, j), south = heightAt(i - 1, j);
+        if (east == null || west == null || north == null || south == null) {
+          continue;
+        }
+        final gx = (east - west) / (2 * gridSpacing);
+        final gy = (north - south) / (2 * gridSpacing);
         final degrees =
             math.atan(math.sqrt(gx * gx + gy * gy)) * 180 / math.pi;
-        if (degrees >= steepDegrees) slope[i * w + j] = degrees;
+        if (degrees >= steepDegrees) slope[i * width + j] = degrees;
       }
     }
+
+    // Squared grid steps from the user, who is at the middle point.
+    int away(int cell) =>
+        math.pow(cell ~/ width - width ~/ 2, 2).toInt() +
+        math.pow(cell % width - width ~/ 2, 2).toInt();
 
     final found = <Hazard>[];
     final seen = <int>{};
     for (final start in slope.keys) {
       if (!seen.add(start)) continue;
-      // The user is at the middle point of the grid.
-      int away(int cell) =>
-          math.pow(cell ~/ w - w ~/ 2, 2).toInt() +
-          math.pow(cell % w - w ~/ 2, 2).toInt();
       var steepest = slope[start]!, nearest = start, size = 0;
       final queue = [start];
       while (queue.isNotEmpty) {
@@ -274,12 +279,12 @@ class HazardRules {
         size++;
         steepest = math.max(steepest, slope[cell]!);
         if (away(cell) < away(nearest)) nearest = cell;
-        final j = cell % w;
+        final j = cell % width;
         for (final next in [
-          if (j + 1 < w) cell + 1,
+          if (j + 1 < width) cell + 1,
           if (j > 0) cell - 1,
-          cell + w,
-          cell - w,
+          cell + width,
+          cell - width,
         ]) {
           if (slope.containsKey(next) && seen.add(next)) queue.add(next);
         }

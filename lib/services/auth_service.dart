@@ -93,7 +93,6 @@ class AuthService extends ChangeNotifier {
       _isSignedIn = true;
 
       if (userCredential.additionalUserInfo!.isNewUser) {
-        // Extension members need an explicit `this` inside the class.
         await _saveNewGoogleUser(googleUser);
       } else {
         final userDoc =
@@ -144,11 +143,7 @@ class AuthService extends ChangeNotifier {
         final success = await saveUserData(
             userModel, userModel.location, userModel.profileImageUrl,
             createdAt: userModel.createdAt);
-        if (success) {
-          return userModel;
-        } else {
-          return null;
-        }
+        return success ? userModel : null;
       }
       return null;
     } on FirebaseAuthException catch (e) {

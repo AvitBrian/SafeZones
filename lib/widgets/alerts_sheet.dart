@@ -45,11 +45,7 @@ void showAlertsSheet(
                 size: AppSizes.icon, color: AppColors.glassAccent(dark))
             : Icon(AppIcons.warning,
                 size: AppSizes.icon, color: AppColors.dangerText(dark)),
-        title: zone.isAiPrediction
-            ? "Predicted: ${zone.dangerTag ?? 'Danger'}"
-            : zone.type == ZoneType.flag
-                ? "Flagged Zone"
-                : "Danger Zone",
+        title: _zoneTitle(zone),
         subtitle: [
           distanceAwayText(zone.edgeDistanceFrom(user)),
           if (zone.isAiPrediction) 'AI prediction',
@@ -134,6 +130,11 @@ void showAlertsSheet(
       ),
     ),
   );
+}
+
+String _zoneTitle(Zone zone) {
+  if (zone.isAiPrediction) return "Predicted: ${zone.dangerTag ?? 'Danger'}";
+  return zone.type == ZoneType.flag ? "Flagged Zone" : "Danger Zone";
 }
 
 Widget _row(bool dark,

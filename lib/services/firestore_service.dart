@@ -11,6 +11,9 @@ class FirestoreService {
   static const int pageSize = 100;
   static const int maxDocuments = 2000;
 
+  /// Firestore takes at most 500 writes per batch.
+  static const int _writesPerBatch = 450;
+
   /// Firestore orders a GeoPoint by latitude first, so the query can only
   /// bound latitude; longitude and distance are filtered here on the device.
   Future<Map<String, dynamic>> fetchFlaggedZones(LatLng center, double radiusKm,
@@ -87,8 +90,8 @@ class FirestoreService {
       final docRef = _db.collection('flaggedZones').doc();
       final timeOfDay = timeOfDayFor(DateTime.now());
 
-      debugPrint(
-          'About to save flag - police: $safePoliceDistance, hospital: $safeHospitalDistance, building: $safeBuildingDistance');
+      debugPrint('About to save flag - police: $safePoliceDistance, '
+          'hospital: $safeHospitalDistance, building: $safeBuildingDistance');
 
       final Map<String, dynamic> zoneData = {
         'latitude': position.latitude,
@@ -146,7 +149,6 @@ class FirestoreService {
     await _db.collection('flaggedZones').doc(zoneId).update(_hiddenFields);
   }
 
-  /// Firestore takes at most 500 writes per batch.
   Future<int> hideUserFlags(String userId) async {
     if (userId.isEmpty) return 0;
     final snapshot = await _db
@@ -154,11 +156,11 @@ class FirestoreService {
         .where('userId', isEqualTo: userId)
         .get();
     final docs = snapshot.docs
-        .where((doc) => (doc.data()['hidden']) != true)
+        .where((doc) => doc.data()['hidden'] != true)
         .toList();
-    for (var start = 0; start < docs.length; start += 450) {
+    for (var start = 0; start < docs.length; start += _writesPerBatch) {
       final batch = _db.batch();
-      for (final doc in docs.skip(start).take(450)) {
+      for (final doc in docs.skip(start).take(_writesPerBatch)) {
         batch.update(doc.reference, _hiddenFields);
       }
       await batch.commit();

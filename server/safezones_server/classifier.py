@@ -86,14 +86,16 @@ class DangerClassifier:
         """Best kind by accuracy on the newest ``validation_share`` of rows."""
         cut = int(len(X) * (1 - validation_share))
         X_fit, y_fit, X_val, y_val = X.iloc[:cut], y.iloc[:cut], X.iloc[cut:], y.iloc[cut:]
-        best_kind, best_score = MODEL_KINDS[0], -1.0
+        best_kind, best_score = None, 0.0
         for kind in MODEL_KINDS:
             preprocessor, model = self._fit_one(kind, X_fit, y_fit)
             pred = model.predict(preprocessor.transform(X_val))
             acc = float(accuracy_score(y_val, pred))
             self.validation[kind] = {"accuracy": acc, "macro_f1": float(f1_score(y_val, pred, average="macro"))}
             log.info("Validation %s: accuracy %.3f", kind, acc)
-            if acc > best_score + (SELECTION_MARGIN if best_score >= 0 else 0):
+            # The simplest kind is the starting point; a later one replaces the best so far only if it
+            # beats it by the margin.
+            if best_kind is None or acc > best_score + SELECTION_MARGIN:
                 best_kind, best_score = kind, acc
         return best_kind
 

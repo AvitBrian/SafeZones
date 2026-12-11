@@ -113,9 +113,13 @@ def make_synthetic_data(n_rows: int = 6849, days: int = 90, start: str = "2025-0
     weather_p = np.array(list(WEATHER.values()))
     block_weather = rng.choice(weather_names, size=(days, 4), p=weather_p / weather_p.sum())
 
-    named = [s for s in SOURCES if s.name != "background"]
     # A source whose active days fall outside the period gives its rows to the background.
-    counts = {s.name: int(round(s.share * n_rows)) if s.active[0] < min(s.active[1], days) else 0 for s in named}
+    counts = {}
+    for source in SOURCES:
+        if source.name == "background":
+            continue
+        active_in_period = source.active[0] < min(source.active[1], days)
+        counts[source.name] = int(round(source.share * n_rows)) if active_in_period else 0
     counts["background"] = n_rows - sum(counts.values())
 
     parts = []
@@ -192,9 +196,11 @@ def make_synthetic_data(n_rows: int = 6849, days: int = 90, start: str = "2025-0
     logits = calibrate_logit(logits, TAGS.index("accident"), light_period(clock), weekday)
     proba = np.exp(logits - logits.max(axis=1, keepdims=True))
     proba /= proba.sum(axis=1, keepdims=True)
+    # One tag per row from its probabilities: the first tag whose cumulative probability passes a uniform draw.
     cumulative = proba.cumsum(axis=1)
     draws = rng.uniform(0, 1, len(df))[:, None]
-    tags = np.array(TAGS, dtype=object)[np.minimum((draws > cumulative).sum(axis=1), len(TAGS) - 1)]
+    tag_index = np.minimum((draws > cumulative).sum(axis=1), len(TAGS) - 1)
+    tags = np.array(TAGS, dtype=object)[tag_index]
 
     out = pd.DataFrame({
         "latitude": df["lat"].round(6),

@@ -248,16 +248,15 @@ class _SosButtonState extends State<SosButton>
             AppColors.warning);
       }
     }
-    await _launch(
-        useWhatsApp
-            ? Uri.parse('https://wa.me/$number'
-                '?text=${Uri.encodeComponent(message)}')
-            // Spaces as %20, not +, which Messages would show as plus signs.
-            : Uri(
-                scheme: 'sms',
-                path: '+$number',
-                query: 'body=${Uri.encodeComponent(message)}'),
-        useWhatsApp ? 'WhatsApp' : 'Messages');
+    final text = Uri.encodeComponent(message);
+    if (useWhatsApp) {
+      await _launch(Uri.parse('https://wa.me/$number?text=$text'), 'WhatsApp');
+    } else {
+      // Spaces as %20, not +, which Messages would show as plus signs.
+      await _launch(
+          Uri(scheme: 'sms', path: '+$number', query: 'body=$text'),
+          'Messages');
+    }
   }
 
   /// iOS lists "whatsapp" in Info.plist so this query is allowed.

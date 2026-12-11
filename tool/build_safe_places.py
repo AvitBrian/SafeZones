@@ -7,8 +7,8 @@
 The elements have the shape of an Overpass response, so the app reads them
 with the same rules as live map data.
 """
+import argparse
 import json
-import sys
 
 import osmium
 
@@ -52,8 +52,12 @@ class Places(osmium.SimpleHandler):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('extract', help='Rwanda OpenStreetMap extract (.osm.pbf)')
+    args = parser.parse_args()
     places = Places()
-    places.apply_file(sys.argv[1], locations=True)
+    places.apply_file(args.extract, locations=True)
     places.found.sort(key=lambda p: (p['type'], p['id']))
     with open('assets/data/safe_places.json', 'w') as out:
         json.dump({'elements': places.found}, out, separators=(',', ':'),

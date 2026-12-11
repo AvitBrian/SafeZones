@@ -32,9 +32,10 @@ extension MapProviderRoute on MapProvider {
       final heading = event.heading;
       if (heading == null) return;
       final last = _heading;
-      if (last != null &&
-          ((heading - last + 540) % 360 - 180).abs() < MapProvider.turnBy) {
-        return;
+      if (last != null) {
+        // The smaller angle between the two headings, 0 to 180 degrees.
+        final turned = ((heading - last + 540) % 360 - 180).abs();
+        if (turned < MapProvider.turnBy) return;
       }
       _heading = heading;
       _turnTo(heading);

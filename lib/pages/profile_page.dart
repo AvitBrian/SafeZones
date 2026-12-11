@@ -11,6 +11,7 @@ import '../providers/settings_provider.dart';
 import '../widgets/profile_dialogs.dart';
 import '../theme/app_icons.dart';
 import '../widgets/page_title.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/settings/settings_section.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -27,6 +28,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final dark = context.watch<SettingsProvider>().darkMode;
     final user = authProvider.currentUser;
     final userData = authProvider.userData;
+    final photo = ProfileAvatar.photoOf(authProvider);
     String userId = user?.uid ?? '';
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -42,15 +44,10 @@ class _ProfilePageState extends State<ProfilePage> {
               // The photo, or a person icon when there is none.
               CircleAvatar(
                 radius: 50,
-                backgroundImage: userData?.profileImageUrl != null
-                    ? NetworkImage(userData!.profileImageUrl)
-                    : user?.photoURL != null
-                        ? NetworkImage(user!.photoURL!)
-                        : null,
-                child:
-                    userData?.profileImageUrl == null && user?.photoURL == null
-                        ? const Icon(AppIcons.person, size: 50)
-                        : null,
+                backgroundImage: photo,
+                child: photo == null
+                    ? const Icon(AppIcons.person, size: 50)
+                    : null,
               ),
               const SizedBox(height: AppSpacing.md),
               Text(

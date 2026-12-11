@@ -36,20 +36,13 @@ class ZoneClustering {
           }
         }
 
-        double radius = (maxDistance / 2).clamp(40.0, 500.0);
-
-        Zone dangerZone = Zone.dangerZone(
-          'danger_${DateTime.now().millisecondsSinceEpoch}_$i',
-          Zone.calculateCenter(nearbyFlags.map((z) => z.center).toList()),
-          nearbyFlags,
-        );
-
-        dangerZone = Zone(
-          id: dangerZone.id,
-          center: dangerZone.center,
+        Zone dangerZone = Zone(
+          id: 'danger_${DateTime.now().millisecondsSinceEpoch}_$i',
+          center:
+              Zone.calculateCenter(nearbyFlags.map((z) => z.center).toList()),
           type: ZoneType.dangerZone,
-          radius: radius,
-          dangerLevel: dangerZone.dangerLevel,
+          radius: (maxDistance / 2).clamp(40.0, 500.0),
+          dangerLevel: (nearbyFlags.length * 0.15).clamp(0.1, 1.0),
           count: nearbyFlags.length,
         );
 

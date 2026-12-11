@@ -20,6 +20,7 @@ from typing import FrozenSet
 
 import numpy as np
 import pandas as pd
+from dateutil.easter import EASTER_WESTERN, easter
 
 FIXED_HOLIDAYS = ((1, 1), (1, 2), (2, 1), (4, 7), (5, 1), (7, 1), (7, 4), (8, 15), (12, 25), (12, 26))
 EID_DATES = {
@@ -32,25 +33,15 @@ UMUGANDA_HOURS = (8, 11)
 
 
 def easter_sunday(year: int) -> date:
-    """Western Easter (anonymous Gregorian algorithm)."""
-    a, b, c = year % 19, year // 100, year % 100
-    d, e = b // 4, b % 4
-    f = (b + 8) // 25
-    g = (b - f + 1) // 3
-    h = (19 * a + b - d - g + 15) % 30
-    i, k = c // 4, c % 4
-    m = (32 + 2 * e + 2 * i - h - k) % 7
-    n = (a + 11 * h + 22 * m) // 451
-    month = (h + m - 7 * n + 114) // 31
-    day = (h + m - 7 * n + 114) % 31 + 1
-    return date(year, month, day)
+    """Western (Gregorian) Easter Sunday."""
+    return easter(year, EASTER_WESTERN)
 
 
 @lru_cache(maxsize=64)
 def public_holidays(year: int) -> FrozenSet[date]:
     days = {date(year, month, day) for month, day in FIXED_HOLIDAYS}
-    easter = easter_sunday(year)
-    days |= {easter - timedelta(days=2), easter + timedelta(days=1)}
+    easter_day = easter_sunday(year)
+    days |= {easter_day - timedelta(days=2), easter_day + timedelta(days=1)}  # Good Friday, Easter Monday
     first_august = date(year, 8, 1)
     days.add(first_august + timedelta(days=(4 - first_august.weekday()) % 7))  # Umuganura: first Friday
     days |= {date.fromisoformat(d) for d in EID_DATES.get(year, ())}

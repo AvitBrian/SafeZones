@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from safezones_server.config import GRID_MIN_LAT, GRID_MIN_LON  # noqa: E402
+from safezones_server.features import METRES_PER_DEGREE, grid_indices  # noqa: E402
 from safezones_server.grid_layers import DEFAULT_PATH  # noqa: E402
 
 # south, west, north, east: Kigali and its edges (as in fetch_road_features.py).
@@ -74,8 +75,7 @@ def pixel_cells(values: np.ndarray, west: float, north: float, dx: float, dy: fl
         return np.array([], int), np.array([], int), np.array([])
     block = values[np.ix_(keep_r, keep_c)]
     lat_grid, lon_grid = np.meshgrid(lats[keep_r], lons[keep_c], indexing="ij")
-    lat_idx = np.floor((lat_grid - GRID_MIN_LAT) / GRID_SIZE).astype(int)
-    lon_idx = np.floor((lon_grid - GRID_MIN_LON) / GRID_SIZE).astype(int)
+    lat_idx, lon_idx = grid_indices(lat_grid, lon_grid, GRID_SIZE)
     return lat_idx.ravel(), lon_idx.ravel(), block.ravel()
 
 
@@ -94,8 +94,9 @@ def per_cell(lat_idx: np.ndarray, lon_idx: np.ndarray, values: np.ndarray, how: 
 
 def slope_degrees(elevation: np.ndarray, dx_deg: float, dy_deg: float, lat: float) -> np.ndarray:
     """Slope of each pixel, from the elevation differences to its neighbours."""
-    metres = 2 * math.pi * 6_371_000.0 / 360.0
-    gy, gx = np.gradient(elevation, dy_deg * metres, dx_deg * metres * math.cos(math.radians(lat)))
+    pixel_height_m = dy_deg * METRES_PER_DEGREE
+    pixel_width_m = dx_deg * METRES_PER_DEGREE * math.cos(math.radians(lat))
+    gy, gx = np.gradient(elevation, pixel_height_m, pixel_width_m)
     return np.degrees(np.arctan(np.hypot(gx, gy)))
 
 

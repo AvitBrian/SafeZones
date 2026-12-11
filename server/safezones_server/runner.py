@@ -32,6 +32,11 @@ def parse_now(value: Optional[str], flags: Optional[pd.DataFrame] = None) -> pd.
     return stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")
 
 
+def _flag_store(config: ServerConfig, client: Any = None) -> FlagStore:
+    """The flag collection, through ``client`` (tests pass a fake) or a new Firestore client."""
+    return FlagStore(client if client is not None else get_client(config), config.collection)
+
+
 class RunRefused(Exception):
     """A run that would write something to Firestore it should not."""
 
@@ -56,7 +61,7 @@ def run(config: ServerConfig, dry_run: bool = False, from_csv: Optional[str] = N
     if from_csv:
         flags = load_flags_csv(from_csv, config.timezone)
     else:
-        store = FlagStore(client if client is not None else get_client(config), config.collection)
+        store = _flag_store(config, client)
         flags = store.fetch_flags()
         feedback = store.fetch_feedback()
 
@@ -77,7 +82,7 @@ def run(config: ServerConfig, dry_run: bool = False, from_csv: Optional[str] = N
         return documents
 
     if store is None:
-        store = FlagStore(client if client is not None else get_client(config), config.collection)
+        store = _flag_store(config, client)
     store.replace_predictions(documents)
     if not from_csv:
         store.save_run(run_record(documents, reference, config))
@@ -86,7 +91,7 @@ def run(config: ServerConfig, dry_run: bool = False, from_csv: Optional[str] = N
 
 def report(config: ServerConfig, days: float = 14, client: Any = None, out: TextIO = sys.stdout) -> pd.DataFrame:
     """Score the published runs of the last ``days`` days against the real flags (see ``report.py``)."""
-    store = FlagStore(client if client is not None else get_client(config), config.collection)
+    store = _flag_store(config, client)
     since = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)
     table = score_runs(store.fetch_runs(since), store.fetch_flags(), config)
     out.write((table.to_string(index=False) if len(table) else "No published runs in this period.") + "\n")
@@ -97,7 +102,7 @@ def report(config: ServerConfig, days: float = 14, client: Any = None, out: Text
 def delete_legacy_ai(config: ServerConfig, dry_run: bool = False, client: Any = None,
                      out: TextIO = sys.stdout) -> List[str]:
     """List (``dry_run``) or delete AI documents without ``source == "model"``."""
-    store = FlagStore(client if client is not None else get_client(config), config.collection)
+    store = _flag_store(config, client)
     legacy = store.legacy_predictions()
     for doc_id, data in legacy:
         out.write(f"{doc_id}\t{data.get('dangerTag', '')}\t{data.get('latitude', '')},{data.get('longitude', '')}\n")
@@ -114,7 +119,7 @@ def input_value(config: ServerConfig, from_csv: Optional[str] = None, client: An
     if from_csv:
         flags = load_flags_csv(from_csv, config.timezone)
     else:
-        flags = FlagStore(client if client is not None else get_client(config), config.collection).fetch_flags()
+        flags = _flag_store(config, client).fetch_flags()
     table = measure_inputs(flags, config)
     out.write(describe(table) + "\n")
     return table

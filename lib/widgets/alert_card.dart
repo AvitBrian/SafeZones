@@ -49,12 +49,11 @@ class AlertCard extends StatelessWidget {
     return distance;
   }
 
-  static String cardHint({required bool opensVote, bool alerting = false}) =>
-      alerting
-          ? "Tap to silence the alarm"
-          : opensVote
-              ? "Tap to agree or disagree"
-              : "Tap to show on map";
+  static String cardHint({required bool opensVote, bool alerting = false}) {
+    if (alerting) return "Tap to silence the alarm";
+    if (opensVote) return "Tap to agree or disagree";
+    return "Tap to show on map";
+  }
 
   /// Up to four lines at the user's text size, so large text never overflows.
   static double heightFor(BuildContext context, {bool votes = true}) {

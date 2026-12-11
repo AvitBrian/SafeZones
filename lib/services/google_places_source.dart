@@ -58,16 +58,16 @@ class GooglePlacesSource implements NearbyPlacesSource {
         await (_nearby('police', at), _nearby('hospital', at), _builtIn(at))
             .wait;
     if (builtIn == null) {
-      return police == null || hospitals == null
-          ? null
-          : [...police, ...hospitals];
+      if (police == null || hospitals == null) return null;
+      return [...police, ...hospitals];
     }
+    // A built-in place is dropped when Google answered for its kind.
     bool replaced(Map<String, dynamic> e) {
       final tags = e['tags'] as Map? ?? const {};
       final kind = tags['amenity'] ?? tags['healthcare'];
-      return kind == 'police'
-          ? police != null
-          : (kind == 'hospital' || kind == 'clinic') && hospitals != null;
+      if (kind == 'police') return police != null;
+      if (kind == 'hospital' || kind == 'clinic') return hospitals != null;
+      return false;
     }
 
     return [
