@@ -181,9 +181,12 @@ class PlaceSearch {
     return code == null || code.toUpperCase() == countryCode;
   }
 
+  /// A random version 4 UUID, the format Google recommends for session
+  /// tokens.
   static String _newSession() {
     final random = math.Random.secure();
     final b = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+    // The version (4) and variant bits.
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     final hex = b.map((v) => v.toRadixString(16).padLeft(2, '0')).join();

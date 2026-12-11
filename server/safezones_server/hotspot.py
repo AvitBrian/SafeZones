@@ -196,7 +196,8 @@ class HotspotPredictor:
             mass, shares = tag_history(inside["createdAt"], inside["dangerTag"], self.now,
                                        cfg.lookback_days, cfg.half_life_days)
             row.update(history_features(mass, shares))
-            row["historyTag"] = max(DANGER_TAGS, key=lambda tag: (shares.get(tag, 0.0), -DANGER_TAGS.index(tag)))
+            # On a tie, max() keeps the tag listed first in DANGER_TAGS.
+            row["historyTag"] = max(DANGER_TAGS, key=lambda tag: shares.get(tag, 0.0))
             rows.append(row)
         return pd.DataFrame(rows, columns=["grid_id", "latitude", "longitude"] + DISTANCE_COLUMNS
                             + ["roadType"] + HISTORY_COLUMNS + ["historyTag"])

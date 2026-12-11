@@ -136,10 +136,6 @@ class Zone {
     );
   }
 
-  factory Zone.fromFirestore(DocumentSnapshot doc) {
-    return Zone.fromMap(doc.id, doc.data() as Map<String, dynamic>);
-  }
-
   /// A `flaggedZones` document; user flags and predictions share it.
   factory Zone.fromMap(String id, Map<String, dynamic> data) {
     double? latitude = toDoubleOrNull(data['latitude']);
@@ -203,56 +199,6 @@ class Zone {
     return distance < 0 ? 0.0 : distance;
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'latitude': center.latitude,
-      'longitude': center.longitude,
-      'type': type.name,
-      'dangerTag': dangerTag,
-      'timeOfDay': timeOfDay,
-      'policeDistance': policeDistance,
-      'hospitalDistance': hospitalDistance,
-      'buildingDistance': buildingDistance,
-      'confidence': confidence,
-      'radius': radius,
-      'dangerLevel': dangerLevel,
-      'count': count,
-      'upVotes': upVotes ?? 0,
-      'downVotes': downVotes ?? 0,
-      'voteIds': voteIds ?? {},
-      'userId': userId,
-      'weatherData': weatherData,
-      if (expiresAt != null) 'expiresAt': Timestamp.fromDate(expiresAt!),
-      if (source != null) 'source': source,
-      if (zoneProbability != null) 'zoneProbability': zoneProbability,
-      if (tagProbability != null) 'tagProbability': tagProbability,
-    };
-  }
-
-  factory Zone.dangerZone(String id, LatLng center, List<Zone> flaggedZones) {
-    double confidence = 0.0;
-    final flaggedConfidences = flaggedZones
-        .where((zone) => zone.type == ZoneType.flag && zone.confidence != null)
-        .map((zone) => zone.confidence!)
-        .toList();
-    if (flaggedConfidences.isNotEmpty) {
-      confidence = flaggedConfidences.reduce((a, b) => a + b) /
-          flaggedConfidences.length;
-    }
-    return Zone(
-      id: id,
-      center: center,
-      type: ZoneType.dangerZone,
-      radius: 300.0,
-      dangerLevel: (flaggedZones.length * 0.15).clamp(0.1, 1.0),
-      count: flaggedZones.length,
-      confidence: confidence,
-      upVotes: 0,
-      downVotes: 0,
-      voteIds: {},
-    );
-  }
-
   bool overlapsWith(Zone other) {
     return calculateDistance(center, other.center) < (radius + other.radius);
   }
@@ -265,6 +211,8 @@ class Zone {
     return LatLng(lat, lng);
   }
 
+  /// Metres, by the haversine formula on a sphere 12742 km across (radius
+  /// 6371 km, the same as the prediction service).
   static double calculateDistance(LatLng point1, LatLng point2) {
     const p = pi / 180;
     final a = 0.5 -

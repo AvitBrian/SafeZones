@@ -40,18 +40,4 @@ class UserModel {
       flagsCount: (data['flagsCount'] as num?)?.toInt() ?? 0,
     );
   }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'uid': uid,
-      'email': email,
-      'username': username,
-      'location': location,
-      'profileImageUrl': profileImageUrl,
-      'emailVerified': emailVerified,
-      'flags': flags,
-      'createdAt': createdAt,
-      'flagsCount': flagsCount,
-    };
-  }
 }

@@ -49,8 +49,8 @@ def infer_dangers(zones: pd.DataFrame, classifier: DangerClassifier, weather: st
     for position, zone in zones.reset_index(drop=True).iterrows():
         for stamp in window_contexts(zone["timeOfDay"], now, config.timezone):
             row = zone.to_dict()
-            hourly = (forecast.at(stamp) if forecast is not None else None) or weather
-            row.update({"createdAt": stamp, "weather": hourly, "zone": position})
+            hourly = forecast.at(stamp) if forecast is not None else None
+            row.update({"createdAt": stamp, "weather": hourly or weather, "zone": position})
             rows.append(row)
     contexts = pd.DataFrame(rows).drop(columns=["timeOfDay"])
     contexts = add_time_features(contexts, config.timezone)

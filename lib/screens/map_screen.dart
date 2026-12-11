@@ -321,32 +321,43 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
 
   void _showSafePlaces(MapProvider map, SettingsProvider settings, LatLng user,
       String? userId) {
+    // Shown when the sheet has no places to list.
+    String emptyMessage() {
+      if (!settings.showHazards) {
+        return 'Turn on Possible hazards in Settings: safe places come from '
+            'the same map data.';
+      }
+      if (map.loadingHazards) {
+        return 'Looking for police, hospitals and cameras nearby…';
+      }
+      return 'No police, hospitals or cameras found within 5 km in the '
+          'map data.';
+    }
+
     showSafePlacesSheet(context,
         places: () => settings.showHazards ? map.hazards : const [],
         loading: () => map.loadingHazards,
         updates: map,
         from: map.exploring?.center ?? user,
         dark: settings.darkMode,
-        message: () => !settings.showHazards
-            ? 'Turn on Possible hazards in Settings: safe places come from the '
-                'same map data.'
-            : map.loadingHazards
-                ? 'Looking for police, hospitals and cameras nearby…'
-                : 'No police, hospitals or cameras found within 5 km in the '
-                    'map data.',
+        message: emptyMessage,
         onSelected: (place) {
       map.centerOnPoint(place.center);
       _showMarker(place.id, map, user, userId);
     }, onWalk: (place) => _walkTo(map, place));
   }
 
-
   void _showBarUnlessBusy() {
     if (!_searching && !NotificationManager.isShowing) _bar.show();
   }
 
-  void _onAlert() =>
-      NotificationManager.isShowing ? _bar.hide() : _showBarUnlessBusy();
+  void _onAlert() {
+    if (NotificationManager.isShowing) {
+      _bar.hide();
+    } else {
+      _showBarUnlessBusy();
+    }
+  }
 
   /// The bar makes way for the alert cards only once the map is dragged
   /// far enough that the user's own position is off screen.
@@ -380,7 +391,23 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
 
   void _setSearching(bool searching) {
     setState(() => _searching = searching);
-    searching ? _bar.hide() : _showBarUnlessBusy();
+    if (searching) {
+      _bar.hide();
+    } else {
+      _showBarUnlessBusy();
+    }
+  }
+
+  /// Marks the map while Settings → Developer replaces the GPS.
+  Widget? _testLocationChip(SettingsProvider settings) {
+    if (context.watch<DevSettings>().testLocation == null) return null;
+    final text = AppColors.glassText(settings.darkMode);
+    return Chip(
+      backgroundColor: AppColors.glass(settings.darkMode),
+      side: BorderSide(color: AppColors.glassBorder(settings.darkMode)),
+      avatar: Icon(AppIcons.flask, size: AppSizes.iconSmall, color: text),
+      label: Text('Test location', style: TextStyle(color: text)),
+    );
   }
 
   @override
@@ -517,24 +544,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                             busy: mapProvider.isLoading ||
                                 mapProvider.loadingHazards,
                             onLogoTap: mapProvider.toggleZoom,
-                            center: context.watch<DevSettings>().testLocation ==
-                                    null
-                                ? null
-                                : Chip(
-                                    backgroundColor:
-                                        AppColors.glass(settings.darkMode),
-                                    side: BorderSide(
-                                        color: AppColors.glassBorder(
-                                            settings.darkMode)),
-                                    avatar: Icon(AppIcons.flask,
-                                        size: AppSizes.iconSmall,
-                                        color: AppColors.glassText(
-                                            settings.darkMode)),
-                                    label: Text('Test location',
-                                        style: TextStyle(
-                                            color: AppColors.glassText(
-                                                settings.darkMode))),
-                                  ))),
+                            center: _testLocationChip(settings))),
                     Positioned(
                       top: MediaQuery.paddingOf(context).top +
                           TopBar.contentHeight +

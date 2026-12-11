@@ -30,8 +30,8 @@ class WeatherService {
       if (response.statusCode == 200) {
         return Map<String, dynamic>.from(json.decode(response.body));
       } else {
-        throw Exception(
-            'Failed to load weather data: ${response.statusCode} ${response.reasonPhrase}');
+        throw Exception('Failed to load weather data: '
+            '${response.statusCode} ${response.reasonPhrase}');
       }
     } catch (e) {
       throw Exception('Failed to load weather data: $e');

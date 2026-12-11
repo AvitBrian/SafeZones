@@ -47,8 +47,10 @@ class Forecast:
             return None
         stamp = pd.Timestamp(stamp).tz_convert("UTC")
         gaps = [abs(time - stamp) for time in self.times]
-        best = min(range(len(gaps)), key=gaps.__getitem__)
-        return self.descriptions[best] if gaps[best] <= MAX_GAP else None
+        best = gaps.index(min(gaps))
+        if gaps[best] > MAX_GAP:
+            return None
+        return self.descriptions[best]
 
 
 def fetch_forecast(api_key: Optional[str], lat: float = KIGALI[0], lon: float = KIGALI[1],
