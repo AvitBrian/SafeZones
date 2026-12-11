@@ -22,15 +22,16 @@ Zone prediction(String id,
 
 void main() {
   test('sorts loaded zones the way the map decides what to show', () {
-    final now = DateTime(2026, 12, 6, 20); // evening
-    final otherWindow = timeOfDayFor(now) == 'morning' ? 'night' : 'morning';
+    final now = DateTime.utc(2026, 12, 6, 18); // 20:00 in Kigali: evening
+    final window = timeOfDayFor(kigaliTime(now));
+    final otherWindow = window == 'morning' ? 'night' : 'morning';
     final zones = [
       Zone(id: 'f1', center: kigali, type: ZoneType.flag, userId: 'u',
           createdAt: DateTime(2026, 11, 1)),
       Zone(id: 'f2', center: kigali, type: ZoneType.flag, userId: 'u',
           createdAt: DateTime(2026, 12, 1)),
       Zone(id: 'cluster', center: kigali, type: ZoneType.dangerZone),
-      prediction('now', window: timeOfDayFor(now)),
+      prediction('now', window: window),
       prediction('later', window: otherWindow),
       prediction('gone', expiresAt: now.subtract(const Duration(hours: 1))),
       prediction('old', source: null),

@@ -240,7 +240,8 @@ void main() {
   });
 
   group('visibleZones', () {
-    final evening = DateTime(2025, 4, 1, 18, 30);
+    // 18:30 in Kigali, so the tests pass in any time zone.
+    final evening = DateTime.utc(2025, 4, 1, 16, 30);
     final userFlag = flag('u', kigali);
 
     test('hides predictions when the setting is off', () {
@@ -272,6 +273,15 @@ void main() {
       final visible =
           ZoneQueries.visibleZones(zones, showAiPredictions: true, now: evening);
       expect(visible.map((z) => z.id).toSet(), {'evening', 'allday', 'u'});
+    });
+
+    test('picks the window in Kigali time, not the phone\'s', () {
+      final zone = prediction('evening', kigali, timeOfDay: 'evening');
+      // 17:30 UTC is 19:30 in Kigali; 22:00 UTC is midnight there.
+      expect(zone.isValidAt(DateTime.utc(2025, 4, 1, 17, 30)), isTrue);
+      expect(zone.isValidAt(DateTime.utc(2025, 4, 1, 17, 30).toLocal()),
+          isTrue);
+      expect(zone.isValidAt(DateTime.utc(2025, 4, 1, 22)), isFalse);
     });
 
     test('hides AI documents not written by the current service', () {

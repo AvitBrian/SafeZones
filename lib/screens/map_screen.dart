@@ -186,7 +186,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
           'AI predictions are turned off in Settings', AppColors.warning);
     } else if (!mapProvider.centerOnClosestPrediction(settings)) {
       final message = mapProvider.hasUnexpiredPredictions
-          ? 'No predictions near you for ${timeOfDayHours(DateTime.now())}'
+          ? 'No predictions near you for ${timeOfDayHours(kigaliTime())}'
           : 'No AI predictions within '
               '${MapProvider.zoneLoadRadiusKm.round()} km of you yet';
       openSnackBar(context, message, AppColors.warning);

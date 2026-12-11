@@ -88,7 +88,7 @@ class FirestoreService {
       final double safeBuildingDistance = buildingDistance ?? 0.0;
 
       final docRef = _db.collection('flaggedZones').doc();
-      final timeOfDay = timeOfDayFor(DateTime.now());
+      final timeOfDay = timeOfDayFor(kigaliTime());
 
       debugPrint('About to save flag - police: $safePoliceDistance, '
           'hospital: $safeHospitalDistance, building: $safeBuildingDistance');

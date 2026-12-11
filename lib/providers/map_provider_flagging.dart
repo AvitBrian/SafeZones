@@ -100,7 +100,7 @@ extension MapProviderFlagging on MapProvider {
         type: ZoneType.flag,
         count: 1,
         dangerTag: dangerTag,
-        timeOfDay: timeOfDayFor(DateTime.now()),
+        timeOfDay: timeOfDayFor(kigaliTime()),
         policeDistance: places.policeDistance,
         hospitalDistance: places.hospitalDistance,
         buildingDistance: buildingDistance,
