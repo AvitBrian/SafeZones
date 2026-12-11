@@ -190,7 +190,7 @@ class Zone {
     if (!isAiPrediction) return true;
     if (source != modelSource) return false;
     if (timeOfDay == null || timeOfDay!.isEmpty) return true;
-    return timeOfDay!.toLowerCase() == timeOfDayFor(now);
+    return timeOfDay!.toLowerCase() == timeOfDayFor(kigaliTime(now));
   }
 
   /// Metres; 0 when inside.
