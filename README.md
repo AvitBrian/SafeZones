@@ -5,7 +5,7 @@
 
 # SafeZones
 
-A Flutter app for Android and iOS that warns you about dangerous places around you in Kigali, Rwanda. People flag spots on the map, nearby flags become danger zones, a model predicts others, and the app alerts you when you get close.
+A Flutter app for Android, iOS and the web that warns you about dangerous places around you in Kigali, Rwanda. People flag spots on the map, nearby flags become danger zones, a model predicts others, and the app alerts you when you get close.
 
 <!-- <p>
   <img src="docs/screenshots/signup.png" alt="Sign-up screen" width="200"/>
@@ -20,7 +20,7 @@ A Flutter app for Android and iOS that warns you about dangerous places around y
   <img src="docs/screenshots/ios-sos.png" alt="iPhone: SOS options to call a contact, share location on WhatsApp or call 112" width="200"/>
 </p>
 
-Demo: [video of the prototype](https://drive.google.com/file/d/148bTnqBxP98kSioGt8Jdu51pBKAqMkOi/view?usp=drive_link) · [Android APK](https://drive.google.com/file/d/1kMU1M_m9CPdgExdhUHl5rOtPZJGmRFV4/view?usp=drive_link)
+Demo: [video of the prototype](https://drive.google.com/file/d/148bTnqBxP98kSioGt8Jdu51pBKAqMkOi/view?usp=drive_link) · [Android APK](https://drive.google.com/file/d/1kMU1M_m9CPdgExdhUHl5rOtPZJGmRFV4/view?usp=drive_link) · [Website](https://avitbrian.github.io/SafeZones/)
 
 ## Features
 
