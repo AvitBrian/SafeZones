@@ -25,9 +25,11 @@ extension MapProviderRoute on MapProvider {
   }
 
   /// Starts at the user, with the map turned the way the phone faces.
+  /// Browsers have no compass, so the map stays north-up there.
   void _faceAhead() {
     _compass?.cancel();
     _turnTo(null);
+    if (kIsWeb) return;
     _compass = FlutterCompass.events?.listen((event) {
       final heading = event.heading;
       if (heading == null) return;

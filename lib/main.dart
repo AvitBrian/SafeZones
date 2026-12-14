@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -16,6 +17,7 @@ import 'package:safezones/theme/app_theme.dart';
 import 'utils/route_observer.dart';
 import 'widgets/glass_backdrop.dart';
 import 'package:safezones/providers/dev_settings.dart';
+import 'package:safezones/utils/app_config.dart';
 
 void main() async {
   debugPaintSizeEnabled = false;
@@ -27,7 +29,8 @@ void main() async {
         await rootBundle.loadString('assets/fonts/PHOSPHOR_LICENSE.txt');
     yield LicenseEntryWithLineBreaks(['Phosphor Icons'], icons);
   });
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(
+      options: kIsWeb ? AppConfig.firebaseWebOptions : null);
   // Before the first frame, so the glass bars don't flash.
   await LiquidGlassWidgets.initialize();
 

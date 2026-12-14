@@ -22,7 +22,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
                'latitude', 'longitude', 'location', 'dangerTag', 'timeOfDay',
                'createdAt', 'userId', 'policeDistance', 'hospitalDistance',
-               'buildingDistance', 'weatherData', 'roadType'])
+               'buildingDistance', 'weatherData', 'roadType', 'platform'])
         && data.keys().hasAll(['latitude', 'longitude', 'location',
                                'dangerTag', 'userId', 'createdAt'])
         && data.userId == request.auth.uid
@@ -38,7 +38,8 @@ service cloud.firestore {
         && (!('weatherData' in data) || data.weatherData == null
             || (data.weatherData is map && data.weatherData.size() <= 30))
         && (!('roadType' in data)
-            || (data.roadType is string && data.roadType.size() <= 40));
+            || (data.roadType is string && data.roadType.size() <= 40))
+        && (!('platform' in data) || data.platform in ['android', 'ios', 'web']);
     }
 
     // A vote, as FirestoreService.voteOnZone writes it: the caller's id is

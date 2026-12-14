@@ -77,23 +77,28 @@ class AuthService extends ChangeNotifier {
   Future<User?> signInWithGoogle() async {
     try {
       _setLoading(true);
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) return null;
+      final UserCredential userCredential;
+      if (kIsWeb) {
+        // Browsers use Firebase's own Google pop-up.
+        userCredential = await _auth.signInWithPopup(GoogleAuthProvider());
+      } else {
+        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+        if (googleUser == null) return null;
 
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
 
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final userCredential = await _auth.signInWithCredential(credential);
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        userCredential = await _auth.signInWithCredential(credential);
+      }
       _currentUser = userCredential.user;
       _isSignedIn = true;
 
       if (userCredential.additionalUserInfo!.isNewUser) {
-        await _saveNewGoogleUser(googleUser);
+        await _saveNewGoogleUser();
       } else {
         final userDoc =
             await _firestore.collection('users').doc(_currentUser!.uid).get();
@@ -101,7 +106,7 @@ class AuthService extends ChangeNotifier {
           _userData =
               UserModel.fromMap(userDoc.data()!, firebaseUser: _currentUser);
         } else {
-          await _saveNewGoogleUser(googleUser);
+          await _saveNewGoogleUser();
         }
       }
 
@@ -156,7 +161,7 @@ class AuthService extends ChangeNotifier {
 
   Future<void> signOut() async {
     await _auth.signOut();
-    await _googleSignIn.signOut();
+    if (!kIsWeb) await _googleSignIn.signOut();
     _currentUser = null;
     _isSignedIn = false;
     _userData = null;

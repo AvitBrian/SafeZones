@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:safezones/models/zone_model.dart';
 import 'package:flutter/foundation.dart';
+import '../utils/app_config.dart';
 import '../utils/nearby_area.dart';
 import '../utils/time_of_day.dart';
 
@@ -107,6 +108,7 @@ class FirestoreService {
         'buildingDistance': safeBuildingDistance,
         'weatherData': weatherData,
         if (roadType != null) 'roadType': roadType,
+        if (AppConfig.platformName != null) 'platform': AppConfig.platformName,
       };
 
       await docRef.set(zoneData);

@@ -1,21 +1,22 @@
 part of 'auth_service.dart';
 
 extension AuthServiceProfile on AuthService {
-  Future<void> _saveNewGoogleUser(GoogleSignInAccount googleUser) async {
+  Future<void> _saveNewGoogleUser() async {
+    final user = _currentUser!;
     await saveUserData(
         UserModel(
-          uid: _currentUser!.uid,
-          email: _currentUser!.email!,
-          username: googleUser.displayName ?? 'User',
+          uid: user.uid,
+          email: user.email!,
+          username: user.displayName ?? 'User',
           location: '',
-          profileImageUrl: googleUser.photoUrl ?? '',
-          emailVerified: _currentUser!.emailVerified,
+          profileImageUrl: user.photoURL ?? '',
+          emailVerified: user.emailVerified,
           flags: [],
           createdAt: Timestamp.now(),
-          firebaseUser: _currentUser,
+          firebaseUser: user,
         ),
         '',
-        googleUser.photoUrl ?? '',
+        user.photoURL ?? '',
         createdAt: Timestamp.now());
   }
 

@@ -1,0 +1,62 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the website
+    # Skipped until the Firebase web app's settings are added (README, "Website").
+    if: vars.FIREBASE_WEB_APP_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+
+      # Only the Firebase web settings, which are public by design. With no Google
+      # keys, the website uses OpenStreetMap for the map, places and routes.
+      - name: Create config/keys.json
+        env:
+          API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+          APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
+          SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
+          PROJECT_ID: ${{ vars.FIRESTORE_PROJECT }}
+        run: >
+          jq -n --arg key "$API_KEY" --arg app "$APP_ID" --arg sender "$SENDER_ID" --arg project "$PROJECT_ID"
+          '{FIREBASE_WEB_API_KEY: $key, FIREBASE_WEB_APP_ID: $app,
+            FIREBASE_MESSAGING_SENDER_ID: $sender, FIREBASE_PROJECT_ID: $project}'
+          > config/keys.json
+
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /SafeZones/ --dart-define-from-file=config/keys.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

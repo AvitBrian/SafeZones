@@ -56,6 +56,19 @@ On iOS, copy `ios/Flutter/Keys.xcconfig.example` to `ios/Flutter/Keys.xcconfig` 
 
 Run the tests with `flutter test`. The prediction service is in [server/](server/README.md).
 
+## Website
+
+The same app runs in the browser at [avitbrian.github.io/SafeZones](https://avitbrian.github.io/SafeZones/), with the same Firebase sign-in and data; flags from it are saved with `platform: "web"`. It uses OpenStreetMap for the map, places and walking routes, the map stays north-up (browsers have no compass), and the emergency contact is typed in. GitHub Actions builds and publishes it on every push to `main` ([website.yml](.github/workflows/website.yml)).
+
+To set it up once:
+
+1. In Firebase, add a Web app (*Project settings → Your apps*), and add `avitbrian.github.io` under *Authentication → Settings → Authorized domains*.
+2. In the repo's *Settings → Secrets and variables → Actions → Variables*, add `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID` and `FIREBASE_MESSAGING_SENDER_ID` from that web app (`FIRESTORE_PROJECT` is already there).
+3. In *Settings → Pages*, set the source to *GitHub Actions*.
+4. Deploy the updated rules: `firebase deploy --only firestore:rules`.
+
+To run it locally: `flutter run -d chrome --dart-define-from-file=config/keys.json`, with the same three values in `config/keys.json`.
+
 ## Credits
 
 Built by Avit Brian Mugisha. All rights reserved.

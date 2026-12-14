@@ -1,5 +1,6 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 /// Read from `--dart-define-from-file=config/keys.json` (see
 /// `config/keys.example.json`). Any value may be empty: the app then falls
@@ -28,13 +29,48 @@ class AppConfig {
   /// The key is limited to the apps, so Google has to be told which one asks.
   static Map<String, String> googleHeaders(String key) => {
         'X-Goog-Api-Key': key,
-        if (defaultTargetPlatform == TargetPlatform.iOS)
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
           'X-Ios-Bundle-Identifier': iosBundleId,
-        if (defaultTargetPlatform == TargetPlatform.android) ...{
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...{
           'X-Android-Package': userAgentPackageName,
           'X-Android-Cert': androidCertSha1.replaceAll(':', ''),
         },
       };
+
+  static const String _firebaseWebApiKey =
+      String.fromEnvironment('FIREBASE_WEB_API_KEY');
+
+  static const String _firebaseWebAppId =
+      String.fromEnvironment('FIREBASE_WEB_APP_ID');
+
+  static const String _firebaseMessagingSenderId =
+      String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
+
+  static const String _firebaseProjectId =
+      String.fromEnvironment('FIREBASE_PROJECT_ID');
+
+  static String get firebaseProjectId =>
+      valueOrDefault(_firebaseProjectId, 'safezones-dc681');
+
+  /// The website has no google-services file, so its Firebase settings come
+  /// from keys.json (Firebase console, Project settings, Your apps, Web app).
+  static FirebaseOptions get firebaseWebOptions => FirebaseOptions(
+        apiKey: _firebaseWebApiKey,
+        appId: _firebaseWebAppId,
+        messagingSenderId: _firebaseMessagingSenderId,
+        projectId: firebaseProjectId,
+        authDomain: '$firebaseProjectId.firebaseapp.com',
+      );
+
+  /// Saved with each flag, so flags from the website can be told apart.
+  static String? get platformName {
+    if (kIsWeb) return 'web';
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android => 'android',
+      TargetPlatform.iOS => 'ios',
+      _ => null,
+    };
+  }
 
   static const String geoapifyApiKey =
       String.fromEnvironment('GEOAPIFY_API_KEY');

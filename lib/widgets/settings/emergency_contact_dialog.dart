@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
 import '../../providers/settings_provider.dart';
@@ -29,28 +30,31 @@ void showEmergencyContactDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                OutlinedButton.icon(
-                  icon: const Icon(AppIcons.profile),
-                  label: const Text('Choose from contacts'),
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.linkOnDark,
-                      side: const BorderSide(color: AppColors.linkOnDark)),
-                  onPressed: () async {
-                    final picked =
-                        await FlutterNativeContactPicker().selectPhoneNumber();
-                    final number = picked?.selectedPhoneNumber ??
-                        picked?.phoneNumbers?.firstOrNull;
-                    if (number != null) setState(() => controller.text = number);
-                  },
-                ),
-                const SizedBox(height: AppSpacing.md),
+                // Browsers can't open the phone's contacts.
+                if (!kIsWeb) ...[
+                  OutlinedButton.icon(
+                    icon: const Icon(AppIcons.profile),
+                    label: const Text('Choose from contacts'),
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.linkOnDark,
+                        side: const BorderSide(color: AppColors.linkOnDark)),
+                    onPressed: () async {
+                      final picked =
+                          await FlutterNativeContactPicker().selectPhoneNumber();
+                      final number = picked?.selectedPhoneNumber ??
+                          picked?.phoneNumbers?.firstOrNull;
+                      if (number != null) setState(() => controller.text = number);
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 TextField(
                   controller: controller,
                   style: const TextStyle(color: AppColors.onPrimary),
                   decoration: const InputDecoration(
                     filled: true,
                     fillColor: AppColors.chromeRaised,
-                    labelText: 'Or type the number',
+                    labelText: kIsWeb ? 'Phone number' : 'Or type the number',
                     labelStyle: TextStyle(color: AppColors.onPrimaryMuted),
                   ),
                   keyboardType: TextInputType.phone,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safezones/utils/app_config.dart';
 
@@ -21,5 +22,20 @@ void main() {
 
   test('the user agent names the app', () {
     expect(AppConfig.userAgentPackageName, 'com.alu.safezones');
+  });
+
+  test('flags record which app they came from', () {
+    expect(AppConfig.platformName, 'android');
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(AppConfig.platformName, 'ios');
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    expect(AppConfig.platformName, isNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('the website uses the SafeZones Firebase project by default', () {
+    final options = AppConfig.firebaseWebOptions;
+    expect(options.projectId, 'safezones-dc681');
+    expect(options.authDomain, 'safezones-dc681.firebaseapp.com');
   });
 }
