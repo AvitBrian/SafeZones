@@ -7,11 +7,11 @@
 
 A Flutter app for Android and iOS that warns you about dangerous places around you in Kigali, Rwanda. People flag spots on the map, nearby flags become danger zones, a model predicts others, and the app alerts you when you get close.
 
-<p>
+<!-- <p>
   <img src="docs/screenshots/signup.png" alt="Sign-up screen" width="200"/>
   <img src="docs/screenshots/ai.png" alt="Map with a predicted danger zone and the alert carousel" width="200"/>
   <img src="docs/screenshots/flag.png" alt="Flagging a place on the map" width="200"/>
-</p>
+</p> -->
 
 <p>
   <img src="docs/screenshots/ios-alerts.png" alt="iPhone: map with flags and a busy bus park alert" width="200"/>
