@@ -75,9 +75,9 @@ class RouteService {
     final url = '$osmUrl/${from.longitude},${from.latitude};'
         '${to.longitude},${to.latitude}?overview=full&geometries=polyline';
     try {
-      final response = await _client.get(Uri.parse(url), headers: {
-        'User-Agent': AppConfig.userAgentPackageName
-      }).timeout(const Duration(seconds: 10));
+      final response = await _client
+          .get(Uri.parse(url), headers: AppConfig.identifyHeaders)
+          .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) return null;
       final route = (json.decode(response.body)['routes'] as List?)?.first;
       if (route?['geometry'] is! String) return null;

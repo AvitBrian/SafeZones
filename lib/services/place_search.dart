@@ -24,8 +24,7 @@ class PlaceSearch {
   static const String rwandaBox = '28.86,-2.84,30.90,-1.05';
   static const String countryCode = 'RW';
 
-  static Map<String, String> get _headers =>
-      {'User-Agent': 'SafeZones (${AppConfig.userAgentPackageName})'};
+  static Map<String, String> get _headers => AppConfig.identifyHeaders;
 
   final http.Client _client;
   final String googleKey;

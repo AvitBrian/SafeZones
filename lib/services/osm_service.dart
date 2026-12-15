@@ -44,9 +44,7 @@ class OsmService {
       final response = await _client
           .post(
             Uri.parse(url),
-            headers: {
-              'User-Agent': 'SafeZones (${AppConfig.userAgentPackageName})',
-            },
+            headers: AppConfig.identifyHeaders,
             body: query,
           )
           .timeout(const Duration(seconds: 30));
