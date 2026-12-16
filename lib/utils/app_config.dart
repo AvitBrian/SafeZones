@@ -88,6 +88,13 @@ class AppConfig {
   /// Sent to tile and Overpass servers, as their usage policies ask.
   static const String userAgentPackageName = 'com.alu.safezones';
 
+  /// Names the app to the free OpenStreetMap services. Browsers send their own
+  /// User-Agent, and setting one makes them ask the server for permission
+  /// first, which those servers don't answer, so the website sends none.
+  static Map<String, String> get identifyHeaders => kIsWeb
+      ? const {}
+      : const {'User-Agent': 'SafeZones ($userAgentPackageName)'};
+
   static const String _mapTileUrl = String.fromEnvironment('MAP_TILE_URL');
 
   static const String _overpassUrl = String.fromEnvironment('OVERPASS_URL');
