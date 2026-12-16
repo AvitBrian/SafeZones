@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "safezones-server"
 version = "0.1.0"
 description = "Prediction job for the SafeZones app: hotspot zones per time of day plus a danger-type classifier, written to Firestore."
-requires-python = ">=3.9,<3.14"
+requires-python = ">=3.10,<3.14"
 readme = "README.md"
 dependencies = [
     "numpy>=1.24,<2.2",
