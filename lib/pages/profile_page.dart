@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../widgets/readable_width.dart';
 import 'package:provider/provider.dart';
 import 'package:safezones/screens/auth_screen.dart';
 import 'package:safezones/theme/app_colors.dart';
@@ -35,83 +36,86 @@ class _ProfilePageState extends State<ProfilePage> {
       appBar: pageAppBar(dark, title: 'Profile', settings: true),
       extendBodyBehindAppBar: true,
       body: SingleChildScrollView(
-        child: Padding(
-          padding: pagePadding(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(height: AppSpacing.lg),
-              CircleAvatar(
-                radius: 50,
-                backgroundImage: photo,
-                child: photo == null
-                    ? const Icon(AppIcons.person, size: 50)
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                userData?.username ?? user?.displayName ?? " ",
-                textAlign: TextAlign.center,
-                style:
-                    AppTextStyles.title.copyWith(color: AppColors.heading(dark)),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                userData?.email ?? user?.email ?? " ",
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodySmall
-                    .copyWith(color: AppColors.subtext(dark)),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SettingsHeader(title: 'Your details', darkMode: dark),
-              ),
-              SettingsCard(
-                darkMode: dark,
-                child: Column(children: [
-                  ListTile(
-                    title: Text('Location', style: settingsTextStyle(dark)),
-                    subtitle: Text(
-                        userData?.location.isNotEmpty == true
-                            ? userData!.location
-                            : 'Not set',
-                        style: settingsSubtextStyle(dark)),
-                    trailing: Icon(AppIcons.chevronRight,
-                        size: AppSizes.iconSmall, color: AppColors.accent(dark)),
-                    onTap: () =>
-                        showUpdateLocationDialog(context, authProvider),
-                  ),
-                  SettingsDivider(darkMode: dark),
-                  ListTile(
-                    title: Text('Flags you raised',
-                        style: settingsTextStyle(dark)),
-                    trailing: FutureBuilder<int>(
-                      future: FirestoreService().countUserFlags(userId),
-                      builder: (context, snapshot) => Text(
-                        snapshot.hasData ? '${snapshot.data}' : '–',
-                        style: AppTextStyles.title
-                            .copyWith(color: AppColors.accent(dark)),
+        child: ReadableWidth(
+          child: Padding(
+            padding: pagePadding(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const SizedBox(height: AppSpacing.lg),
+                CircleAvatar(
+                  radius: 50,
+                  backgroundImage: photo,
+                  child: photo == null
+                      ? const Icon(AppIcons.person, size: 50)
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  userData?.username ?? user?.displayName ?? " ",
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.title
+                      .copyWith(color: AppColors.heading(dark)),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  userData?.email ?? user?.email ?? " ",
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySmall
+                      .copyWith(color: AppColors.subtext(dark)),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SettingsHeader(title: 'Your details', darkMode: dark),
+                ),
+                SettingsCard(
+                  darkMode: dark,
+                  child: Column(children: [
+                    ListTile(
+                      title: Text('Location', style: settingsTextStyle(dark)),
+                      subtitle: Text(
+                          userData?.location.isNotEmpty == true
+                              ? userData!.location
+                              : 'Not set',
+                          style: settingsSubtextStyle(dark)),
+                      trailing: Icon(AppIcons.chevronRight,
+                          size: AppSizes.iconSmall,
+                          color: AppColors.accent(dark)),
+                      onTap: () =>
+                          showUpdateLocationDialog(context, authProvider),
+                    ),
+                    SettingsDivider(darkMode: dark),
+                    ListTile(
+                      title: Text('Flags you raised',
+                          style: settingsTextStyle(dark)),
+                      trailing: FutureBuilder<int>(
+                        future: FirestoreService().countUserFlags(userId),
+                        builder: (context, snapshot) => Text(
+                          snapshot.hasData ? '${snapshot.data}' : '–',
+                          style: AppTextStyles.title
+                              .copyWith(color: AppColors.accent(dark)),
+                        ),
                       ),
                     ),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => _signOut(context, authProvider),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.buttonFill(dark),
-                    foregroundColor: AppColors.onButton(dark),
-                    minimumSize: const Size.fromHeight(52),
-                    textStyle: AppTextStyles.label,
-                  ),
-                  child: const Text("Sign Out"),
+                  ]),
                 ),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.xxl),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => _signOut(context, authProvider),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.buttonFill(dark),
+                      foregroundColor: AppColors.onButton(dark),
+                      minimumSize: const Size.fromHeight(52),
+                      textStyle: AppTextStyles.label,
+                    ),
+                    child: const Text("Sign Out"),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

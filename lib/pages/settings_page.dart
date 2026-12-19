@@ -111,12 +111,11 @@ class SettingsPage extends StatelessWidget {
                       ListTile(
                         title: Text('How SafeZones works', style: style),
                         trailing: chevron,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => OnboardingScreen(
-                              finishLabel: 'Done',
-                              onFinished: () => Navigator.of(context).pop(),
-                            ),
+                        onTap: () => nextScreen(
+                          context,
+                          OnboardingScreen(
+                            finishLabel: 'Done',
+                            onFinished: () => Navigator.of(context).pop(),
                           ),
                         ),
                       ),

@@ -17,9 +17,17 @@ class AppConfig {
   static const String _googlePlacesApiKey =
       String.fromEnvironment('GOOGLE_PLACES_API_KEY');
 
-  /// Falls back to the Maps key when no separate one is set.
-  static String get googlePlacesApiKey =>
-      valueOrDefault(_googlePlacesApiKey, googleMapsApiKey);
+  /// Falls back to the Maps key when no separate one is set. Not on the
+  /// website, where the Maps key only draws the map: anyone can read it there,
+  /// so places and routes stay on the free services.
+  static String get googlePlacesApiKey => kIsWeb
+      ? _googlePlacesApiKey
+      : valueOrDefault(_googlePlacesApiKey, googleMapsApiKey);
+
+  /// A JavaScript vector map ID from Google Cloud, for tilt and 3D buildings
+  /// on the website. Google ignores the app's map style when one is set.
+  static const String googleMapsWebMapId =
+      String.fromEnvironment('GOOGLE_MAPS_MAP_ID');
 
   static const String iosBundleId = 'com.avitbrian.safezones';
 

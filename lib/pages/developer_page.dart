@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../widgets/readable_width.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
 import '../models/prediction_diagnostics.dart';
@@ -52,53 +53,69 @@ class DeveloperPage extends StatelessWidget {
       body: ListView(
         padding: pagePadding(context),
         children: [
-          SettingsHeader(title: 'Test location', darkMode: dark),
-          SettingsCard(
-            darkMode: dark,
-            child: Column(children: [
-              ListTile(
-                title: Text(test == null ? 'Using the GPS' : 'Using a test location',
-                    style: style),
-                subtitle: test == null ? null : Text(_format(test), style: style),
-                trailing: test == null
-                    ? null
-                    : TextButton(
-                        onPressed: () => dev.setTestLocation(null),
-                        child: const Text('Use GPS'),
-                      ),
-              ),
-              if (centre != null) place("The map's centre", centre),
-              for (final entry in places.entries) place(entry.key, entry.value),
-            ]),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          SettingsHeader(title: 'Loaded within 5 km', darkMode: dark),
-          SettingsCard(
-            darkMode: dark,
-            child: Column(children: [
-              _row('User flags shown', counts.userFlags, style),
-              _row('Older flags hidden (Settings)', map.hiddenOldFlags, style),
-              _row('Predictions shown now', counts.current, style),
-              _row('Predictions for other times of day', counts.otherTimes, style),
-              _row('Expired predictions', counts.expired, style),
-              _row('Old-format AI documents (hidden)', counts.oldFormat, style),
-              _row('Possible hazards', map.hazards.length, style),
-            ]),
-          ),
-          if (map.hazardProblems.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
-              child: Text(
-                  'Possible hazards: could not read '
-                  '${map.hazardProblems.map(_partName).join(', ')}. '
-                  'They are tried again after moving 1 km or choosing '
-                  'another test location.',
-                  style: style),
+          ReadableWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SettingsHeader(title: 'Test location', darkMode: dark),
+                SettingsCard(
+                  darkMode: dark,
+                  child: Column(children: [
+                    ListTile(
+                      title: Text(
+                          test == null
+                              ? 'Using the GPS'
+                              : 'Using a test location',
+                          style: style),
+                      subtitle: test == null
+                          ? null
+                          : Text(_format(test), style: style),
+                      trailing: test == null
+                          ? null
+                          : TextButton(
+                              onPressed: () => dev.setTestLocation(null),
+                              child: const Text('Use GPS'),
+                            ),
+                    ),
+                    if (centre != null) place("The map's centre", centre),
+                    for (final entry in places.entries)
+                      place(entry.key, entry.value),
+                  ]),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SettingsHeader(title: 'Loaded within 5 km', darkMode: dark),
+                SettingsCard(
+                  darkMode: dark,
+                  child: Column(children: [
+                    _row('User flags shown', counts.userFlags, style),
+                    _row('Older flags hidden (Settings)', map.hiddenOldFlags,
+                        style),
+                    _row('Predictions shown now', counts.current, style),
+                    _row('Predictions for other times of day',
+                        counts.otherTimes, style),
+                    _row('Expired predictions', counts.expired, style),
+                    _row('Old-format AI documents (hidden)', counts.oldFormat,
+                        style),
+                    _row('Possible hazards', map.hazards.length, style),
+                  ]),
+                ),
+                if (map.hazardProblems.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+                    child: Text(
+                        'Possible hazards: could not read '
+                        '${map.hazardProblems.map(_partName).join(', ')}. '
+                        'They are tried again after moving 1 km or choosing '
+                        'another test location.',
+                        style: style),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Text(_explanation(counts), style: style),
+                ),
+              ],
             ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text(_explanation(counts), style: style),
           ),
         ],
       ),

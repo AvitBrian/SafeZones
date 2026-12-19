@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_spacing.dart';
 
@@ -88,6 +89,15 @@ RouteTransitionsBuilder _getTransitionBuilder(ScreenTransition? transition) {
 /// Sideways slides use the platform route, for the iOS edge swipe and
 /// Android predictive back.
 Route<void> _route(Widget screen, ScreenTransition? transition) {
+  // In the browser, animating a page over the map makes it stutter, and
+  // websites switch pages at once anyway.
+  if (kIsWeb) {
+    return PageRouteBuilder<void>(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, __, ___) => screen,
+    );
+  }
   if (transition == null ||
       transition == ScreenTransition.slideRightToLeft ||
       transition == ScreenTransition.slideLeftToRight) {
