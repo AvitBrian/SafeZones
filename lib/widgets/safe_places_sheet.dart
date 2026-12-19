@@ -137,6 +137,9 @@ class SafePlacesList extends StatelessWidget {
             ? AppColors.route
             : AppColors.route.withValues(alpha: 0.14),
         foregroundColor: walking ? AppColors.onRoute : AppColors.route,
+        fixedSize: const Size(128, 40),
+        padding: EdgeInsets.zero,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
       ),
       icon: const Icon(AppIcons.walk, size: 18),
       label: Text(walking ? 'Walking' : 'Walk there'),

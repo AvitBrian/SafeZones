@@ -30,6 +30,7 @@ class AppIcons {
   static const IconData personOutline = IconData(0xe4c2, fontFamily: _regular);
   static const IconData profile = IconData(0xe4c4, fontFamily: _regular);
   static const IconData chevronRight = IconData(0xe13a, fontFamily: _regular);
+  static const IconData chevronDown = IconData(0xe136, fontFamily: _regular);
   static const IconData close = IconData(0xe4f6, fontFamily: _regular);
   static const IconData check = IconData(0xe182, fontFamily: _regular);
   static const IconData arrowForward = IconData(0xe06c, fontFamily: _regular);

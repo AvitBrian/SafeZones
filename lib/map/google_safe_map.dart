@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:latlong2/latlong.dart' show LatLng;
+import '../utils/app_config.dart';
 import '../utils/map_config.dart';
 import 'map_items.dart';
 import 'safe_map.dart';
@@ -167,8 +168,16 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
 
   @override
   Widget build(BuildContext context) {
+    final mapId = kIsWeb && AppConfig.googleMapsWebMapId.isNotEmpty
+        ? AppConfig.googleMapsWebMapId
+        : null;
     return gm.GoogleMap(
-      style: widget.darkMode ? MapConfig.mapStyleDark : MapConfig.mapStyle,
+      mapId: mapId,
+      style: mapId != null
+          ? null
+          : widget.darkMode
+              ? MapConfig.mapStyleDark
+              : MapConfig.mapStyle,
       initialCameraPosition: gm.CameraPosition(
         target: GoogleSafeMap.toGoogleLatLng(widget.initialCenter),
         zoom: GoogleSafeMap.zoomFor(widget.initialZoom,

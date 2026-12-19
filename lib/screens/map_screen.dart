@@ -77,6 +77,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
   Timer? _barTimer;
   static const _swap = Duration(milliseconds: 700);
   final _cardsKey = GlobalKey();
+  final _wideCardsKey = GlobalKey();
   double _cardsHeight = 0;
   int _fingers = 0;
   bool _searching = false;
@@ -192,8 +193,8 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     if (!loaded) {
       openSnackBar(context, 'Could not load predictions', AppColors.danger);
     } else if (!settings.showAiPredictions) {
-      openSnackBar(context,
-          'AI predictions are turned off in Settings', AppColors.warning);
+      openSnackBar(context, 'AI predictions are turned off in Settings',
+          AppColors.warning);
     } else if (!mapProvider.centerOnClosestPrediction(settings)) {
       final message = mapProvider.hasUnexpiredPredictions
           ? 'No predictions near you for ${timeOfDayHours(kigaliTime())}'
@@ -213,8 +214,13 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
       action();
     }
 
+    final cards =
+        _wideCardsKey.currentContext?.findRenderObject() as RenderBox?;
     showMapItemSheet(
       context,
+      panelLeft: _wide && cards != null && cards.hasSize
+          ? cards.localToGlobal(Offset.zero).dx
+          : null,
       marker: matches.first,
       from: user,
       extra: zone != null && !zone.isAiPrediction
@@ -254,8 +260,11 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
 
   Future<void> _walkTo(MapProvider map, Hazard place) async {
     if (!await map.routeTo(place) && mounted) {
-      openSnackBar(context, 'Could not find a walking route to ${place.title}. '
-          'Check your connection.', AppColors.warning);
+      openSnackBar(
+          context,
+          'Could not find a walking route to ${place.title}. '
+          'Check your connection.',
+          AppColors.warning);
     }
   }
 
@@ -311,8 +320,8 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     final failed = settings.showHazards &&
         !map.loadingHazards &&
         map.hazardProblems.length == HazardPart.values.length;
-    final fill =
-        AppColors.snackBackground(failed ? AppColors.warning : AppColors.primary);
+    final fill = AppColors.snackBackground(
+        failed ? AppColors.warning : AppColors.primary);
     final ink = AppColors.onColor(fill);
     return InputChip(
       backgroundColor: fill,
@@ -341,8 +350,8 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
         'map data.';
   }
 
-  void _showSafePlaces(MapProvider map, SettingsProvider settings, LatLng user,
-      String? userId) {
+  void _showSafePlaces(
+      MapProvider map, SettingsProvider settings, LatLng user, String? userId) {
     showSafePlacesSheet(context,
         places: () => settings.showHazards ? map.hazards : const [],
         loading: () => map.loadingHazards,
@@ -351,13 +360,14 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
         dark: settings.darkMode,
         message: () => _noSafePlaces(map, settings),
         onSelected: (place) {
-      map.centerOnPoint(place.center);
-      _showMarker(place.id, map, user, userId);
-    }, onWalk: (place) => _walkTo(map, place));
+          map.centerOnPoint(place.center);
+          _showMarker(place.id, map, user, userId);
+        },
+        onWalk: (place) => _walkTo(map, place));
   }
 
-  Widget _safePlacesCard(MapProvider map, SettingsProvider settings,
-      LatLng user, String? userId) {
+  Widget _safePlacesCard(
+      MapProvider map, SettingsProvider settings, LatLng user, String? userId) {
     final dark = settings.darkMode;
     final from = map.exploring?.center ?? user;
     final places =
@@ -396,13 +406,16 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     );
   }
 
+  /// The logo and the search box together are as wide as the cards below.
+  static const double _searchWidth =
+      _wideCardWidth - AppSizes.minTapTarget - AppSpacing.sm;
+
   Widget _searchBox(bool dark) => SizedBox(
-        width: 420,
+        width: _searchWidth,
         height: AppSizes.minTapTarget,
         child: Glass(
           dark: dark,
-          radius: const BorderRadius.all(
-              Radius.circular(AppSizes.minTapTarget / 2)),
+          radius: AppRadius.panel,
           child: Semantics(
             button: true,
             label: 'Search a place',
@@ -683,32 +696,34 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                 ),
               ),
               if (wide) ...[
-                Positioned(
-                  top: below,
-                  left: AppSpacing.screenEdge,
-                  width: _wideCardWidth,
-                  child: _safePlacesCard(mapProvider, settings, user, userId),
-                ),
+                if (!_searching)
+                  Positioned(
+                    top: below,
+                    left: AppSpacing.screenEdge,
+                    width: _wideCardWidth,
+                    child: _safePlacesCard(mapProvider, settings, user, userId),
+                  ),
                 Positioned(
                   left: AppSpacing.screenEdge,
                   bottom: AppSpacing.screenEdge,
-                  child: Row(
-                      spacing: AppSpacing.md,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: () =>
-                              mapProvider.handleMapLongPress(user, context),
-                          style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.primaryActive,
-                              foregroundColor: AppColors.onPrimary,
-                              minimumSize: const Size(0, AppSizes.mapButton)),
-                          icon: const Icon(AppIcons.add),
-                          label: const Text('Flag where you are'),
-                        ),
-                        SizedBox(
-                            width: _wideCardWidth + 40,
-                            child: alerts(inset: 0)),
-                      ]),
+                  child: Row(spacing: AppSpacing.md, children: [
+                    FilledButton.icon(
+                      onPressed: () =>
+                          mapProvider.handleMapLongPress(user, context),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primaryActive,
+                          foregroundColor: AppColors.onPrimary,
+                          minimumSize: const Size(0, AppSizes.mapButton),
+                          shape: const RoundedRectangleBorder(
+                              borderRadius: AppRadius.panel)),
+                      icon: const Icon(AppIcons.add),
+                      label: const Text('Flag where you are'),
+                    ),
+                    SizedBox(
+                        key: _wideCardsKey,
+                        width: _wideCardWidth + 40,
+                        child: alerts(inset: 0)),
+                  ]),
                 ),
                 if (attribution != null)
                   Positioned(
@@ -726,27 +741,31 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
               ] else ...[
                 BottomBarBodyPadding(
                   // Builder: the bar's scope is below this widget.
-                  child: Builder(builder: (context) => ValueListenableBuilder<double>(
-                    valueListenable: BottomBarScope.of(context).barHeight,
-                    builder: (context, bar, child) => AnimatedPadding(
-                      duration: _swap,
-                      curve: Curves.easeInOutCubic,
-                      // Just clear of the cards that take the bar's place.
-                      padding: EdgeInsets.only(
-                          bottom: _barShown
-                              ? 0
-                              : math.max(
-                                  0.0,
-                                  MediaQuery.paddingOf(context).bottom +
-                                      2 * AppSpacing.sm +
-                                      _cardsHeight -
-                                      bar +
-                                      MapControls.dropBy)),
-                      child: child,
-                    ),
-                    child: MapControls(
-                        attribution: attribution, controls: controls, sos: sos),
-                  )),
+                  child: Builder(
+                      builder: (context) => ValueListenableBuilder<double>(
+                            valueListenable:
+                                BottomBarScope.of(context).barHeight,
+                            builder: (context, bar, child) => AnimatedPadding(
+                              duration: _swap,
+                              curve: Curves.easeInOutCubic,
+                              // Just clear of the cards that take the bar's place.
+                              padding: EdgeInsets.only(
+                                  bottom: _barShown
+                                      ? 0
+                                      : math.max(
+                                          0.0,
+                                          MediaQuery.paddingOf(context).bottom +
+                                              2 * AppSpacing.sm +
+                                              _cardsHeight -
+                                              bar +
+                                              MapControls.dropBy)),
+                              child: child,
+                            ),
+                            child: MapControls(
+                                attribution: attribution,
+                                controls: controls,
+                                sos: sos),
+                          )),
                 ),
                 Positioned(
                   left: 0,
@@ -769,13 +788,20 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
               ],
               if (_searching)
                 Positioned(
-                  top: 0,
-                  left: 0,
+                  top: wide
+                      ? MediaQuery.paddingOf(context).top + AppSpacing.sm
+                      : 0,
+                  left: wide
+                      ? AppSpacing.screenEdge +
+                          AppSizes.minTapTarget +
+                          AppSpacing.sm
+                      : 0,
                   right: wide ? null : 0,
-                  width: wide ? 480 : null,
+                  width: wide ? _searchWidth : null,
                   child: PlaceSearchPanel(
                     near: user,
                     dark: settings.darkMode,
+                    dropdown: wide,
                     onClose: () => _setSearching(false),
                     onPicked: (place) {
                       _setSearching(false);
@@ -805,7 +831,8 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
             ? screen
             : MapBottomBar(
                 controller: _bar,
-                onVisibilityChanged: (shown) => setState(() => _barShown = shown),
+                onVisibilityChanged: (shown) =>
+                    setState(() => _barShown = shown),
                 userLocation: position,
                 dangerZones: filteredDangerZones,
                 onZoneSelected: selectZone,
@@ -846,7 +873,8 @@ class _TopSnackBars extends StatelessWidget {
     }
     return Theme(
       data: Theme.of(context).copyWith(
-          snackBarTheme: SnackBarTheme.of(context).copyWith(insetPadding: inset)),
+          snackBarTheme:
+              SnackBarTheme.of(context).copyWith(insetPadding: inset)),
       child: child,
     );
   }

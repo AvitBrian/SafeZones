@@ -66,6 +66,7 @@ To set it up once:
 2. In the repo's *Settings → Secrets and variables → Actions → Variables*, add `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID` and `FIREBASE_MESSAGING_SENDER_ID` from that web app (`FIRESTORE_PROJECT` is already there).
 3. In *Settings → Pages*, set the source to *GitHub Actions*.
 4. Deploy the updated rules: `firebase deploy --only firestore:rules`.
+5. For Google Maps (optional): enable billing and the Maps JavaScript API, then add a browser key limited to `https://avitbrian.github.io/*` as `GOOGLE_MAPS_WEB_KEY`, and a JavaScript vector map ID as `GOOGLE_MAPS_MAP_ID` for 3D buildings. Choose it in *Settings → Map provider*.
 
 To run it locally: `flutter run -d chrome --dart-define-from-file=config/keys.json`, with the same three values in `config/keys.json`.
 

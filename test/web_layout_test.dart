@@ -36,6 +36,9 @@ void main() {
     ));
 
     expect(find.text('Walking'), findsOneWidget);
+    Size button(String label) => tester.getSize(find.ancestor(
+        of: find.text(label), matching: find.bySubtype<FilledButton>()));
+    expect(button('Walking'), button('Walk there'));
     await tester.tap(find.text('Walk there'));
     expect(walked, police);
   });
