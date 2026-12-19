@@ -574,8 +574,10 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
           dark: settings.darkMode),
     ];
     final sos = SosButton(userLocation: position);
-    Widget alerts({Key? key}) => AlertsCarousel(
+    Widget alerts({Key? key, double inset = AppSpacing.screenEdge}) =>
+        AlertsCarousel(
           key: key,
+          inset: inset,
           userLocation: position,
           dangerZones: filteredDangerZones,
           onZoneSelected: selectZone,
@@ -691,8 +693,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                   left: AppSpacing.screenEdge,
                   bottom: AppSpacing.screenEdge,
                   child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      spacing: AppSpacing.sm,
+                      spacing: AppSpacing.md,
                       children: [
                         FilledButton.icon(
                           onPressed: () =>
@@ -704,7 +705,9 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                           icon: const Icon(AppIcons.add),
                           label: const Text('Flag where you are'),
                         ),
-                        SizedBox(width: _wideCardWidth + 40, child: alerts()),
+                        SizedBox(
+                            width: _wideCardWidth + 40,
+                            child: alerts(inset: 0)),
                       ]),
                 ),
                 if (attribution != null)
@@ -832,11 +835,18 @@ class _TopSnackBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = MediaQuery.of(context);
+    final below = m.size.height - m.padding.vertical - TopBar.contentHeight;
+    var inset = EdgeInsets.fromLTRB(15, 0, 15, below - 80);
+    if (MapScreen.wideLayout(m.size)) {
+      // The same column as the route bar, just under it.
+      const left = _MapScreenState._wideCardWidth + 2 * AppSpacing.screenEdge;
+      final width = math.min(520.0, m.size.width - left - 2 * AppSpacing.md);
+      final side = (m.size.width - left - width) / 2;
+      inset = EdgeInsets.fromLTRB(left + side, 0, side, below - 144);
+    }
     return Theme(
       data: Theme.of(context).copyWith(
-          snackBarTheme: SnackBarTheme.of(context).copyWith(
-              insetPadding: EdgeInsets.fromLTRB(15, 0, 15,
-                  m.size.height - m.padding.vertical - TopBar.contentHeight - 80))),
+          snackBarTheme: SnackBarTheme.of(context).copyWith(insetPadding: inset)),
       child: child,
     );
   }

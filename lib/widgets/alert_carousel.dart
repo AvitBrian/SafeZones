@@ -24,6 +24,7 @@ class AlertsCarousel extends StatefulWidget {
   final List<Hazard> hazards;
   final LatLng? hazardsFrom;
   final void Function(Hazard hazard)? onHazardSelected;
+  final double inset;
 
   /// Metres.
   static const double hazardCardRadius = 1500;
@@ -37,6 +38,7 @@ class AlertsCarousel extends StatefulWidget {
     this.hazards = const [],
     this.hazardsFrom,
     this.onHazardSelected,
+    this.inset = AppSpacing.screenEdge,
   });
 
   @override
@@ -133,8 +135,7 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
       height: height,
       child: _cards.length == 1
           ? Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenEdge),
+              padding: EdgeInsets.symmetric(horizontal: widget.inset),
               child: _cards.first,
             )
           // PageView, so swiping and the autoplay timer never fight.
@@ -142,8 +143,7 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
               controller: _pages,
               itemCount: _cards.length,
               itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenEdge),
+                padding: EdgeInsets.symmetric(horizontal: widget.inset),
                 child: _cards[index],
               ),
             ),
