@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../theme/app_colors.dart';
@@ -27,6 +28,20 @@ class Glass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      // Browsers redraw the blur on every frame the map moves, which made the
+      // website lag, so it gets a plain see-through surface instead.
+      final border = Border.all(color: AppColors.glassBorder(dark));
+      final fill = tint ?? AppColors.glass(dark);
+      return Container(
+        padding: padding,
+        clipBehavior: Clip.antiAlias,
+        decoration: oval
+            ? BoxDecoration(shape: BoxShape.circle, color: fill, border: border)
+            : BoxDecoration(borderRadius: radius, color: fill, border: border),
+        child: Material(type: MaterialType.transparency, child: child),
+      );
+    }
     return GlassContainer(
       shape: oval
           ? const LiquidOval()

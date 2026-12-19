@@ -102,7 +102,9 @@ class RouteService {
         result |= (byte & 0x1f) << shift;
         shift += 5;
       } while (byte >= 0x20);
-      return (result & 1) != 0 ? ~(result >> 1) : result >> 1;
+      // Not ~(result >> 1): on the web, bitwise results are unsigned, so
+      // negative steps would come out as huge numbers.
+      return (result & 1) != 0 ? -(result >> 1) - 1 : result >> 1;
     }
 
     while (index < encoded.length) {
