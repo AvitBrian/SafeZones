@@ -18,7 +18,9 @@ class GoogleSafeMap extends StatefulWidget {
 
   /// iOS allows 65 from zoom 16, Android 67.5 from 15.5; these suit both.
   static const double maxTilt = 65;
-  static const double zoom3d = 16;
+
+  /// The website's buildings only rise clearly from 17.
+  static const double zoom3d = kIsWeb ? 17 : 16;
   static const double userZoom3d = 19.5;
 
   static double zoomFor(double zoom, {required bool locked3d}) {
@@ -148,8 +150,7 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
       if (_icons.containsKey(key)) continue;
       final size = GoogleSafeMap.iconSize(marker);
       final kind = HazardBadges.kindOf(marker.iconAsset);
-      final drawn =
-          kind == null ? null : await HazardBadges.drawn(kind, size);
+      final drawn = kind == null ? null : await HazardBadges.drawn(kind, size);
       _icons[key] = drawn != null
           ? gm.BitmapDescriptor.bytes(drawn, width: size, height: size)
           : await gm.BitmapDescriptor.asset(
@@ -164,6 +165,23 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
     if (!kDebugMode) return;
     final error = await controller.getStyleError();
     if (error != null) debugPrint('Google map style refused: $error');
+  }
+
+  bool _tiltRestored = false;
+
+  /// The browser map can lose its tilt when zoomed out to the limit, leaving
+  /// a flat view; put it back once after each move.
+  void _keepTilt() {
+    final controller = _controller;
+    final center = controller?.lastCenter;
+    if (_tiltRestored || controller == null || center == null) {
+      _tiltRestored = false;
+      return;
+    }
+    if (widget.locked3d && controller.lastTilt < GoogleSafeMap.maxTilt - 1) {
+      _tiltRestored = true;
+      controller.moveTo(center, controller.lastZoom);
+    }
   }
 
   @override
@@ -204,6 +222,7 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
           ..lastBearing = position.bearing;
         widget.onCameraMove?.call(center, position.zoom);
       },
+      onCameraIdle: _keepTilt,
       markers: {
         for (final marker in widget.markers)
           GoogleSafeMap.toMarker(

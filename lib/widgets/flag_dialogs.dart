@@ -129,7 +129,10 @@ Future<void> showFlagDialog(
 
   if (wide) {
     await showMapPanel<void>(context,
-        dismissible: false, width: 400, builder: form);
+        right: AppSpacing.screenEdge + AppSizes.mapButton + AppSpacing.md,
+        dismissible: false,
+        width: 400,
+        builder: form);
     return;
   }
   await showModalBottomSheet(
