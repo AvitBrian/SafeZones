@@ -7,14 +7,14 @@ extension MapProviderExplore on MapProvider {
     _notify();
     await _moveCamera(place.center, place.zoom);
     // Hazards straight away, even while a zone load is still running.
-    await updateMap(_activeSettings);
+    await updateMap();
     await _loadZones(place.center, keepLoaded: true);
   }
 
   Future<void> stopExploring() async {
     _explore = null;
     _notify();
-    await updateMap(_activeSettings);
+    await updateMap();
     await refreshZones();
     await centerOnUser();
   }

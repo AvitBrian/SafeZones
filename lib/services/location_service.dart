@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
@@ -20,18 +21,18 @@ class LocationService {
   static LatLng? testLocation;
 
   static Position _testPosition(LatLng point) => Position(
-        latitude: point.latitude,
-        longitude: point.longitude,
-        timestamp: DateTime.now(),
-        accuracy: 5,
-        altitude: 0,
-        altitudeAccuracy: 0,
-        heading: 0,
-        headingAccuracy: 0,
-        speed: 0,
-        speedAccuracy: 0,
-        isMocked: true,
-      );
+    latitude: point.latitude,
+    longitude: point.longitude,
+    timestamp: DateTime.now(),
+    accuracy: 5,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+    isMocked: true,
+  );
 
   /// Asks for permission if not answered yet; null when the position can be
   /// read.
@@ -68,7 +69,8 @@ class LocationService {
   /// iOS reports a refused location as kCLErrorDomain error 1 even after the
   /// permission check passed, e.g. when "Allow Once" has expired.
   static Future<LocationProblem> problemFor(Object error) async {
-    final refused = error is PermissionDeniedException ||
+    final refused =
+        error is PermissionDeniedException ||
         error.toString().contains('kCLErrorDomain error 1');
     if (!refused) return LocationProblem.noFix;
     final permission = await Geolocator.checkPermission();
@@ -81,10 +83,7 @@ class LocationService {
     final test = testLocation;
     if (test != null) return Stream.value(_testPosition(test));
     return Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.best,
-        distanceFilter: 1,
-      ),
+      locationSettings: const LocationSettings(distanceFilter: 1),
     );
   }
 

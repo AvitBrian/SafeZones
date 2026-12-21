@@ -4,22 +4,18 @@ Prints how many user flags there are, which ~550 m squares have enough flags to 
 predicted, what predictions are stored now (by time of day, current or expired), and
 when the prediction job last ran. Writes nothing.
 
-    docker compose run --rm server python scripts/firestore_status.py
+    docker compose run --rm server python -m scripts.firestore_status
 """
 from __future__ import annotations
 
-import sys
 from collections import Counter
-from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from safezones_server.config import ServerConfig  # noqa: E402
-from safezones_server.features import get_grid_center, grid_ids  # noqa: E402
-from safezones_server.firestore import FlagStore, get_client, is_model_document  # noqa: E402
-from safezones_server.report import RUNS_COLLECTION  # noqa: E402
+from safezones_server.config import ServerConfig
+from safezones_server.features import get_grid_center, grid_ids
+from safezones_server.firestore import FlagStore, get_client, is_model_document
+from safezones_server.report import RUNS_COLLECTION
 
 
 def status(client, config: ServerConfig, now: pd.Timestamp) -> str:

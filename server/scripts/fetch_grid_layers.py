@@ -1,6 +1,6 @@
 """Download population and terrain for Kigali and reduce them to the prediction grid.
 
-    python scripts/fetch_grid_layers.py
+    python -m scripts.fetch_grid_layers
 
 Writes ``geodata/kigali_grid_layers.json`` (read by ``safezones_server/grid_layers.py``):
 per grid cell, the people living there and the cell's elevation, slope and height
@@ -22,18 +22,15 @@ import math
 import sys
 import tempfile
 import urllib.request
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, Tuple
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from safezones_server.config import GRID_MIN_LAT, GRID_MIN_LON  # noqa: E402
-from safezones_server.features import METRES_PER_DEGREE, grid_indices  # noqa: E402
-from safezones_server.grid_layers import DEFAULT_PATH  # noqa: E402
+from safezones_server.config import GRID_MIN_LAT, GRID_MIN_LON
+from safezones_server.features import METRES_PER_DEGREE, grid_indices
+from safezones_server.grid_layers import DEFAULT_PATH
 
 # south, west, north, east: Kigali and its edges (as in fetch_road_features.py).
 BBOX = (-2.08, 29.98, -1.85, 30.25)
@@ -45,7 +42,7 @@ DEM_URL = ("https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{n
 NEIGHBOURHOOD = 4
 
 
-def read_geotiff(path: str) -> Tuple[np.ndarray, float, float, float, float]:
+def read_geotiff(path: str) -> tuple[np.ndarray, float, float, float, float]:
     """(values, west, north, pixel width, pixel height) of a north-up GeoTIFF in degrees; no-data as NaN."""
     import tifffile
 
@@ -63,7 +60,7 @@ def read_geotiff(path: str) -> Tuple[np.ndarray, float, float, float, float]:
 
 
 def pixel_cells(values: np.ndarray, west: float, north: float, dx: float, dy: float,
-                bbox=BBOX) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+                bbox=BBOX) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(lat index, lon index, value) of every pixel whose centre is inside ``bbox``."""
     rows = np.arange(values.shape[0])
     cols = np.arange(values.shape[1])
@@ -79,7 +76,7 @@ def pixel_cells(values: np.ndarray, west: float, north: float, dx: float, dy: fl
     return lat_idx.ravel(), lon_idx.ravel(), block.ravel()
 
 
-def per_cell(lat_idx: np.ndarray, lon_idx: np.ndarray, values: np.ndarray, how: str) -> Dict[Tuple[int, int], float]:
+def per_cell(lat_idx: np.ndarray, lon_idx: np.ndarray, values: np.ndarray, how: str) -> dict[tuple[int, int], float]:
     finite = np.isfinite(values)
     keys = np.stack([lat_idx[finite], lon_idx[finite]], axis=1)
     if not len(keys):
@@ -88,7 +85,7 @@ def per_cell(lat_idx: np.ndarray, lon_idx: np.ndarray, values: np.ndarray, how: 
     totals = np.bincount(inverse.ravel(), weights=values[finite])
     if how == "mean":
         totals = totals / np.bincount(inverse.ravel())
-    return {(int(a), int(b)): float(v) for (a, b), v in zip(cells, totals)}
+    return {(int(a), int(b)): float(v) for (a, b), v in zip(cells, totals, strict=True)}
 
 
 def slope_degrees(elevation: np.ndarray, dx_deg: float, dy_deg: float, lat: float) -> np.ndarray:
@@ -98,7 +95,7 @@ def slope_degrees(elevation: np.ndarray, dx_deg: float, dy_deg: float, lat: floa
     return np.degrees(np.arctan(np.hypot(gx, gy)))
 
 
-def relative_elevation(elevation: Dict[Tuple[int, int], float]) -> Dict[Tuple[int, int], float]:
+def relative_elevation(elevation: dict[tuple[int, int], float]) -> dict[tuple[int, int], float]:
     """Each cell's elevation minus the mean of the cells around it."""
     result = {}
     for (a, b), height in elevation.items():
@@ -122,18 +119,18 @@ def download(url: str, folder: str) -> str:
     return path
 
 
-def build(population_tif: str, dem_tifs: Iterable[str]) -> Dict[str, Dict[str, float]]:
+def build(population_tif: str, dem_tifs: Iterable[str]) -> dict[str, dict[str, float]]:
     values, west, north, dx, dy = read_geotiff(population_tif)
     population = per_cell(*pixel_cells(values, west, north, dx, dy), how="sum")
-    elevation: Dict[Tuple[int, int], float] = {}
-    slope: Dict[Tuple[int, int], float] = {}
+    elevation: dict[tuple[int, int], float] = {}
+    slope: dict[tuple[int, int], float] = {}
     for path in dem_tifs:
         heights, west, north, dx, dy = read_geotiff(path)
         steepness = slope_degrees(heights, dx, dy, (BBOX[0] + BBOX[2]) / 2)
         elevation.update(per_cell(*pixel_cells(heights, west, north, dx, dy), how="mean"))
         slope.update(per_cell(*pixel_cells(steepness, west, north, dx, dy), how="mean"))
     relative = relative_elevation(elevation)
-    cells: Dict[str, Dict[str, float]] = {}
+    cells: dict[str, dict[str, float]] = {}
     for key in set(population) | set(elevation):
         row = {"population": population.get(key), "elevation": elevation.get(key),
                "slope": slope.get(key), "relativeElevation": relative.get(key)}

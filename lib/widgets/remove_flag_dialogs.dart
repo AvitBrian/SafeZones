@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../models/zone_model.dart';
 import '../providers/map_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
-import '../theme/app_text_styles.dart';
 import '../utils/snack_bar.dart';
+import 'app_dialog.dart';
 
 String? placedAgo(DateTime? createdAt, DateTime now) {
   if (createdAt == null) return null;
@@ -20,8 +21,8 @@ String? placedAgo(DateTime? createdAt, DateTime now) {
 
 Future<void> showRemoveFlagDialog(BuildContext context, Zone zone) {
   final placed = placedAgo(zone.createdAt, DateTime.now());
-  return showDialog(
-    context: context,
+  return showAppDialog(
+    context,
     builder: (dialogContext) => _RemoveDialog(
       title: 'Your ${zone.dangerTag ?? 'danger'} flag',
       message: [
@@ -40,16 +41,18 @@ Future<void> showRemoveFlagDialog(BuildContext context, Zone zone) {
 }
 
 Future<void> showRemoveAllFlagsDialog(BuildContext context, String userId) {
-  return showDialog(
-    context: context,
+  return showAppDialog(
+    context,
     builder: (dialogContext) => _RemoveDialog(
       title: 'Remove all your flags?',
-      message: 'Every flag you have placed will stop showing on the map '
+      message:
+          'Every flag you have placed will stop showing on the map '
           'for everyone. This can\'t be undone in the app.',
       confirmLabel: 'Remove all',
       onConfirm: () async {
-        final removed =
-            await context.read<MapProvider>().removeAllFlagsOf(userId);
+        final removed = await context.read<MapProvider>().removeAllFlagsOf(
+          userId,
+        );
         return switch (removed) {
           0 => 'You have no flags to remove',
           1 => '1 flag removed',
@@ -89,51 +92,45 @@ class _RemoveDialogState extends State<_RemoveDialog> {
     HapticFeedback.mediumImpact();
     setState(() => _working = true);
     String message;
-    Color color;
+    ToastificationType type;
     try {
       message = await widget.onConfirm();
-      color = AppColors.success;
+      type = ToastificationType.success;
     } catch (e) {
       debugPrint('Removing flags failed: $e');
       message = 'Could not remove. Check your connection and try again.';
-      color = AppColors.danger;
+      type = ToastificationType.error;
     }
     if (mounted) Navigator.of(context).pop();
     if (widget.snackContext.mounted) {
-      openSnackBar(widget.snackContext, message, color);
+      openSnackBar(widget.snackContext, message, type);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppColors.chrome,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-      title: Text(widget.title,
-          style: AppTextStyles.title.copyWith(color: AppColors.onPrimary)),
-      content: Text(widget.message,
-          style: AppTextStyles.body.copyWith(color: AppColors.onPrimaryMuted)),
+      title: Text(widget.title),
+      content: Text(widget.message),
       actions: [
         TextButton(
           onPressed: _working ? null : () => Navigator.of(context).pop(),
-          child: Text('Keep',
-              style: TextStyle(
-                  color: _working ? Colors.grey : AppColors.linkOnDark)),
+          child: const Text('Keep'),
         ),
         TextButton(
           onPressed: _working ? null : _confirm,
           child: _working
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
+              ? const SizedBox.square(
+                  dimension: AppSizes.icon,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppColors.onPrimary),
+                    color: AppColors.onPrimary,
                   ),
                 )
-              : Text(widget.confirmLabel,
-                  style: const TextStyle(color: AppColors.dangerOnDark)),
+              : Text(
+                  widget.confirmLabel,
+                  style: const TextStyle(color: AppColors.dangerOnDark),
+                ),
         ),
       ],
     );

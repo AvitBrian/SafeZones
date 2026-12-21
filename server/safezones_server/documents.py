@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import Any, Dict, NamedTuple, Optional
+from typing import Any
 
 import pandas as pd
+from google.cloud.firestore import GeoPoint
 
 from . import __version__
 from .config import AI_USER_ID, DANGER_TAGS, MODEL_SOURCE, ServerConfig
@@ -20,22 +21,7 @@ from .features import TIME_WINDOWS, cell_radius_m
 VOTE_FIELDS = ("upVotes", "downVotes", "voteIds")
 
 
-class LocalGeoPoint(NamedTuple):
-    """Stand-in for ``google.cloud.firestore.GeoPoint`` when firebase-admin is not installed."""
-
-    latitude: float
-    longitude: float
-
-
-def geopoint_factory():
-    try:
-        from google.cloud.firestore import GeoPoint
-    except ImportError:
-        return LocalGeoPoint
-    return GeoPoint
-
-
-def document_id(zone: Dict[str, Any]) -> str:
+def document_id(zone: dict[str, Any]) -> str:
     """Stable id per cell and time window, e.g. ``ai_3_-1_evening`` (app ids are random, so no clash)."""
     return f"ai_{zone['grid_id']}_{zone['timeOfDay']}"
 
@@ -45,9 +31,7 @@ def _metres(value: Any) -> float:
     return 0.0 if value is None or pd.isna(value) else round(float(value), 1)
 
 
-def to_firestore_document(zone: Dict[str, Any], method: str, now: pd.Timestamp, config: ServerConfig,
-                          geopoint=None) -> Dict[str, Any]:
-    geopoint = geopoint or geopoint_factory()
+def to_firestore_document(zone: dict[str, Any], method: str, now: pd.Timestamp, config: ServerConfig) -> dict[str, Any]:
     lat, lon = float(zone["latitude"]), float(zone["longitude"])
     count = int(zone["count"])
     hours = TIME_WINDOWS[zone["timeOfDay"]]
@@ -59,7 +43,7 @@ def to_firestore_document(zone: Dict[str, Any], method: str, now: pd.Timestamp, 
     return {
         "latitude": lat,
         "longitude": lon,
-        "location": geopoint(lat, lon),
+        "location": GeoPoint(lat, lon),
         "userId": AI_USER_ID,
         "dangerTag": tag,
         "confidence": round(float(zone["confidence"]), 3),
@@ -86,18 +70,16 @@ def to_firestore_document(zone: Dict[str, Any], method: str, now: pd.Timestamp, 
     }
 
 
-def build_documents(zones: pd.DataFrame, method: str, now: pd.Timestamp, config: ServerConfig,
-                    geopoint=None) -> Dict[str, Dict[str, Any]]:
-    docs = {}
-    for zone in zones.to_dict("records"):
-        docs[document_id(zone)] = to_firestore_document(zone, method, now, config, geopoint)
-    return docs
+def build_documents(zones: pd.DataFrame, method: str, now: pd.Timestamp,
+                    config: ServerConfig) -> dict[str, dict[str, Any]]:
+    return {document_id(zone): to_firestore_document(zone, method, now, config)
+            for zone in zones.to_dict("records")}
 
 
-def to_json(doc: Dict[str, Any], doc_id: Optional[str] = None) -> str:
+def to_json(doc: dict[str, Any], doc_id: str | None = None) -> str:
     out = {"id": doc_id} if doc_id else {}
     for key, value in doc.items():
-        if hasattr(value, "latitude") and hasattr(value, "longitude") and key == "location":
+        if isinstance(value, GeoPoint):
             value = {"latitude": value.latitude, "longitude": value.longitude}
         elif isinstance(value, datetime):
             value = value.isoformat()

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../Components/button.dart';
 import '../../Components/textfield.dart';
 import '../../theme/app_colors.dart';
@@ -12,12 +13,13 @@ class AuthGreeting extends StatelessWidget {
   final List<String> lines;
   final TextStyle? lineStyle;
 
-  const AuthGreeting(
-      {super.key,
-      required this.title,
-      required this.titleStyle,
-      required this.lines,
-      this.lineStyle});
+  const AuthGreeting({
+    super.key,
+    required this.title,
+    required this.titleStyle,
+    required this.lines,
+    this.lineStyle,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,9 +35,12 @@ class AuthGreeting extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           for (final line in lines)
-            Text(line,
-                style: (lineStyle ?? AppTextStyles.body)
-                    .copyWith(color: AppColors.subtext(AppColors.isDark(context)))),
+            Text(
+              line,
+              style: (lineStyle ?? AppTextStyles.body).copyWith(
+                color: AppColors.subtext(AppColors.isDark(context)),
+              ),
+            ),
         ],
       ),
     );
@@ -48,12 +53,13 @@ class LoadingButton extends StatelessWidget {
   final bool isLoading;
   final double width;
 
-  const LoadingButton(
-      {super.key,
-      required this.label,
-      required this.onTap,
-      required this.isLoading,
-      this.width = double.infinity});
+  const LoadingButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    required this.isLoading,
+    this.width = double.infinity,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -61,13 +67,14 @@ class LoadingButton extends StatelessWidget {
     return Stack(
       children: [
         MyButton(
-            label: label,
-            onTap: isLoading ? () {} : onTap,
-            width: width,
-            height: 52,
-            roundness: AppRadius.card,
-            backgroundColor: AppColors.buttonFill(dark),
-            color: AppColors.onButton(dark)),
+          label: label,
+          onTap: isLoading ? () {} : onTap,
+          width: width,
+          height: 52,
+          roundness: AppRadius.card,
+          backgroundColor: AppColors.buttonFill(dark),
+          color: AppColors.onButton(dark),
+        ),
         if (isLoading)
           Positioned.fill(
             child: Container(
@@ -96,11 +103,12 @@ class PasswordField extends StatefulWidget {
   final TextEditingController controller;
   final String? Function(String?)? validator;
 
-  const PasswordField(
-      {super.key,
-      required this.hintText,
-      required this.controller,
-      this.validator});
+  const PasswordField({
+    super.key,
+    required this.hintText,
+    required this.controller,
+    this.validator,
+  });
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();

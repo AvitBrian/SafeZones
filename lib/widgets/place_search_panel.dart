@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../models/place.dart';
 import '../services/place_search.dart';
 import '../theme/app_colors.dart';
@@ -12,25 +14,22 @@ import 'glass.dart';
 
 class PlaceSearchPanel extends StatefulWidget {
   final LatLng? near;
-  final PlaceSearch? search;
   final bool dark;
   final ValueChanged<Place> onPicked;
   final VoidCallback onClose;
 
-  /// On the website the panel opens over the search box as a dropdown
-  /// instead of covering the top of the screen.
+  /// Over the website's search box, instead of across the top of the screen.
   final bool dropdown;
 
-  const PlaceSearchPanel(
-      {super.key,
-      this.near,
-      this.search,
-      required this.dark,
-      required this.onPicked,
-      required this.onClose,
-      this.dropdown = false});
+  const PlaceSearchPanel({
+    super.key,
+    this.near,
+    required this.dark,
+    required this.onPicked,
+    required this.onClose,
+    this.dropdown = false,
+  });
 
-  /// Debounce, so a fast typist sends one request rather than one per letter.
   static const Duration typingPause = Duration(milliseconds: 300);
 
   @override
@@ -38,7 +37,7 @@ class PlaceSearchPanel extends StatefulWidget {
 }
 
 class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
-  late final PlaceSearch _search = widget.search ?? PlaceSearch.shared;
+  final PlaceSearch _search = PlaceSearch.shared;
   final TextEditingController _query = TextEditingController();
   Timer? _pause;
   List<PlaceSuggestion> _results = const [];
@@ -72,8 +71,11 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
 
   Future<void> _run(String query, {bool typed = true}) async {
     setState(() => _loading = true);
-    final results =
-        await _search.suggest(query, near: widget.near, typed: typed);
+    final results = await _search.suggest(
+      query,
+      near: widget.near,
+      typed: typed,
+    );
     // A newer search may have started while this one was running.
     if (!mounted || query != _query.text.trim()) return;
     setState(() {
@@ -101,8 +103,9 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
 
   String get _message {
     if (_pressSearch) return 'Press search on the keyboard to look it up.';
-    if (_failed)
+    if (_failed) {
       return "Search isn't available right now. Check your connection.";
+    }
     if (_query.text.trim().length < 2) {
       return 'Type a neighbourhood, street or landmark.';
     }
@@ -116,14 +119,15 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
   Widget build(BuildContext context) {
     final dark = widget.dark;
     final text = AppColors.glassText(dark);
-    final muted =
-        AppTextStyles.bodySmall.copyWith(color: AppColors.glassMuted(dark));
+    final muted = AppTextStyles.bodySmall.copyWith(
+      color: AppColors.glassMuted(dark),
+    );
     final dropdown = widget.dropdown;
     final room = dropdown
-        ? 480.0
+        ? AppSizes.searchResultsHeight
         : MediaQuery.sizeOf(context).height -
-            MediaQuery.viewInsetsOf(context).bottom -
-            AppSpacing.md;
+              MediaQuery.viewInsetsOf(context).bottom -
+              AppSpacing.md;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
@@ -134,94 +138,114 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
           dark: dark,
           radius: dropdown ? AppRadius.panel : BorderRadius.zero,
           padding: EdgeInsets.fromLTRB(
-              AppSpacing.xs,
-              dropdown ? 0 : MediaQuery.paddingOf(context).top,
-              AppSpacing.sm,
-              AppSpacing.sm),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              IconButton(
-                tooltip: 'Close search',
-                color: text,
-                icon: const Icon(AppIcons.back),
-                onPressed: widget.onClose,
-              ),
-              Expanded(
-                child: TextField(
-                  controller: _query,
-                  autofocus: true,
-                  textInputAction: TextInputAction.search,
-                  onChanged: _onChanged,
-                  onSubmitted: (query) => _run(query.trim(), typed: false),
-                  style: AppTextStyles.body.copyWith(color: text),
-                  decoration: InputDecoration(
-                    hintText: 'Search a place',
-                    hintStyle: TextStyle(color: AppColors.glassMuted(dark)),
-                    border: InputBorder.none,
-                    suffixIcon: _query.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Clear',
-                            color: text,
-                            icon: const Icon(AppIcons.close),
-                            onPressed: () {
-                              _query.clear();
-                              _onChanged('');
-                            },
-                          ),
-                  ),
-                ),
-              ),
-            ]),
-            SizedBox(
-              height: 2,
-              child: _loading
-                  ? LinearProgressIndicator(color: AppColors.glassAccent(dark))
-                  : null,
-            ),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
+            AppSpacing.xs,
+            dropdown ? 0 : MediaQuery.paddingOf(context).top,
+            AppSpacing.sm,
+            AppSpacing.sm,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
                 children: [
-                  if (_message.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Text(_message, style: muted),
+                  IconButton(
+                    tooltip: 'Close search',
+                    color: text,
+                    icon: const Icon(AppIcons.back),
+                    onPressed: widget.onClose,
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _query,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: _onChanged,
+                      onSubmitted: (query) => _run(query.trim(), typed: false),
+                      style: AppTextStyles.body.copyWith(color: text),
+                      decoration: InputDecoration(
+                        hintText: 'Search a place',
+                        hintStyle: TextStyle(color: AppColors.glassMuted(dark)),
+                        border: InputBorder.none,
+                        suffixIcon: _query.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear',
+                                color: text,
+                                icon: const Icon(AppIcons.close),
+                                onPressed: () {
+                                  _query.clear();
+                                  _onChanged('');
+                                },
+                              ),
+                      ),
                     ),
-                  for (final place in _results)
-                    ListTile(
-                      leading: Icon(AppIcons.place,
-                          color: AppColors.glassAccent(dark)),
-                      title: Text(place.name,
-                          style: AppTextStyles.body.copyWith(
-                              color: text, fontWeight: FontWeight.w600)),
-                      subtitle: place.detail.isEmpty
-                          ? null
-                          : Text(place.detail,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: muted),
-                      onTap: _loading ? null : () => _pick(place),
-                    ),
-                  if (_results.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Text(
-                          switch (_results.first.source) {
-                            'google' => 'Powered by Google',
-                            'geoapify' => 'Powered by Geoapify. '
-                                'Map data © OpenStreetMap contributors.',
-                            _ => 'Search by Photon and Nominatim. '
-                                'Map data © OpenStreetMap contributors.',
-                          },
-                          style: AppTextStyles.caption
-                              .copyWith(color: AppColors.glassMuted(dark))),
-                    ),
+                  ),
                 ],
               ),
-            ),
-          ]),
+              SizedBox(
+                height: 2,
+                child: _loading
+                    ? LinearProgressIndicator(
+                        color: AppColors.glassAccent(dark),
+                      )
+                    : null,
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    if (_message.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Text(_message, style: muted),
+                      ),
+                    for (final place in _results)
+                      ListTile(
+                        leading: Icon(
+                          AppIcons.place,
+                          color: AppColors.glassAccent(dark),
+                        ),
+                        title: Text(
+                          place.name,
+                          style: AppTextStyles.body.copyWith(
+                            color: text,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: place.detail.isEmpty
+                            ? null
+                            : Text(
+                                place.detail,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: muted,
+                              ),
+                        onTap: _loading ? null : () => _pick(place),
+                      ),
+                    if (_results.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Text(
+                          switch (_results.first.source) {
+                            'google' => 'Powered by Google',
+                            'geoapify' =>
+                              'Powered by Geoapify. '
+                                  'Map data © OpenStreetMap contributors.',
+                            _ =>
+                              'Search by Photon and Nominatim. '
+                                  'Map data © OpenStreetMap contributors.',
+                          },
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.glassMuted(dark),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

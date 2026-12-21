@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../widgets/readable_width.dart';
+
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
+
 import '../models/prediction_diagnostics.dart';
 import '../services/hazard_source.dart' show HazardPart;
 import '../providers/dev_settings.dart';
@@ -38,13 +41,13 @@ class DeveloperPage extends StatelessWidget {
     final counts = PredictionDiagnostics.of(map.zones, DateTime.now());
 
     Widget place(String name, LatLng point) => ListTile(
-          title: Text(name, style: style),
-          subtitle: Text(_format(point), style: style),
-          trailing: test == point
-              ? Icon(AppIcons.check, color: AppColors.accent(dark))
-              : null,
-          onTap: () => dev.setTestLocation(point),
-        );
+      title: Text(name, style: style),
+      subtitle: Text(_format(point), style: style),
+      trailing: test == point
+          ? Icon(AppIcons.check, color: AppColors.accent(dark))
+          : null,
+      onTap: () => dev.setTestLocation(point),
+    );
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -60,55 +63,74 @@ class DeveloperPage extends StatelessWidget {
                 SettingsHeader(title: 'Test location', darkMode: dark),
                 SettingsCard(
                   darkMode: dark,
-                  child: Column(children: [
-                    ListTile(
-                      title: Text(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        title: Text(
                           test == null
                               ? 'Using the GPS'
                               : 'Using a test location',
-                          style: style),
-                      subtitle: test == null
-                          ? null
-                          : Text(_format(test), style: style),
-                      trailing: test == null
-                          ? null
-                          : TextButton(
-                              onPressed: () => dev.setTestLocation(null),
-                              child: const Text('Use GPS'),
-                            ),
-                    ),
-                    if (centre != null) place("The map's centre", centre),
-                    for (final entry in places.entries)
-                      place(entry.key, entry.value),
-                  ]),
+                          style: style,
+                        ),
+                        subtitle: test == null
+                            ? null
+                            : Text(_format(test), style: style),
+                        trailing: test == null
+                            ? null
+                            : TextButton(
+                                onPressed: () => dev.setTestLocation(null),
+                                child: const Text('Use GPS'),
+                              ),
+                      ),
+                      if (centre != null) place("The map's centre", centre),
+                      for (final entry in places.entries)
+                        place(entry.key, entry.value),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 SettingsHeader(title: 'Loaded within 5 km', darkMode: dark),
                 SettingsCard(
                   darkMode: dark,
-                  child: Column(children: [
-                    _row('User flags shown', counts.userFlags, style),
-                    _row('Older flags hidden (Settings)', map.hiddenOldFlags,
-                        style),
-                    _row('Predictions shown now', counts.current, style),
-                    _row('Predictions for other times of day',
-                        counts.otherTimes, style),
-                    _row('Expired predictions', counts.expired, style),
-                    _row('Old-format AI documents (hidden)', counts.oldFormat,
-                        style),
-                    _row('Possible hazards', map.hazards.length, style),
-                  ]),
+                  child: Column(
+                    children: [
+                      _row('User flags shown', counts.userFlags, style),
+                      _row(
+                        'Older flags hidden (Settings)',
+                        map.hiddenOldFlags,
+                        style,
+                      ),
+                      _row('Predictions shown now', counts.current, style),
+                      _row(
+                        'Predictions for other times of day',
+                        counts.otherTimes,
+                        style,
+                      ),
+                      _row('Expired predictions', counts.expired, style),
+                      _row(
+                        'Old-format AI documents (hidden)',
+                        counts.oldFormat,
+                        style,
+                      ),
+                      _row('Possible hazards', map.hazards.length, style),
+                    ],
+                  ),
                 ),
                 if (map.hazardProblems.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      0,
+                    ),
                     child: Text(
-                        'Possible hazards: could not read '
-                        '${map.hazardProblems.map(_partName).join(', ')}. '
-                        'They are tried again after moving 1 km or choosing '
-                        'another test location.',
-                        style: style),
+                      'Possible hazards: could not read '
+                      '${map.hazardProblems.map(_partName).join(', ')}. '
+                      'They are tried again after moving 1 km or choosing '
+                      'another test location.',
+                      style: style,
+                    ),
                   ),
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
@@ -123,16 +145,16 @@ class DeveloperPage extends StatelessWidget {
   }
 
   Widget _row(String label, int count, TextStyle style) => ListTile(
-        title: Text(label, style: style),
-        trailing: Text('$count', style: style),
-      );
+    title: Text(label, style: style),
+    trailing: Text('$count', style: style),
+  );
 
   static String _partName(HazardPart part) => switch (part) {
-        HazardPart.safety => 'police, clinics and cameras',
-        HazardPart.roads => 'main roads and junctions (OpenStreetMap)',
-        HazardPart.areas => 'water, forests and parks (OpenStreetMap)',
-        HazardPart.elevation => 'elevations (Open-Meteo)',
-      };
+    HazardPart.safety => 'police, clinics and cameras',
+    HazardPart.roads => 'main roads and junctions (OpenStreetMap)',
+    HazardPart.areas => 'water, forests and parks (OpenStreetMap)',
+    HazardPart.elevation => 'elevations (Open-Meteo)',
+  };
 
   static String _explanation(PredictionDiagnostics counts) {
     final newest = counts.newestFlag;

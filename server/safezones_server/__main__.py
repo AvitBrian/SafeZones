@@ -1,15 +1,15 @@
-"""Command line: ``python -m safezones_server run [--dry-run] [--from-csv PATH]``, ``report``, ``delete-legacy-ai``."""
+"""Command line: ``python -m safezones_server run [--dry-run] [--from-csv PATH]``, ``purge``, ``report``,
+``delete-legacy-ai``."""
 
 from __future__ import annotations
 
 import argparse
 import logging
 import sys
-from typing import List, Optional
 
 from . import __version__
 from .config import TAG_METHODS, ServerConfig
-from .runner import RunRefused, delete_legacy_ai, input_value, report, run
+from .runner import RunRefused, delete_legacy_ai, input_value, purge, report, run
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,6 +28,9 @@ def build_parser() -> argparse.ArgumentParser:
                          help='reference time: "now" (default), "latest" (just after the newest flag) or ISO 8601')
     run_cmd.add_argument("--tag-method", choices=TAG_METHODS, help="stage-2 method (default: classifier)")
 
+    sub.add_parser("purge", parents=[common],
+                   help="delete the flags of deleted accounts hidden for 30 days, and their profiles")
+
     legacy = sub.add_parser("delete-legacy-ai", parents=[common],
                             help='delete the previous server\'s AI documents (userId "AI" without source "model")')
     legacy.add_argument("--dry-run", action="store_true", help="list them without deleting")
@@ -42,13 +45,15 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=args.log_level, stream=sys.stderr,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
         if args.command == "delete-legacy-ai":
             delete_legacy_ai(ServerConfig.from_env(), dry_run=args.dry_run)
+        elif args.command == "purge":
+            purge(ServerConfig.from_env())
         elif args.command == "report":
             report(ServerConfig.from_env(), days=args.days)
         elif args.command == "input-value":

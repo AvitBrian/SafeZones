@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Every colour the app uses; `MyConstants` reads from here too. Ratios in
-/// the comments are WCAG AA checks (4.5:1 text, 3:1 large text and icons).
+/// Every colour the app uses. Ratios in the comments are WCAG AA checks
+/// (4.5:1 text, 3:1 large text and icons).
 class AppColors {
   AppColors._();
 
@@ -31,8 +31,7 @@ class AppColors {
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  static Color background(bool dark) =>
-      dark ? backgroundDark : backgroundLight;
+  static Color background(bool dark) => dark ? backgroundDark : backgroundLight;
   static Color surface(bool dark) => dark ? surfaceDark : surfaceLight;
 
   static Color text(bool dark) => dark ? Colors.white : Colors.black87;
@@ -92,20 +91,15 @@ class AppColors {
   /// 8.3:1 on navy.
   static const Color successOnDark = Color(0xFF69F0AE);
 
-  /// 6.5:1 on navy.
-  static const Color cancelOnDark = Color(0xFFFFAB91);
-
   /// 7.3:1 on navy.
   static const Color highlight = Color(0xFFFFC107);
-
-  /// 3.7:1 on the light surface.
-  static const Color sunOnLight = Color(0xFFB26A00);
 
   /// Drawn as unoutlined rings (see `ZoneMapItems.circlesFor`).
   static const Color zoneFill = Colors.redAccent;
 
   static Color glass(bool dark) =>
       dark ? const Color(0xCC1C1D24) : const Color(0xD9FFFFFF);
+
   /// Lighter than [glass], since Liquid Glass also frosts what is behind.
   static Color liquidTint(bool dark) =>
       dark ? const Color(0xA6161820) : const Color(0xA6FFFFFF);
@@ -128,30 +122,19 @@ class AppColors {
   static const Color route = Color(0xFF2EE59D);
   static const Color onRoute = Color(0xFF06291B);
 
-  static const Color scrim = secondary;
+  /// Dims the map behind panels and the SOS choices.
+  static const Color scrim = Color(0x42000000);
+
+  /// Over the map behind the website's landing page. White on it: 6.2:1,
+  /// even where the map is white.
+  static const Color mapScrim = Color(0xB31C1D24);
+
+  static const Color shadow = Color(0x33000000);
 
   static const Color loadingBarrier = Color(0xE6000000);
 
-  static const Color inputFill = Color(0xFFEEEEEE);
-  static const Color inputText = secondary;
-
-  /// 5.3:1 on [inputFill].
-  static const Color inputHint = Color(0xFF616161);
-
-  /// 3.3:1 on white.
-  static const Color inputBorderLight = Color(0xFF8E8E8E);
-
-  /// Plain Material red, orange and green fail AA with white text.
-  static Color snackBackground(Color requested) {
-    final argb = requested.toARGB32();
-    if (argb == Colors.red.toARGB32()) return danger;
-    if (argb == Colors.orange.toARGB32()) return warning;
-    if (argb == Colors.green.toARGB32()) return success;
-    return requested;
-  }
-
   static Color onColor(Color background) =>
       ThemeData.estimateBrightnessForColor(background) == Brightness.dark
-          ? Colors.white
-          : Colors.black;
+      ? Colors.white
+      : Colors.black;
 }

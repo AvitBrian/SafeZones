@@ -36,8 +36,9 @@ class MyTextField extends StatelessWidget {
     final radius = roundness ?? AppRadius.card;
     OutlineInputBorder outline(Color color, [double width = 1]) =>
         OutlineInputBorder(
-            borderRadius: radius,
-            borderSide: BorderSide(color: color, width: width));
+          borderRadius: radius,
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return TextFormField(
       style: AppTextStyles.body.copyWith(color: AppColors.fieldText(dark)),
@@ -56,7 +57,9 @@ class MyTextField extends StatelessWidget {
         fillColor: AppColors.fieldFill(dark),
         filled: true,
         contentPadding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.md, horizontal: AppSpacing.md),
+          vertical: AppSpacing.md,
+          horizontal: AppSpacing.md,
+        ),
       ),
       controller: controller,
       obscureText: obscureText,

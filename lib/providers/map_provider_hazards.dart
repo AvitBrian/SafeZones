@@ -7,9 +7,9 @@ extension MapProviderHazards on MapProvider {
   /// A lookup is redone after moving [reloadDistance]. One that missed the
   /// safe places is tried again a minute later, as the public map servers
   /// are often busy.
-  void _refreshHazards(SettingsProvider settings, LatLng? at) {
+  void _refreshHazards(LatLng? at) {
     final last = _hazardsAt;
-    if (!settings.showHazards || at == null || _loadingHazards) return;
+    if (!_settings.showHazards || at == null || _loadingHazards) return;
     if (last != null && Zone.calculateDistance(last, at) < reloadDistance) {
       return;
     }
@@ -21,10 +21,13 @@ extension MapProviderHazards on MapProvider {
 
   Future<void> _loadHazards(LatLng at) async {
     try {
-      final lookup = await _hazardSource.around(at, onMapData: (early) {
-        _hazards = early;
-        updateMap(_activeSettings);
-      });
+      final lookup = await _hazardSource.around(
+        at,
+        onMapData: (early) {
+          _hazards = early;
+          updateMap();
+        },
+      );
       _hazardProblems = lookup.failed;
       if (lookup.failed.contains(HazardPart.safety)) {
         Future.delayed(const Duration(minutes: 1), () => _hazardsAt = null);
@@ -39,6 +42,6 @@ extension MapProviderHazards on MapProvider {
     } finally {
       _loadingHazards = false;
     }
-    await updateMap(_activeSettings);
+    await updateMap();
   }
 }

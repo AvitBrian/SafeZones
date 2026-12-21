@@ -1,5 +1,7 @@
 import 'dart:math';
+
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import 'zone_model.dart';
 
 class ZoneClustering {
@@ -30,16 +32,20 @@ class ZoneClustering {
         for (var j = 0; j < nearbyFlags.length; j++) {
           for (var k = j + 1; k < nearbyFlags.length; k++) {
             maxDistance = max(
-                maxDistance,
-                Zone.calculateDistance(
-                    nearbyFlags[j].center, nearbyFlags[k].center));
+              maxDistance,
+              Zone.calculateDistance(
+                nearbyFlags[j].center,
+                nearbyFlags[k].center,
+              ),
+            );
           }
         }
 
         Zone dangerZone = Zone(
           id: 'danger_${DateTime.now().millisecondsSinceEpoch}_$i',
-          center:
-              Zone.calculateCenter(nearbyFlags.map((z) => z.center).toList()),
+          center: Zone.calculateCenter(
+            nearbyFlags.map((z) => z.center).toList(),
+          ),
           type: ZoneType.dangerZone,
           radius: (maxDistance / 2).clamp(40.0, 500.0),
           dangerLevel: (nearbyFlags.length * 0.15).clamp(0.1, 1.0),

@@ -47,9 +47,11 @@ extension MapProviderRoute on MapProvider {
   void _turnTo(double? bearing) {
     final position = _currentPosition;
     if (position == null) return;
-    _moveCamera(LatLng(position.latitude, position.longitude),
-        MapProvider.walkZoom,
-        bearing: bearing);
+    _moveCamera(
+      LatLng(position.latitude, position.longitude),
+      MapProvider.walkZoom,
+      bearing: bearing,
+    );
   }
 
   Future<bool> _reroute() async {
@@ -73,7 +75,9 @@ extension MapProviderRoute on MapProvider {
     final from = _routeFrom;
     if (_routeTo == null || from == null) return;
     if (Zone.calculateDistance(
-            LatLng(position.latitude, position.longitude), from) >
+          LatLng(position.latitude, position.longitude),
+          from,
+        ) >
         MapProvider.rerouteAfter) {
       _reroute();
       _turnTo(_heading);

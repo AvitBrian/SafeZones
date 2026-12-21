@@ -42,7 +42,7 @@ In Firestore `location` is a GeoPoint (the app's nearby query filters on it) and
 
 For each flag in the look-back window (30 days), weight = `0.5 ** (age_days / 7)`. The weight is spread over the cells within three bandwidths with a Gaussian kernel (250 m) whose shares sum to 1. Summed per cell and time window and divided by the effective number of days in the decayed window (`7 / ln 2 × (1 − 0.5 ** (30 / 7))`), this is the expected number of flags in one occurrence of that window.
 
-A cell with few flags in one window is pulled towards its all-day total split by the city-wide time-of-day profile: `(own + β × all_day × city_share) / (1 + β)`, with β = `SAFEZONES_TIME_SHRINKAGE` (1.0). β = 0 uses only the cell's own window; a very large β ignores time of day (the "all day" column in the results).
+A cell with few flags in one window is pulled towards its all-day total split by the city-wide time-of-day profile: `(own + β × all_day × city_share) / (1 + β)`, with β = `time_shrinkage` in `config.py` (1.0). β = 0 uses only the cell's own window; a very large β ignores time of day (the "all day" column in the results).
 
 Votes on a published prediction scale its expected count by `clip(1 + 0.25 × (up − down), 0.25, 3)`. Users cannot vote on flags, only on predictions. The evaluation does not cover this feedback because the synthetic data has no votes on predictions.
 

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'app_colors.dart';
+import 'app_icons.dart';
 import 'app_spacing.dart';
 import 'app_text_styles.dart';
 
@@ -46,25 +48,43 @@ class AppTheme {
   static ThemeData shapes(ThemeData theme) {
     const button = RoundedRectangleBorder(borderRadius: AppRadius.card);
     const size = Size(64, AppSizes.minTapTarget);
+    final dark = theme.brightness == Brightness.dark;
     return theme.copyWith(
       filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(shape: button, minimumSize: size)),
+        style: FilledButton.styleFrom(shape: button, minimumSize: size),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(shape: button, minimumSize: size)),
+        style: ElevatedButton.styleFrom(shape: button, minimumSize: size),
+      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(shape: button, minimumSize: size)),
+        style: OutlinedButton.styleFrom(shape: button, minimumSize: size),
+      ),
       textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(shape: button)),
-      dialogTheme: const DialogThemeData(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.panel)),
+        style: TextButton.styleFrom(
+          shape: button,
+          foregroundColor: dark ? AppColors.linkOnDark : null,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.panel),
+        backgroundColor: dark ? AppColors.chrome : null,
+        titleTextStyle: dark
+            ? AppTextStyles.title.copyWith(color: AppColors.onPrimary)
+            : null,
+        contentTextStyle: dark
+            ? AppTextStyles.body.copyWith(color: AppColors.onPrimaryMuted)
+            : null,
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.sheet)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.sheet),
+        dragHandleColor: AppColors.onPrimaryMuted,
+      ),
       chipTheme: theme.chipTheme.copyWith(
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.small)),
-      snackBarTheme: const SnackBarThemeData(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.card)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
+      ),
       cardTheme: const CardThemeData(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.panel)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.panel),
+      ),
     );
   }
 
@@ -99,21 +119,29 @@ class AppTheme {
       useMaterial3: true,
       fontFamily: appFont ? fontFamily : null,
     );
-    return shapes(ThemeData(
-      colorScheme: scheme,
-      useMaterial3: true,
-      fontFamily: appFont ? fontFamily : null,
-      scaffoldBackgroundColor: AppColors.background(dark),
-      textTheme: textTheme(base.textTheme),
-      primaryTextTheme: textTheme(base.primaryTextTheme),
-      // One-line rows stay 48 high, the minimum tap target.
-      listTileTheme: const ListTileThemeData(
-          visualDensity: VisualDensity(vertical: -2)),
-    ));
+    return shapes(
+      ThemeData(
+        colorScheme: scheme,
+        useMaterial3: true,
+        fontFamily: appFont ? fontFamily : null,
+        scaffoldBackgroundColor: AppColors.background(dark),
+        textTheme: textTheme(base.textTheme),
+        primaryTextTheme: textTheme(base.primaryTextTheme),
+        // One-line rows stay 48 high, the minimum tap target.
+        listTileTheme: const ListTileThemeData(
+          visualDensity: VisualDensity(vertical: -2),
+        ),
+        actionIconTheme: const ActionIconThemeData(
+          backButtonIconBuilder: _backIcon,
+        ),
+      ),
+    );
   }
 
   /// Dialogs, sheets and onboarding use the dark theme in both modes, to
   /// match the dark glass bars.
   static ThemeData chrome(ThemeData current) =>
       current.brightness == Brightness.dark ? current : dark();
+
+  static Widget _backIcon(BuildContext context) => const Icon(AppIcons.back);
 }

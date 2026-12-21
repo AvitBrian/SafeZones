@@ -1,4 +1,5 @@
 import 'dart:ui' show Color;
+
 import 'package:latlong2/latlong.dart' show LatLng;
 
 class SafeMapMarker {
@@ -26,14 +27,14 @@ class SafeMapMarker {
   });
 
   SafeMapMarker withDetailsTap() => SafeMapMarker(
-        id: id,
-        point: point,
-        iconAsset: iconAsset,
-        size: size,
-        title: title,
-        snippet: snippet,
-        opensDetails: true,
-      );
+    id: id,
+    point: point,
+    iconAsset: iconAsset,
+    size: size,
+    title: title,
+    snippet: snippet,
+    opensDetails: true,
+  );
 
   String get popupText =>
       snippet == null || snippet!.isEmpty ? title : '$title\n$snippet';
@@ -63,11 +64,12 @@ class SafeMapPolyline {
   final Color color;
   final double width;
 
-  const SafeMapPolyline(
-      {required this.id,
-      required this.points,
-      required this.color,
-      this.width = 6});
+  const SafeMapPolyline({
+    required this.id,
+    required this.points,
+    required this.color,
+    this.width = 6,
+  });
 }
 
 class SafeMapPolygon {

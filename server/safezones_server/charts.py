@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from html import escape
-from typing import Dict, List, Optional, Sequence, Tuple
 
 SERIES = ("#257de0", "#f47230", "#00b894")
 BASELINE = "#8c959f"
@@ -28,7 +28,7 @@ def _text(x: float, y: float, text: str, anchor: str = "start", color: str = TEX
             f'font-weight="{weight}">{escape(text)}</text>')
 
 
-def _legend(items: Sequence[Tuple[str, str, bool]], x: float, y: float, row_height: float = 18,
+def _legend(items: Sequence[tuple[str, str, bool]], x: float, y: float, row_height: float = 18,
             swatch: str = "line") -> str:
     """Vertical legend; items are (label, colour, dashed); swatch is "line" or "box"."""
     parts = []
@@ -44,8 +44,8 @@ def _legend(items: Sequence[Tuple[str, str, bool]], x: float, y: float, row_heig
     return "".join(parts)
 
 
-def line_chart(series: List[Dict], x_values: Sequence[float], title: str, x_label: str, y_label: str,
-               point: Optional[Dict] = None) -> str:
+def line_chart(series: list[dict], x_values: Sequence[float], title: str, x_label: str, y_label: str,
+               point: dict | None = None) -> str:
     """``series``: dicts with label, values, color, dashed; ``point``: one extra marker (label, x, y)."""
     w, h, left, right, top, bottom = 720, 400, 60, 260, 44, 52
     pw, ph = w - left - right, h - top - bottom
@@ -62,10 +62,10 @@ def line_chart(series: List[Dict], x_values: Sequence[float], title: str, x_labe
     body.append(f'<text x="16" y="{top + ph / 2:.1f}" fill="{MUTED}" text-anchor="middle" '
                 f'transform="rotate(-90 16 {top + ph / 2:.1f})">{escape(y_label)}</text>')
     for s in series:
-        pts = " ".join(f"{sx(x):.1f},{sy(y):.1f}" for x, y in zip(x_values, s["values"]))
+        pts = " ".join(f"{sx(x):.1f},{sy(y):.1f}" for x, y in zip(x_values, s["values"], strict=True))
         dash = ' stroke-dasharray="5 4"' if s.get("dashed") else ""
         body.append(f'<polyline points="{pts}" fill="none" stroke="{s["color"]}" stroke-width="2"{dash}/>')
-        for x, y in zip(x_values, s["values"]):
+        for x, y in zip(x_values, s["values"], strict=True):
             body.append(f'<circle cx="{sx(x):.1f}" cy="{sy(y):.1f}" r="4" fill="{s["color"]}" stroke="{SURFACE}" '
                         f'stroke-width="2"><title>{escape(s["label"])}: {y:.1%} at {x:g}</title></circle>')
     legend = [(s["label"], s["color"], bool(s.get("dashed"))) for s in series]
@@ -81,7 +81,7 @@ def line_chart(series: List[Dict], x_values: Sequence[float], title: str, x_labe
     return _svg(w, h, "".join(body), title)
 
 
-def grouped_bars(groups: Sequence[str], series: List[Dict], title: str, value_label: str) -> str:
+def grouped_bars(groups: Sequence[str], series: list[dict], title: str, value_label: str) -> str:
     """Horizontal grouped bars of rates (0-1); ``series``: dicts with label, values, color."""
     bar, gap, group_gap = 16, 2, 22
     left, right, top = 150, 230, 48
@@ -136,7 +136,7 @@ def confusion_chart(matrix: Sequence[Sequence[int]], labels: Sequence[str], titl
     return _svg(w, h, "".join(body), title)
 
 
-def calibration_chart(rows: Sequence[Dict], title: str) -> str:
+def calibration_chart(rows: Sequence[dict], title: str) -> str:
     w, h, left, right, top, bottom = 460, 420, 60, 24, 44, 52
     pw, ph = w - left - right, h - top - bottom
     sx = lambda v: left + v * pw  # noqa: E731

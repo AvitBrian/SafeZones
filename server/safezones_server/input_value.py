@@ -6,8 +6,6 @@ Run it on real flags only: on synthetic data every input the generator ignores l
 
 from __future__ import annotations
 
-from typing import Dict, List
-
 import numpy as np
 import pandas as pd
 
@@ -20,7 +18,7 @@ MIN_FLAGS = 300
 TEST_SHARE = 0.2
 
 
-def _available(X: pd.DataFrame, columns: List[str]) -> bool:
+def _available(X: pd.DataFrame, columns: list[str]) -> bool:
     for column in columns:
         values = X[column]
         if values.dtype == object:
@@ -57,7 +55,7 @@ def measure_inputs(flags: pd.DataFrame, config: ServerConfig, resamples: int = 1
 
     rng = np.random.default_rng(config.seed)
     picks = rng.integers(0, len(y_test), size=(resamples, len(y_test)))
-    rows: List[Dict[str, object]] = []
+    rows: list[dict[str, object]] = []
     for group, columns in INPUT_GROUPS.items():
         if group in config.disabled_inputs:
             rows.append({"group": group, "verdict": "switched off"})

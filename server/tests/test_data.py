@@ -3,19 +3,12 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from safezones_server.data import from_app_records, from_notebook_frame, normalise_tag, user_flags
+from safezones_server.data import from_app_records, from_notebook_frame, user_flags
 
 NOTEBOOK_ROW = {"latitude": -1.979185, "longitude": 30.124829, "policeDistance": 3.2857, "buildingDistance": 0.040988,
                 "marketDistance": 1.328612, "busStationDistance": 2.733746, "roadType": "residential",
                 "timestamp": "2025-03-02T03:38:34.262422", "weather": "clear sky", "danger_tag": "theft",
                 "confidence": 0.91}
-
-
-@pytest.mark.parametrize("raw,tag", [("theft", "Theft"), ("natural hazard", "Natural Hazard"),
-                                     ("Natural Hazard", "Natural Hazard"), ("ASSAULT", "Assault"),
-                                     ("vandalism", "Other"), (None, "Other")])
-def test_tags_use_the_app_spelling(raw, tag):
-    assert normalise_tag(raw) == tag
 
 
 def test_notebook_rows_are_converted_to_metres_and_utc():

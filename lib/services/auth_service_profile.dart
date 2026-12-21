@@ -1,38 +1,17 @@
 part of 'auth_service.dart';
 
 extension AuthServiceProfile on AuthService {
-  Future<void> _saveNewGoogleUser() async {
-    final user = _currentUser!;
-    await saveUserData(
-        UserModel(
-          uid: user.uid,
-          email: user.email!,
-          username: user.displayName ?? 'User',
-          location: '',
-          profileImageUrl: user.photoURL ?? '',
-          emailVerified: user.emailVerified,
-          flags: [],
-          createdAt: Timestamp.now(),
-          firebaseUser: user,
-        ),
-        '',
-        user.photoURL ?? '',
-        createdAt: Timestamp.now());
-  }
-
-  Future<bool> saveUserData(
-      UserModel user, String location, String profileImageUrl,
-      {required Timestamp createdAt}) async {
+  Future<bool> saveUserData(UserModel user) async {
     try {
       await _firestore.collection('users').doc(user.uid).set({
         'uid': user.uid,
         'email': user.email,
         'username': user.username,
-        'location': location,
-        'profileImageUrl': profileImageUrl,
+        'location': user.location,
+        'profileImageUrl': user.profileImageUrl,
         'emailVerified': user.emailVerified,
         'flags': user.flags,
-        'createdAt': createdAt,
+        'createdAt': user.createdAt,
         'firebaseUser': user.firebaseUser?.uid ?? user.uid,
       });
       // Keep the cached profile in step with what was just saved, so the
@@ -47,35 +26,26 @@ extension AuthServiceProfile on AuthService {
     }
   }
 
-  /// False when Firebase refused, usually because the sign-in is too old.
-  Future<bool> deleteAccount() async {
-    final user = _auth.currentUser;
-    if (user == null) return true;
+  /// Null when deleted, otherwise the message to show. The daily server job
+  /// removes the profile once the account is gone, as the user can no longer
+  /// write it then.
+  Future<String?> deleteAccount() async {
     try {
-      await _firestore.collection('users').doc(user.uid).delete();
-      await user.delete();
+      await _currentUser!.delete();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return authErrorMessage(e);
     } catch (e) {
-      debugPrint('Error deleting user account: $e');
-      return false;
+      debugPrint('Deleting the account failed: $e');
+      return "Couldn't delete your account. Check your connection and try again.";
     }
-    _currentUser = null;
-    _isSignedIn = false;
-    _userData = null;
-    _notify();
-    return true;
   }
 
-  void updateUserLocation(String newLocation) {
-    final userId = currentUser?.uid;
-    if (userId != null) {
-      FirebaseFirestore.instance.collection('users').doc(userId).update({
-        'location': newLocation,
-      }).then((_) {
-        _fetchUserData();
-      }).catchError((error) {
-        debugPrint("Failed to update location: $error");
-      });
-    }
+  Future<void> updateUserLocation(String newLocation) async {
+    await _firestore.collection('users').doc(_currentUser!.uid).update({
+      'location': newLocation,
+    });
+    await _fetchUserData();
   }
 }
 
@@ -87,6 +57,9 @@ extension AuthServicePassword on AuthService {
       return null;
     } on FirebaseAuthException catch (e) {
       return authErrorMessage(e);
+    } catch (e) {
+      debugPrint('Deleting the account failed: $e');
+      return "Couldn't delete your account. Check your connection and try again.";
     }
   }
 }

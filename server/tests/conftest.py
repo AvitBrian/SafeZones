@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Dict, List, Optional
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -13,7 +11,7 @@ from safezones_server.synthetic import make_synthetic_data
 NOW = pd.Timestamp("2025-03-01 00:00", tz="Africa/Kigali").tz_convert("UTC")
 
 
-def make_flags(points: List[Dict]) -> pd.DataFrame:
+def make_flags(points: list[dict]) -> pd.DataFrame:
     """Canonical flag table from dicts with lat, lon, days_ago, local hour and optional fields."""
     rows = []
     for i, p in enumerate(points):
@@ -28,7 +26,7 @@ def make_flags(points: List[Dict]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def cluster(lat: float, lon: float, n: int, **kwargs) -> List[Dict]:
+def cluster(lat: float, lon: float, n: int, **kwargs) -> list[dict]:
     """n flags within ~30 m of a point."""
     rng = np.random.default_rng(n)
     return [dict(kwargs, lat=lat + rng.normal(0, 0.0002), lon=lon + rng.normal(0, 0.0002)) for _ in range(n)]
@@ -36,7 +34,7 @@ def cluster(lat: float, lon: float, n: int, **kwargs) -> List[Dict]:
 
 @pytest.fixture
 def config() -> ServerConfig:
-    # A fixed, fast model; model selection itself is tested in test_classifier.py.
+    # A fixed, fast model.
     return ServerConfig(min_training_flags=50, classifier_model="logistic_regression")
 
 
@@ -53,11 +51,11 @@ def synthetic_flags(synthetic_csv) -> pd.DataFrame:
 
 
 class FakeDoc:
-    def __init__(self, doc_id: str, data: Dict):
+    def __init__(self, doc_id: str, data: dict):
         self.id = doc_id
         self._data = data
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         return dict(self._data)
 
 
@@ -66,10 +64,13 @@ class FakeRef:
         self.collection = collection
         self.id = doc_id
 
+    def set(self, data: dict) -> None:
+        self.collection.docs[self.id] = data
+
 
 class FakeCollection:
-    def __init__(self, docs: Optional[Dict[str, Dict]] = None):
-        self.docs: Dict[str, Dict] = dict(docs or {})
+    def __init__(self, docs: dict[str, dict] | None = None):
+        self.docs: dict[str, dict] = dict(docs or {})
 
     def stream(self):
         return [FakeDoc(k, v) for k, v in self.docs.items()]
@@ -83,7 +84,7 @@ class FakeBatch:
         self.client = client
         self.ops = []
 
-    def set(self, ref: FakeRef, data: Dict, merge: bool = False) -> None:
+    def set(self, ref: FakeRef, data: dict, merge: bool = False) -> None:
         self.ops.append(("merge" if merge else "set", ref, data))
 
     def delete(self, ref: FakeRef) -> None:
@@ -103,7 +104,7 @@ class FakeBatch:
 class FakeClient:
     """Just enough of google.cloud.firestore.Client for FlagStore."""
 
-    def __init__(self, docs: Optional[Dict[str, Dict]] = None):
+    def __init__(self, docs: dict[str, dict] | None = None):
         self.collections = {"flaggedZones": FakeCollection(docs)}
         self.commits = 0
 

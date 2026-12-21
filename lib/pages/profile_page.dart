@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../widgets/readable_width.dart';
+
 import 'package:provider/provider.dart';
-import 'package:safezones/screens/auth_screen.dart';
 import 'package:safezones/theme/app_colors.dart';
 import 'package:safezones/theme/app_text_styles.dart';
 import 'package:safezones/theme/app_spacing.dart';
+
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
-import '../utils/next_screen.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/profile_dialogs.dart';
 import '../theme/app_icons.dart';
@@ -23,6 +24,10 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  late final Future<int> _flagCount = FirestoreService().countUserFlags(
+    context.read<AuthService>().currentUser!.uid,
+  );
+
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthService>();
@@ -30,7 +35,6 @@ class _ProfilePageState extends State<ProfilePage> {
     final user = authProvider.currentUser;
     final userData = authProvider.userData;
     final photo = ProfileAvatar.photoOf(authProvider);
-    String userId = user?.uid ?? '';
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: pageAppBar(dark, title: 'Profile', settings: true),
@@ -40,7 +44,6 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Padding(
             padding: pagePadding(context),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: AppSpacing.lg),
                 CircleAvatar(
@@ -54,15 +57,17 @@ class _ProfilePageState extends State<ProfilePage> {
                 Text(
                   userData?.username ?? user?.displayName ?? " ",
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.title
-                      .copyWith(color: AppColors.heading(dark)),
+                  style: AppTextStyles.title.copyWith(
+                    color: AppColors.heading(dark),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   userData?.email ?? user?.email ?? " ",
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.bodySmall
-                      .copyWith(color: AppColors.subtext(dark)),
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.subtext(dark),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 Align(
@@ -71,34 +76,42 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 SettingsCard(
                   darkMode: dark,
-                  child: Column(children: [
-                    ListTile(
-                      title: Text('Location', style: settingsTextStyle(dark)),
-                      subtitle: Text(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        title: Text('Location', style: settingsTextStyle(dark)),
+                        subtitle: Text(
                           userData?.location.isNotEmpty == true
                               ? userData!.location
                               : 'Not set',
-                          style: settingsSubtextStyle(dark)),
-                      trailing: Icon(AppIcons.chevronRight,
+                          style: settingsSubtextStyle(dark),
+                        ),
+                        trailing: Icon(
+                          AppIcons.chevronRight,
                           size: AppSizes.iconSmall,
-                          color: AppColors.accent(dark)),
-                      onTap: () =>
-                          showUpdateLocationDialog(context, authProvider),
-                    ),
-                    SettingsDivider(darkMode: dark),
-                    ListTile(
-                      title: Text('Flags you raised',
-                          style: settingsTextStyle(dark)),
-                      trailing: FutureBuilder<int>(
-                        future: FirestoreService().countUserFlags(userId),
-                        builder: (context, snapshot) => Text(
-                          snapshot.hasData ? '${snapshot.data}' : '–',
-                          style: AppTextStyles.title
-                              .copyWith(color: AppColors.accent(dark)),
+                          color: AppColors.accent(dark),
+                        ),
+                        onTap: () =>
+                            showUpdateLocationDialog(context, authProvider),
+                      ),
+                      SettingsDivider(darkMode: dark),
+                      ListTile(
+                        title: Text(
+                          'Flags you raised',
+                          style: settingsTextStyle(dark),
+                        ),
+                        trailing: FutureBuilder<int>(
+                          future: _flagCount,
+                          builder: (context, snapshot) => Text(
+                            snapshot.hasData ? '${snapshot.data}' : '–',
+                            style: AppTextStyles.title.copyWith(
+                              color: AppColors.accent(dark),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ]),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),
                 SizedBox(
@@ -122,11 +135,10 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// The app's first page switches to sign-in by itself.
   Future<void> _signOut(BuildContext context, AuthService authProvider) async {
-    authProvider.signOut();
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!context.mounted) return;
-    nextScreenReplacement(context, const AuthScreen(),
-        transition: ScreenTransition.fade);
+    final navigator = Navigator.of(context);
+    await authProvider.signOut();
+    navigator.popUntil((route) => route.isFirst);
   }
 }

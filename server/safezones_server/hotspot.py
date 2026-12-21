@@ -8,7 +8,6 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import replace
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -88,7 +87,7 @@ def spread_over_cells(lat: np.ndarray, lon: np.ndarray, grid_size: float, bandwi
     kernel /= kernel.sum(axis=1, keepdims=True)
 
     points = np.repeat(np.arange(len(lat)), len(dlat))
-    ids = [make_grid_id(a, b) for a, b in zip(cell_lat_idx.ravel(), cell_lon_idx.ravel())]
+    ids = [make_grid_id(a, b) for a, b in zip(cell_lat_idx.ravel(), cell_lon_idx.ravel(), strict=True)]
     return pd.DataFrame({"point": points, "grid_id": ids, "share": kernel.ravel()})
 
 
@@ -105,11 +104,11 @@ class HotspotPredictor:
         self.config = config
         self.time_aware = time_aware
         self.use_recency = use_recency
-        self.table: Optional[pd.DataFrame] = None
-        self.now: Optional[pd.Timestamp] = None
+        self.table: pd.DataFrame | None = None
+        self.now: pd.Timestamp | None = None
 
     def fit(self, flags: pd.DataFrame, now: pd.Timestamp,
-            feedback: Optional[Dict[Tuple[str, str], int]] = None) -> HotspotPredictor:
+            feedback: dict[tuple[str, str], int] | None = None) -> HotspotPredictor:
         """``feedback`` maps (grid_id, timeOfDay) to the net votes on the current prediction."""
         cfg = self.config
         self.now = now
@@ -144,7 +143,8 @@ class HotspotPredictor:
         table = table.stack().rename("expected").reset_index()
         table.columns = ["grid_id", "timeOfDay", "expected"]
         if feedback:
-            net = np.array([feedback.get((g, w), 0) for g, w in zip(table["grid_id"], table["timeOfDay"])], dtype=float)
+            keys = zip(table["grid_id"], table["timeOfDay"], strict=True)
+            net = np.array([feedback.get(key, 0) for key in keys], dtype=float)
             table["expected"] *= np.clip(1.0 + cfg.vote_weight * net, 0.25, 3.0)
         table["zoneProbability"] = 1.0 - np.exp(-table["expected"])
 
@@ -158,7 +158,7 @@ class HotspotPredictor:
         self.table = table
         return self
 
-    def ranking(self, window: str, min_flags: Optional[int] = None) -> pd.DataFrame:
+    def ranking(self, window: str, min_flags: int | None = None) -> pd.DataFrame:
         min_flags = self.config.min_flags if min_flags is None else min_flags
         table = self.table
         rows = table[(table["timeOfDay"] == window) & (table["count"] >= min_flags)]
@@ -181,11 +181,11 @@ class HotspotPredictor:
     def zone_context(self, cells) -> pd.DataFrame:
         cfg = self.config
         recent = fill_anchor_distances(self.recent)
-        rows: List[Dict[str, object]] = []
+        rows: list[dict[str, object]] = []
         for grid_id in cells:
             inside = recent[recent["grid_id"] == grid_id]
             lat, lon = get_grid_center(grid_id, cfg.grid_size)
-            row: Dict[str, object] = {"grid_id": grid_id, "latitude": lat, "longitude": lon}
+            row: dict[str, object] = {"grid_id": grid_id, "latitude": lat, "longitude": lon}
             for column in DISTANCE_COLUMNS:
                 value = inside[column].median() if len(inside) else np.nan
                 row[column] = float(value) if pd.notna(value) else np.nan

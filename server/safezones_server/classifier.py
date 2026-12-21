@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -33,7 +32,7 @@ log = logging.getLogger(__name__)
 SELECTION_MARGIN = 0.01
 
 
-def create_preprocessing_pipeline(categorical_cols: List[str], numerical_cols: List[str]) -> ColumnTransformer:
+def create_preprocessing_pipeline(categorical_cols: list[str], numerical_cols: list[str]) -> ColumnTransformer:
     numerical_transformer = Pipeline(steps=[
         ("imputer", SimpleImputer(strategy="median", keep_empty_features=True)),
         ("scaler", StandardScaler()),
@@ -59,7 +58,7 @@ def build_model(kind: str, seed: int = 42):
     raise ValueError(f"Unknown model kind {kind!r}; choose from {MODEL_KINDS}")
 
 
-def training_frame(flags: pd.DataFrame, config: ServerConfig) -> Tuple[pd.DataFrame, pd.Series]:
+def training_frame(flags: pd.DataFrame, config: ServerConfig) -> tuple[pd.DataFrame, pd.Series]:
     """Features and labels for every flag, with zone history as known before the flag's day."""
     flags = add_time_features(flags, config.timezone)
     flags = add_zone_history(flags, config.grid_size, config.lookback_days, config.half_life_days, config.timezone)
@@ -72,9 +71,9 @@ class DangerClassifier:
     def __init__(self, kind: str = "auto", seed: int = 42):
         self.kind = kind
         self.seed = seed
-        self.preprocessor: Optional[ColumnTransformer] = None
+        self.preprocessor: ColumnTransformer | None = None
         self.model = None
-        self.validation: Dict[str, Dict[str, float]] = {}
+        self.validation: dict[str, dict[str, float]] = {}
 
     def _fit_one(self, kind: str, X: pd.DataFrame, y: pd.Series):
         preprocessor = create_preprocessing_pipeline(CATEGORICAL_COLUMNS, NUMERICAL_COLUMNS)
@@ -117,7 +116,7 @@ class DangerClassifier:
 
 
 def train_danger_model(flags: pd.DataFrame, config: ServerConfig,
-                       kind: Optional[str] = None) -> Optional[DangerClassifier]:
+                       kind: str | None = None) -> DangerClassifier | None:
     """None when there are too few flags or only one tag (use the baseline then)."""
     flags = flags.sort_values("createdAt").reset_index(drop=True)
     if len(flags) < config.min_training_flags or flags["dangerTag"].nunique() < 2:

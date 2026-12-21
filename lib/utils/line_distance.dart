@@ -16,8 +16,12 @@ double distanceToPolyline(LatLng origin, List geometry) {
     final lat = point['lat'];
     final lon = point['lon'];
     if (lat is! num || lon is! num) continue;
-    points.add(Offset((lon.toDouble() - origin.longitude) * metersPerDegreeLon,
-        (lat.toDouble() - origin.latitude) * metersPerDegreeLat));
+    points.add(
+      Offset(
+        (lon.toDouble() - origin.longitude) * metersPerDegreeLon,
+        (lat.toDouble() - origin.latitude) * metersPerDegreeLat,
+      ),
+    );
   }
   if (points.isEmpty) return double.infinity;
   if (points.length == 1) return points.first.distance;
@@ -30,8 +34,8 @@ double distanceToPolyline(LatLng origin, List geometry) {
     final double t = lengthSquared == 0
         ? 0.0
         : (-(a.dx * ab.dx + a.dy * ab.dy) / lengthSquared)
-            .clamp(0.0, 1.0)
-            .toDouble();
+              .clamp(0.0, 1.0)
+              .toDouble();
     best = math.min(best, (a + ab * t).distance);
   }
   return best;

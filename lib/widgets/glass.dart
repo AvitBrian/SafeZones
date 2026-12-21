@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
@@ -29,20 +30,26 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (kIsWeb) {
-      // Browsers redraw the blur on every frame the map moves, which made the
-      // website lag, so it gets a plain see-through surface instead.
+      // Browsers redraw the blur on every frame the map moves, so the website
+      // gets a plain see-through surface.
       final fill = tint ?? AppColors.glass(dark);
       const shadow = [
-        BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))
+        BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: Offset(0, 2)),
       ];
       return Container(
         padding: padding,
         clipBehavior: Clip.antiAlias,
         decoration: oval
             ? BoxDecoration(
-                shape: BoxShape.circle, color: fill, boxShadow: shadow)
+                shape: BoxShape.circle,
+                color: fill,
+                boxShadow: shadow,
+              )
             : BoxDecoration(
-                borderRadius: radius, color: fill, boxShadow: shadow),
+                borderRadius: radius,
+                color: fill,
+                boxShadow: shadow,
+              ),
         child: Material(type: MaterialType.transparency, child: child),
       );
     }
@@ -63,25 +70,4 @@ class Glass extends StatelessWidget {
       child: Material(type: MaterialType.transparency, child: child),
     );
   }
-}
-
-class SheetGrabber extends StatelessWidget {
-  final bool dark;
-
-  const SheetGrabber({super.key, required this.dark});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: Center(
-          child: Container(
-            width: 36,
-            height: 5,
-            decoration: BoxDecoration(
-              color: AppColors.glassMuted(dark).withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(2.5),
-            ),
-          ),
-        ),
-      );
 }

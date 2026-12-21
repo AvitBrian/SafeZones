@@ -1,6 +1,6 @@
 """Evaluate both prediction stages on the synthetic data and write the results.
 
-    python scripts/evaluate.py
+    python -m scripts.evaluate
 
 Writes ``results/metrics.json`` and the SVG figures in ``docs/figures/``. Generates
 ``data/synthetic_danger_data.csv`` first if it is missing. The test period is the
@@ -19,13 +19,11 @@ from dataclasses import asdict
 from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
-import pandas as pd  # noqa: E402
+import pandas as pd
 
-from safezones_server import __version__  # noqa: E402
-from safezones_server.charts import (  # noqa: E402
+from safezones_server import __version__
+from safezones_server.charts import (
     BASELINE,
     SERIES,
     calibration_chart,
@@ -33,13 +31,14 @@ from safezones_server.charts import (  # noqa: E402
     grouped_bars,
     line_chart,
 )
-from safezones_server.config import DANGER_TAGS, ServerConfig  # noqa: E402
-from safezones_server.data import load_flags_csv  # noqa: E402
-from safezones_server.evaluation import METHOD_LABELS, backtest_where, evaluate_what  # noqa: E402
-from safezones_server.grid_layers import load_grid_layers  # noqa: E402
-from safezones_server.road_features import load_road_places  # noqa: E402
-from safezones_server.synthetic import frame_digest, make_synthetic_data  # noqa: E402
+from safezones_server.config import DANGER_TAGS, ServerConfig
+from safezones_server.data import load_flags_csv
+from safezones_server.evaluation import METHOD_LABELS, backtest_where, evaluate_what
+from safezones_server.grid_layers import load_grid_layers
+from safezones_server.road_features import load_road_places
+from safezones_server.synthetic import frame_digest, make_synthetic_data
 
+ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger("evaluate")
 N_VALUES = (5, 10, 20, 40)
 NOTICE = ("All numbers are measured on synthetic flags made by safezones_server/synthetic.py, whose structure "

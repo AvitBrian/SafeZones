@@ -3,13 +3,18 @@ part of 'map_provider.dart';
 extension MapProviderZones on MapProvider {
   /// With [keepLoaded] (exploring a place) the zones already loaded stay, so
   /// alerts near the user go on. False when Firestore could not be read.
-  Future<bool> _loadZones(LatLng userLocation, {bool keepLoaded = false}) async {
+  Future<bool> _loadZones(
+    LatLng userLocation, {
+    bool keepLoaded = false,
+  }) async {
     if (_isLoadingZones) return true;
     _isLoadingZones = true;
     bool success = true;
     try {
       final fetchedZones = await _firestoreService.fetchAllFlaggedZones(
-          userLocation, MapProvider.zoneLoadRadiusKm);
+        userLocation,
+        MapProvider.zoneLoadRadiusKm,
+      );
       final now = DateTime.now();
 
       if (!keepLoaded) _flaggedZones.clear();
@@ -29,7 +34,7 @@ extension MapProviderZones on MapProvider {
       _isLoadingZones = false;
     }
 
-    await _reclusterZones(_activeSettings);
+    await _reclusterZones();
     debugPrint('Zones loaded: ${_flaggedZones.length}');
     return success;
   }
@@ -48,26 +53,31 @@ extension MapProviderZones on MapProvider {
     // back to their own location.
     if (last == null || _explore != null) return;
     final moved = Zone.calculateDistance(
-        last, LatLng(position.latitude, position.longitude));
+      last,
+      LatLng(position.latitude, position.longitude),
+    );
     if (moved >= MapProvider.zoneRefreshDistanceMeters) {
       _loadZones(LatLng(position.latitude, position.longitude));
     }
   }
 
-  Future<void> applyFlagAge(SettingsProvider settings) =>
-      _reclusterZones(settings);
+  Future<void> applyFlagAge() => _reclusterZones();
 
-  Future<void> _reclusterZones(SettingsProvider settings) async {
+  Future<void> _reclusterZones() async {
     // Only flags from the chosen period are shown, clustered and used for
     // alerts; older ones stay in Firestore for the prediction model.
     final now = DateTime.now();
-    final predictions =
-        _flaggedZones.values.where((zone) => zone.isAiPrediction).toList();
-    final allFlags =
-        _flaggedZones.values.where((zone) => !zone.isAiPrediction).toList();
+    final predictions = _flaggedZones.values
+        .where((zone) => zone.isAiPrediction)
+        .toList();
+    final allFlags = _flaggedZones.values
+        .where((zone) => !zone.isAiPrediction)
+        .toList();
     final userFlags = allFlags
-        .where((zone) =>
-            ZoneQueries.isRecentFlag(zone, now, settings.flagMaxAgeDays))
+        .where(
+          (zone) =>
+              ZoneQueries.isRecentFlag(zone, now, _settings.flagMaxAgeDays),
+        )
         .toList();
     _hiddenOldFlags = allFlags.length - userFlags.length;
 
@@ -75,34 +85,42 @@ extension MapProviderZones on MapProvider {
     // several reports, so counting it again would inflate the danger zone.
     final clusters = await compute(ZoneClustering.perform, userFlags);
     _zones = [...predictions, ...userFlags, ...clusters];
-    await updateMap(settings);
+    await updateMap();
   }
 
-  Future<void> updateMap(SettingsProvider settings) async {
+  Future<void> updateMap() async {
     final markers = <SafeMapMarker>[];
     final circles = <SafeMapCircle>[];
     final position = _currentPosition;
 
     // Possible hazards first, so reports and predictions draw on top.
-    final here = _explore?.center ??
-        (position == null ? null : LatLng(position.latitude, position.longitude));
-    _refreshHazards(settings, here);
-    if (settings.showHazards) {
+    final here =
+        _explore?.center ??
+        (position == null
+            ? null
+            : LatLng(position.latitude, position.longitude));
+    _refreshHazards(here);
+    if (_settings.showHazards) {
       for (final hazard in _hazards) {
         markers.add(ZoneMapItems.hazardMarker(hazard));
         circles.addAll(ZoneMapItems.hazardCircles(hazard));
       }
     }
 
-    for (var zone in ZoneQueries.visibleZones(_zones,
-        showAiPredictions: settings.showAiPredictions)) {
+    for (var zone in ZoneQueries.visibleZones(
+      _zones,
+      showAiPredictions: _settings.showAiPredictions,
+    )) {
       if (zone.type == ZoneType.flag) {
         final double distance = position == null
             ? double.infinity
-            : Geolocator.distanceBetween(position.latitude,
-                position.longitude, zone.center.latitude, zone.center.longitude);
-        markers.add(ZoneMapItems.markerFor(zone,
-            near: distance < settings.alertRadius));
+            : Zone.calculateDistance(
+                LatLng(position.latitude, position.longitude),
+                zone.center,
+              );
+        markers.add(
+          ZoneMapItems.markerFor(zone, near: distance < _settings.alertRadius),
+        );
       } else {
         circles.addAll(ZoneMapItems.circlesFor(zone));
       }

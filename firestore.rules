@@ -100,17 +100,12 @@ service cloud.firestore {
             && hasValidFlagFields(request.resource.data)
             && request.resource.data.createdAt == resource.data.createdAt)
       );
-
-      // Owners delete their own flags (also used when deleting an account).
-      allow delete: if signedIn()
-        && !isPrediction(resource.data)
-        && resource.data.userId == request.auth.uid;
     }
 
     // Profiles: each user reads and writes only their own document, with the
     // fields AuthService writes.
     match /users/{userId} {
-      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow read: if signedIn() && request.auth.uid == userId;
       allow create, update: if signedIn() && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
              'uid', 'email', 'username', 'location', 'profileImageUrl',

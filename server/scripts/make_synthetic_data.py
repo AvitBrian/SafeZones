@@ -1,7 +1,7 @@
 """Write the synthetic flag dataset used for local runs and the evaluation.
 
-    python scripts/make_synthetic_data.py                 # data/synthetic_danger_data.csv
-    python scripts/make_synthetic_data.py --rows 2000 --seed 7 --out /tmp/flags.csv
+    python -m scripts.make_synthetic_data                 # data/synthetic_danger_data.csv
+    python -m scripts.make_synthetic_data --rows 2000 --seed 7 --out /tmp/flags.csv
 
 The rows are made up (see ``safezones_server/synthetic.py`` for every assumption).
 The same seed always gives the same file.
@@ -14,9 +14,7 @@ import logging
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from safezones_server.synthetic import frame_digest, make_synthetic_data  # noqa: E402
+from safezones_server.synthetic import frame_digest, make_synthetic_data
 
 log = logging.getLogger("make_synthetic_data")
 

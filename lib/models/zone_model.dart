@@ -1,6 +1,8 @@
 import 'dart:math';
+
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../utils/firestore_values.dart';
 import '../utils/time_of_day.dart';
 
@@ -215,7 +217,8 @@ class Zone {
   /// 6371 km, the same as the prediction service).
   static double calculateDistance(LatLng point1, LatLng point2) {
     const p = pi / 180;
-    final a = 0.5 -
+    final a =
+        0.5 -
         cos((point2.latitude - point1.latitude) * p) / 2 +
         cos(point1.latitude * p) *
             cos(point2.latitude * p) *

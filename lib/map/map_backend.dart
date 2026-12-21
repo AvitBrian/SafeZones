@@ -7,7 +7,7 @@ enum MapBackend {
   final String label;
 
   static MapBackend fromName(String? name) => MapBackend.values.firstWhere(
-        (backend) => backend.name == name,
-        orElse: () => MapBackend.openStreetMap,
-      );
+    (backend) => backend.name == name,
+    orElse: () => MapBackend.openStreetMap,
+  );
 }

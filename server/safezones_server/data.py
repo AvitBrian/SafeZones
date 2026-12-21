@@ -7,7 +7,8 @@ local ``timestamp``; a CSV with the app's field names is read as-is.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -80,7 +81,7 @@ def from_notebook_frame(df: pd.DataFrame, timezone: str = "Africa/Kigali") -> pd
     return _finish(df)
 
 
-def from_app_records(records: Iterable[Dict[str, Any]]) -> pd.DataFrame:
+def from_app_records(records: Iterable[dict[str, Any]]) -> pd.DataFrame:
     """Convert Firestore documents (``doc.to_dict()`` plus ``id``) to canonical form."""
     rows = []
     for record in records:
@@ -105,7 +106,7 @@ def load_flags_csv(path: str, timezone: str = "Africa/Kigali") -> pd.DataFrame:
     return df
 
 
-def user_flags(df: pd.DataFrame, now: Optional[pd.Timestamp] = None) -> pd.DataFrame:
+def user_flags(df: pd.DataFrame, now: pd.Timestamp | None = None) -> pd.DataFrame:
     mask = df["userId"] != AI_USER_ID
     if now is not None:
         mask &= df["createdAt"] <= now

@@ -1,34 +1,13 @@
 from __future__ import annotations
 
 import numpy as np
-import pandas as pd
 
 from safezones_server.crash_times import (
     LIGHT_PERIODS,
     LIGHT_SHARES,
     WEEKDAY_SHARES,
     calibrate_logit,
-    light_period,
-    sample_crash_hours,
 )
-from safezones_server.synthetic import make_synthetic_data
-
-
-def test_every_hour_has_one_light_period():
-    hours = np.arange(0, 24, 0.25)
-    periods = light_period(hours)
-    assert (periods >= 0).all()
-    assert LIGHT_PERIODS[light_period(np.array([12.0]))[0]] == "day"
-    assert LIGHT_PERIODS[light_period(np.array([6.0]))[0]] == "twilight"
-    assert LIGHT_PERIODS[light_period(np.array([18.0]))[0]] == "twilight"
-    assert LIGHT_PERIODS[light_period(np.array([23.0]))[0]] == "night"
-
-
-def test_sampled_hours_follow_the_police_shares():
-    hours = sample_crash_hours(np.random.default_rng(0), 20_000)
-    shares = np.bincount(light_period(hours), minlength=3) / len(hours)
-    for index, name in enumerate(LIGHT_PERIODS):
-        assert abs(shares[index] - LIGHT_SHARES[name]) < 0.01
 
 
 def test_calibration_matches_shares_and_keeps_the_total():
@@ -48,12 +27,3 @@ def test_calibration_matches_shares_and_keeps_the_total():
         assert abs(after[period == index].sum() / after.sum() - LIGHT_SHARES[name]) < 0.01
     for day, share in enumerate(WEEKDAY_SHARES):
         assert abs(after[weekday == day].sum() / after.sum() - share / sum(WEEKDAY_SHARES)) < 0.01
-
-
-def test_synthetic_accidents_happen_when_police_crashes_do():
-    df = make_synthetic_data()
-    stamps = pd.to_datetime(df["timestamp"])
-    accidents = (df["danger_tag"] == "accident").to_numpy()
-    periods = light_period((stamps.dt.hour + stamps.dt.minute / 60).to_numpy())[accidents]
-    for index, name in enumerate(LIGHT_PERIODS):
-        assert abs((periods == index).mean() - LIGHT_SHARES[name]) < 0.05

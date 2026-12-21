@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../map/map_backend.dart';
 import '../utils/app_config.dart';
+import '../widgets/notification_manager.dart';
 
 class SettingsProvider extends ChangeNotifier {
   static const String _alertRadiusKey = 'alert_radius';
@@ -13,12 +16,11 @@ class SettingsProvider extends ChangeNotifier {
   static const String _flagMaxAgeDaysKey = 'flag_max_age_days';
   static const String _showHazardsKey = 'show_hazards';
   static const String _map3dKey = 'map_3d';
+  static const String _mapBackendKey = 'map_backend';
+  static const String _locationTrackingKey = 'location_tracking';
 
   /// Days. Older flags stay in Firestore for the prediction model.
   static const List<int> flagAgeChoices = [7, 30];
-  static const String _userConsentKey = 'user_consent';
-  static const String _mapBackendKey = 'map_backend';
-  static const String _locationTrackingKey = 'location_tracking';
 
   bool _darkMode = true;
   bool _locationTracking = true;
@@ -30,8 +32,11 @@ class SettingsProvider extends ChangeNotifier {
   bool _showHazards = true;
   bool _map3d = true;
   int _flagMaxAgeDays = 30;
-  bool _userConsent = false;
-  MapBackend _mapBackend = MapBackend.openStreetMap;
+
+  /// The website opens on Google's 3D map when it has a key.
+  MapBackend _mapBackend = kIsWeb
+      ? MapBackend.google
+      : MapBackend.openStreetMap;
   final bool _googleMapsAvailable;
 
   bool get locationTracking => _locationTracking;
@@ -58,16 +63,14 @@ class SettingsProvider extends ChangeNotifier {
 
   int get flagMaxAgeDays => _flagMaxAgeDays;
 
-  bool get userConsent => _userConsent;
-
   MapBackend get mapBackend => _mapBackend;
 
   bool get googleMapsAvailable => _googleMapsAvailable;
 
   MapBackend get effectiveMapBackend =>
       _mapBackend == MapBackend.google && _googleMapsAvailable
-          ? MapBackend.google
-          : MapBackend.openStreetMap;
+      ? MapBackend.google
+      : MapBackend.openStreetMap;
 
   late final Future<void> _loaded;
 
@@ -76,114 +79,105 @@ class SettingsProvider extends ChangeNotifier {
   /// Tests pass [googleMapsAvailable]; otherwise it follows the Google keys
   /// in `config/keys.json`.
   SettingsProvider({bool? googleMapsAvailable})
-      : _googleMapsAvailable = googleMapsAvailable ?? AppConfig.hasGoogleKeys {
+    : _googleMapsAvailable = googleMapsAvailable ?? AppConfig.hasGoogleKeys {
     _loaded = _loadSettings();
   }
 
+  /// Fields keep their defaults where nothing is saved.
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    _userConsent = prefs.getBool(_userConsentKey) ?? false;
-    _alertRadius = prefs.getDouble(_alertRadiusKey) ?? 300;
-    _soundAlertsEnabled = prefs.getBool(_soundAlertsKey) ?? true;
-    _emergencyContact = prefs.getString(_emergencyContactKey) ?? '';
-    _contactOnWhatsApp = prefs.getBool(_contactOnWhatsAppKey) ?? true;
-    _darkMode = prefs.getBool(_darkModeKey) ?? true;
-    _locationTracking = prefs.getBool(_locationTrackingKey) ?? true;
-    _showAiPredictions = prefs.getBool(_showAiPredictionsKey) ?? true;
-    _showHazards = prefs.getBool(_showHazardsKey) ?? true;
-    _map3d = prefs.getBool(_map3dKey) ?? true;
+    _alertRadius = prefs.getDouble(_alertRadiusKey) ?? _alertRadius;
+    _soundAlertsEnabled = prefs.getBool(_soundAlertsKey) ?? _soundAlertsEnabled;
+    _emergencyContact =
+        prefs.getString(_emergencyContactKey) ?? _emergencyContact;
+    _contactOnWhatsApp =
+        prefs.getBool(_contactOnWhatsAppKey) ?? _contactOnWhatsApp;
+    _darkMode = prefs.getBool(_darkModeKey) ?? _darkMode;
+    _locationTracking =
+        prefs.getBool(_locationTrackingKey) ?? _locationTracking;
+    _showAiPredictions =
+        prefs.getBool(_showAiPredictionsKey) ?? _showAiPredictions;
+    _showHazards = prefs.getBool(_showHazardsKey) ?? _showHazards;
+    _map3d = prefs.getBool(_map3dKey) ?? _map3d;
     final age = prefs.getInt(_flagMaxAgeDaysKey);
-    _flagMaxAgeDays = flagAgeChoices.contains(age) ? age! : 30;
-    _mapBackend = MapBackend.fromName(prefs.getString(_mapBackendKey));
+    _flagMaxAgeDays = flagAgeChoices.contains(age) ? age! : _flagMaxAgeDays;
+    _mapBackend = MapBackend.fromName(
+      prefs.getString(_mapBackendKey) ?? _mapBackend.name,
+    );
     notifyListeners();
   }
 
-  Future<void> setDarkMode(bool value) async {
-    _darkMode = value;
+  Future<void> _save(String key, Object value) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_darkModeKey, value);
+    switch (value) {
+      case bool v:
+        await prefs.setBool(key, v);
+      case int v:
+        await prefs.setInt(key, v);
+      case double v:
+        await prefs.setDouble(key, v);
+      case String v:
+        await prefs.setString(key, v);
+    }
     notifyListeners();
+  }
+
+  Future<void> setDarkMode(bool value) {
+    _darkMode = value;
+    return _save(_darkModeKey, value);
   }
 
   /// The map screen listens and checks access again, asking for permission
   /// when turned on.
-  Future<void> setLocationTracking(bool value) async {
+  Future<void> setLocationTracking(bool value) {
     _locationTracking = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_locationTrackingKey, value);
-    notifyListeners();
+    return _save(_locationTrackingKey, value);
   }
 
-  Future<void> setAlertRadius(double value) async {
+  Future<void> setAlertRadius(double value) {
     _alertRadius = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_alertRadiusKey, value);
-    notifyListeners();
+    return _save(_alertRadiusKey, value);
   }
 
-  Future<void> setSoundAlertsEnabled(bool value) async {
+  /// Only the alarm sound: the alert cards still light up near danger.
+  Future<void> setSoundAlertsEnabled(bool value) {
+    if (!value) NotificationManager.stopSound();
     _soundAlertsEnabled = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_soundAlertsKey, value);
-    notifyListeners();
+    return _save(_soundAlertsKey, value);
   }
 
-  Future<void> setEmergencyContact(String contact,
-      {bool onWhatsApp = true}) async {
+  Future<void> setEmergencyContact(
+    String contact, {
+    bool onWhatsApp = true,
+  }) async {
     _emergencyContact = contact;
     _contactOnWhatsApp = onWhatsApp;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_emergencyContactKey, contact);
-    await prefs.setBool(_contactOnWhatsAppKey, onWhatsApp);
-    notifyListeners();
+    await _save(_emergencyContactKey, contact);
+    await _save(_contactOnWhatsAppKey, onWhatsApp);
   }
 
-  Future<void> toggleAiPredictions() async {
-    _showAiPredictions = !_showAiPredictions;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_showAiPredictionsKey, _showAiPredictions);
-    notifyListeners();
-  }
-
-  Future<void> setShowHazards(bool value) async {
+  Future<void> setShowHazards(bool value) {
     _showHazards = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_showHazardsKey, value);
-    notifyListeners();
+    return _save(_showHazardsKey, value);
   }
 
-  Future<void> setMap3d(bool value) async {
+  Future<void> setMap3d(bool value) {
     _map3d = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_map3dKey, value);
-    notifyListeners();
+    return _save(_map3dKey, value);
   }
 
-  Future<void> setFlagMaxAgeDays(int days) async {
+  Future<void> setFlagMaxAgeDays(int days) {
     _flagMaxAgeDays = days;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_flagMaxAgeDaysKey, days);
-    notifyListeners();
+    return _save(_flagMaxAgeDaysKey, days);
   }
 
-  Future<void> setShowAiPredictions(bool value) async {
+  Future<void> setShowAiPredictions(bool value) {
     _showAiPredictions = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_showAiPredictionsKey, value);
-    notifyListeners();
+    return _save(_showAiPredictionsKey, value);
   }
 
-  Future<void> setMapBackend(MapBackend value) async {
+  Future<void> setMapBackend(MapBackend value) {
     _mapBackend = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_mapBackendKey, value.name);
-    notifyListeners();
-  }
-
-  Future<void> setUserConsent(bool value) async {
-    _userConsent = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_userConsentKey, value);
-    notifyListeners();
+    return _save(_mapBackendKey, value.name);
   }
 }

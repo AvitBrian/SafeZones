@@ -11,7 +11,7 @@ services:
     working_dir: /app
     volumes:
       - .:/app
-    # FIRESTORE_PROJECT and any SAFEZONES_* settings, if you made a .env from .env.example.
+    # FIRESTORE_PROJECT and OPENWEATHER_API_KEY, if you made a .env from .env.example.
     env_file:
       - path: .env
         required: false

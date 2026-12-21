@@ -1,6 +1,8 @@
-import 'package:latlong2/latlong.dart' show LatLng, Distance, LengthUnit;
+import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../utils/line_distance.dart';
 import '../utils/locations.dart';
+import 'zone_model.dart';
 
 /// Metres. The prediction service reads [noResult] as "nothing in range"
 /// and [failedValue] as "lookup failed".
@@ -9,8 +11,6 @@ class NearbyPlaces {
   static const double failedValue = 0.0;
 
   static const double roadMaxDistance = 50;
-
-  static const Distance _distance = Distance(roundResult: false);
 
   final double policeDistance;
   final double hospitalDistance;
@@ -46,8 +46,10 @@ class NearbyPlaces {
     );
   }
 
-  NearbyPlaces withFacilities(
-      {required double policeDistance, required double hospitalDistance}) {
+  NearbyPlaces withFacilities({
+    required double policeDistance,
+    required double hospitalDistance,
+  }) {
     return NearbyPlaces(
       policeDistance: policeDistance,
       hospitalDistance: hospitalDistance,
@@ -62,7 +64,9 @@ class NearbyPlaces {
   /// Roads (`out tags geom`) are measured to the line itself. Markets and
   /// bus stations fall back to the Kigali lists in `utils/locations.dart`.
   factory NearbyPlaces.fromElements(
-      List<Map<String, dynamic>> elements, LatLng origin) {
+    List<Map<String, dynamic>> elements,
+    LatLng origin,
+  ) {
     double? police, hospital, building, market, busStation;
     String? roadType;
     double roadDistance = double.infinity;
@@ -88,7 +92,7 @@ class NearbyPlaces {
 
       final point = elementPoint(element);
       if (point == null) continue;
-      final distance = _distance.as(LengthUnit.Meter, origin, point);
+      final distance = Zone.calculateDistance(origin, point);
 
       final amenity = tags['amenity'];
       final healthcare = tags['healthcare'];
@@ -131,8 +135,10 @@ class NearbyPlaces {
   static double fallbackDistance(List<List<double>> places, LatLng origin) {
     double? nearest;
     for (final coords in places) {
-      final distance =
-          _distance.as(LengthUnit.Meter, origin, LatLng(coords[0], coords[1]));
+      final distance = Zone.calculateDistance(
+        origin,
+        LatLng(coords[0], coords[1]),
+      );
       if (nearest == null || distance < nearest) nearest = distance;
     }
     return nearest ?? noResult;

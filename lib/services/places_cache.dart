@@ -6,11 +6,11 @@ class PlacesCache<T> {
   final DateTime Function() _now;
   final Map<String, (T, DateTime)> _entries = {};
 
-  PlacesCache(
-      {this.lifetime = const Duration(minutes: 30),
-      this.maxEntries = 20,
-      DateTime Function()? now})
-      : _now = now ?? DateTime.now;
+  PlacesCache({
+    this.lifetime = const Duration(minutes: 30),
+    this.maxEntries = 20,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   static String keyFor(double latitude, double longitude) =>
       '${latitude.toStringAsFixed(3)},${longitude.toStringAsFixed(3)}';
