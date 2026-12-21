@@ -31,8 +31,7 @@ class AppColors {
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  static Color background(bool dark) =>
-      dark ? backgroundDark : backgroundLight;
+  static Color background(bool dark) => dark ? backgroundDark : backgroundLight;
   static Color surface(bool dark) => dark ? surfaceDark : surfaceLight;
 
   static Color text(bool dark) => dark ? Colors.white : Colors.black87;
@@ -106,6 +105,7 @@ class AppColors {
 
   static Color glass(bool dark) =>
       dark ? const Color(0xCC1C1D24) : const Color(0xD9FFFFFF);
+
   /// Lighter than [glass], since Liquid Glass also frosts what is behind.
   static Color liquidTint(bool dark) =>
       dark ? const Color(0xA6161820) : const Color(0xA6FFFFFF);
@@ -152,6 +152,6 @@ class AppColors {
 
   static Color onColor(Color background) =>
       ThemeData.estimateBrightnessForColor(background) == Brightness.dark
-          ? Colors.white
-          : Colors.black;
+      ? Colors.white
+      : Colors.black;
 }

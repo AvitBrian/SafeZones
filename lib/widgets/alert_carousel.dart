@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
@@ -9,6 +10,7 @@ import 'package:safezones/models/zone_queries.dart';
 import 'package:safezones/theme/app_spacing.dart';
 import 'package:safezones/utils/distance_text.dart';
 import 'package:safezones/providers/settings_provider.dart';
+
 import 'alert_card.dart';
 import 'hazard_card.dart';
 import 'map_item_sheet.dart' show distanceLabel;
@@ -78,8 +80,11 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     if (_pages.position.isScrollingNotifier.value) return;
     final current = (_pages.page ?? 0).round();
-    _pages.animateToPage((current + 1) % _cards.length,
-        duration: AppMotion.long, curve: Curves.easeInOut);
+    _pages.animateToPage(
+      (current + 1) % _cards.length,
+      duration: AppMotion.long,
+      curve: Curves.easeInOut,
+    );
   }
 
   @override
@@ -91,10 +96,10 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
 
     // Predictions scoring under 50% stay off the cards unless they alert.
     final alerting = NotificationManager.alertingZone.value;
-    final candidates = ZoneQueries.visibleZones(widget.dangerZones,
-            showAiPredictions: settings.showAiPredictions)
-        .where((zone) => zone.meetsCardThreshold || zone.id == alerting)
-        .toList();
+    final candidates = ZoneQueries.visibleZones(
+      widget.dangerZones,
+      showAiPredictions: settings.showAiPredictions,
+    ).where((zone) => zone.meetsCardThreshold || zone.id == alerting).toList();
     final ranked = ZoneQueries.zonesWithinAlertRadius(
       candidates,
       LatLng(widget.userLocation!.latitude, widget.userLocation!.longitude),
@@ -106,19 +111,27 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
     ];
 
     final from = widget.hazardsFrom;
-    double away(Hazard h) => from == null
-        ? double.infinity
-        : Zone.calculateDistance(from, h.center);
-    final nearbyHazards = widget.hazards
-        .where((h) => !h.kind.isSafetyPlace &&
-            away(h) <= AlertsCarousel.hazardCardRadius)
-        .toList()
-      ..sort((a, b) => away(a).compareTo(away(b)));
+    double away(Hazard h) =>
+        from == null ? double.infinity : Zone.calculateDistance(from, h.center);
+    final nearbyHazards =
+        widget.hazards
+            .where(
+              (h) =>
+                  !h.kind.isSafetyPlace &&
+                  away(h) <= AlertsCarousel.hazardCardRadius,
+            )
+            .toList()
+          ..sort((a, b) => away(a).compareTo(away(b)));
 
     _cards = [
       for (final zone in nearbyZones.take(5))
-        _buildCard(context, zone, userId, settings.darkMode,
-            alerting: zone.id == alerting),
+        _buildCard(
+          context,
+          zone,
+          userId,
+          settings.darkMode,
+          alerting: zone.id == alerting,
+        ),
       for (final hazard in nearbyHazards.take(3))
         HazardCard(
           hazard: hazard,
@@ -129,8 +142,10 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
     ];
     if (_cards.isEmpty) return const SizedBox.shrink();
 
-    final height = AlertCard.heightFor(context,
-        votes: nearbyZones.take(5).any((zone) => zone.isAiPrediction));
+    final height = AlertCard.heightFor(
+      context,
+      votes: nearbyZones.take(5).any((zone) => zone.isAiPrediction),
+    );
     return SizedBox(
       height: height,
       child: _cards.length == 1
@@ -150,8 +165,13 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
     );
   }
 
-  Widget _buildCard(BuildContext context, Zone zone, String? userId, bool dark,
-      {bool alerting = false}) {
+  Widget _buildCard(
+    BuildContext context,
+    Zone zone,
+    String? userId,
+    bool dark, {
+    bool alerting = false,
+  }) {
     return AlertCard(
       zone: zone,
       dark: dark,
@@ -163,7 +183,10 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
   }
 
   String _getDistance(Zone zone) {
-    return distanceAwayText(zone.edgeDistanceFrom(LatLng(
-        widget.userLocation!.latitude, widget.userLocation!.longitude)));
+    return distanceAwayText(
+      zone.edgeDistanceFrom(
+        LatLng(widget.userLocation!.latitude, widget.userLocation!.longitude),
+      ),
+    );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../models/zone_model.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
@@ -20,14 +21,15 @@ class AlertCard extends StatelessWidget {
 
   final bool alerting;
 
-  const AlertCard(
-      {super.key,
-      required this.zone,
-      required this.userId,
-      required this.distance,
-      this.onSelected,
-      this.dark = false,
-      this.alerting = false});
+  const AlertCard({
+    super.key,
+    required this.zone,
+    required this.userId,
+    required this.distance,
+    this.onSelected,
+    this.dark = false,
+    this.alerting = false,
+  });
 
   /// A prediction's score is the likelihood of a report here in the current
   /// time window.
@@ -58,7 +60,8 @@ class AlertCard extends StatelessWidget {
   /// Up to four lines at the user's text size, so large text never overflows.
   static double heightFor(BuildContext context, {bool votes = true}) {
     final scaler = MediaQuery.textScalerOf(context);
-    final text = scaler.scale(AppTextStyles.label.fontSize!) +
+    final text =
+        scaler.scale(AppTextStyles.label.fontSize!) +
         scaler.scale(AppTextStyles.bodySmall.fontSize!) +
         scaler.scale(AppTextStyles.caption.fontSize!) +
         (votes ? scaler.scale(AppTextStyles.bodySmall.fontSize!) : 0);
@@ -84,8 +87,12 @@ class AlertCard extends StatelessWidget {
         NotificationManager.snooze();
         onSelected?.call(zone);
       } else if (opensVote) {
-        showVoteDialog(context, zone, userId!,
-            onDone: () => onSelected?.call(zone));
+        showVoteDialog(
+          context,
+          zone,
+          userId!,
+          onDone: () => onSelected?.call(zone),
+        );
       } else {
         onSelected?.call(zone);
       }
@@ -93,13 +100,13 @@ class AlertCard extends StatelessWidget {
 
     const small = AppTextStyles.bodySmall;
     Widget votes(IconData icon, Color color, int count) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: AppSizes.iconSmall),
-          const SizedBox(width: AppSpacing.xs),
-          Text('$count',
-              style: small.copyWith(color: AppColors.glassText(dark))),
-        ]);
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: AppSizes.iconSmall),
+        const SizedBox(width: AppSpacing.xs),
+        Text('$count', style: small.copyWith(color: AppColors.glassText(dark))),
+      ],
+    );
 
     return Semantics(
       button: true,
@@ -129,17 +136,28 @@ class AlertCard extends StatelessWidget {
           title: cardTitle(zone),
           lines: [
             MapCard.line(cardDetail(zone, distance), small, dark),
-            MapCard.line(cardHint(opensVote: opensVote, alerting: alerting),
-                AppTextStyles.caption, dark,
-                icon: alerting ? AppIcons.alertsOff : AppIcons.place),
+            MapCard.line(
+              cardHint(opensVote: opensVote, alerting: alerting),
+              AppTextStyles.caption,
+              dark,
+              icon: alerting ? AppIcons.alertsOff : AppIcons.place,
+            ),
             if (isAi)
-              Row(children: [
-                votes(AppIcons.thumbsUpFill,
-                    dark ? AppColors.successOnDark : AppColors.success, upVotes),
-                const SizedBox(width: AppSpacing.md),
-                votes(AppIcons.thumbsDownFill, AppColors.dangerText(dark),
-                    downVotes),
-              ]),
+              Row(
+                children: [
+                  votes(
+                    AppIcons.thumbsUpFill,
+                    dark ? AppColors.successOnDark : AppColors.success,
+                    upVotes,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  votes(
+                    AppIcons.thumbsDownFill,
+                    AppColors.dangerText(dark),
+                    downVotes,
+                  ),
+                ],
+              ),
           ],
         ),
       ),

@@ -34,8 +34,9 @@ class AppRadius {
 
   static const BorderRadius pill = BorderRadius.all(Radius.circular(999));
 
-  static const BorderRadius sheet =
-      BorderRadius.vertical(top: Radius.circular(14));
+  static const BorderRadius sheet = BorderRadius.vertical(
+    top: Radius.circular(14),
+  );
 }
 
 class AppSizes {

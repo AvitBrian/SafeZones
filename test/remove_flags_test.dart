@@ -11,11 +11,12 @@ import 'package:safezones/widgets/remove_flag_dialogs.dart';
 const LatLng kigali = LatLng(-1.9441, 30.0619);
 
 Zone flagBy(String? userId) => Zone(
-    id: 'f1',
-    center: kigali,
-    type: ZoneType.flag,
-    userId: userId,
-    dangerTag: 'Theft');
+  id: 'f1',
+  center: kigali,
+  type: ZoneType.flag,
+  userId: userId,
+  dangerTag: 'Theft',
+);
 
 void main() {
   group('Removed flags', () {
@@ -35,14 +36,18 @@ void main() {
   });
 
   group('Tapping your own flag', () {
-    final marker =
-        ZoneMapItems.markerFor(flagBy('u'), near: false).withDetailsTap();
+    final marker = ZoneMapItems.markerFor(
+      flagBy('u'),
+      near: false,
+    ).withDetailsTap();
 
     test('Google calls back instead of showing the popup', () {
       String? tapped;
       final google = GoogleSafeMap.toMarker(
-          marker, gm.BitmapDescriptor.defaultMarker,
-          onTap: (id) => tapped = id);
+        marker,
+        gm.BitmapDescriptor.defaultMarker,
+        onTap: (id) => tapped = id,
+      );
       expect(google.consumeTapEvents, isTrue);
       expect(google.infoWindow.title, isNull);
       google.onTap!();
@@ -52,8 +57,10 @@ void main() {
     test('other markers keep their popup', () {
       final plain = ZoneMapItems.markerFor(flagBy('u'), near: false);
       final google = GoogleSafeMap.toMarker(
-          plain, gm.BitmapDescriptor.defaultMarker,
-          onTap: (_) {});
+        plain,
+        gm.BitmapDescriptor.defaultMarker,
+        onTap: (_) {},
+      );
       expect(google.consumeTapEvents, isFalse);
       expect(google.infoWindow.title, 'Danger: Theft');
     });
@@ -63,9 +70,13 @@ void main() {
       final osm = OsmSafeMap.toMarker(marker, onTap: (id) => tapped = id);
       // flutter_map gives the marker its size; the image has none of its own
       // until the asset loads.
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(
+        MaterialApp(
           home: Center(
-              child: SizedBox.square(dimension: marker.size, child: osm.child))));
+            child: SizedBox.square(dimension: marker.size, child: osm.child),
+          ),
+        ),
+      );
       await tester.tap(find.byType(Image));
       expect(tapped, 'f1');
     });

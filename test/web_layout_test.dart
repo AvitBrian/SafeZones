@@ -13,48 +13,74 @@ void main() {
     expect(MapScreen.wideLayout(const Size(1440, 900), web: false), isFalse);
   });
 
-  testWidgets('the safe places card marks the place being walked to',
-      (tester) async {
-    const hospital = Hazard(HazardKind.health, LatLng(-1.952, 30.06), 50,
-        'King Faisal Hospital', '');
+  testWidgets('the safe places card marks the place being walked to', (
+    tester,
+  ) async {
+    const hospital = Hazard(
+      HazardKind.health,
+      LatLng(-1.952, 30.06),
+      50,
+      'King Faisal Hospital',
+      '',
+    );
     const police = Hazard(
-        HazardKind.police, LatLng(-1.948, 30.06), 50, 'Remera Police', '');
+      HazardKind.police,
+      LatLng(-1.948, 30.06),
+      50,
+      'Remera Police',
+      '',
+    );
     Hazard? walked;
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: SafePlacesList(
-          places: const [hospital, police],
-          busy: false,
-          message: '',
-          from: const LatLng(-1.95, 30.06),
-          dark: true,
-          labelledWalk: true,
-          walkingTo: hospital.id,
-          onSelected: (_) {},
-          onWalk: (place) => walked = place,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SafePlacesList(
+            places: const [hospital, police],
+            busy: false,
+            message: '',
+            from: const LatLng(-1.95, 30.06),
+            dark: true,
+            labelledWalk: true,
+            walkingTo: hospital.id,
+            onSelected: (_) {},
+            onWalk: (place) => walked = place,
+          ),
         ),
       ),
-    ));
+    );
 
     expect(find.text('Walking'), findsOneWidget);
-    Size button(String label) => tester.getSize(find.ancestor(
-        of: find.text(label), matching: find.bySubtype<FilledButton>()));
+    Size button(String label) => tester.getSize(
+      find.ancestor(
+        of: find.text(label),
+        matching: find.bySubtype<FilledButton>(),
+      ),
+    );
     expect(button('Walking'), button('Walk there'));
     await tester.tap(find.text('Walk there'));
     expect(walked, police);
   });
 
-  testWidgets('messages start at the same place whatever their length',
-      (tester) async {
+  testWidgets('messages start at the same place whatever their length', (
+    tester,
+  ) async {
     late BuildContext context;
-    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
-      context = c;
-      return const SizedBox();
-    })));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) {
+            context = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
     double topOf(String text) => tester
-        .getTopLeft(find
-            .ancestor(of: find.text(text), matching: find.byType(Material))
-            .first)
+        .getTopLeft(
+          find
+              .ancestor(of: find.text(text), matching: find.byType(Material))
+              .first,
+        )
         .dy;
 
     openSnackBar(context, 'Short', Colors.red);

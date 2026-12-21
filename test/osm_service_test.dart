@@ -4,40 +4,48 @@ import 'package:http/testing.dart';
 import 'package:safezones/services/osm_service.dart';
 
 OsmService serviceReturning(int status, String body) => OsmService(
-      overpassUrl: 'https://overpass.test/api/interpreter',
-      client: MockClient((request) async => http.Response(body, status)),
-    );
+  overpassUrl: 'https://overpass.test/api/interpreter',
+  client: MockClient((request) async => http.Response(body, status)),
+);
 
 void main() {
   test('elements of a normal response are returned', () async {
-    final elements = await serviceReturning(200,
-            '{"elements":[{"type":"node","id":1,"lat":-1.9,"lon":30.1}]}')
-        .queryOverpass('[out:json];');
+    final elements = await serviceReturning(
+      200,
+      '{"elements":[{"type":"node","id":1,"lat":-1.9,"lon":30.1}]}',
+    ).queryOverpass('[out:json];');
     expect(elements, hasLength(1));
     expect(elements!.first['id'], 1);
   });
 
   test('an empty result is an empty list, not a failure', () async {
-    expect(await serviceReturning(200, '{"elements":[]}').queryOverpass('q'),
-        isEmpty);
+    expect(
+      await serviceReturning(200, '{"elements":[]}').queryOverpass('q'),
+      isEmpty,
+    );
   });
 
   test('a runtime error reported with HTTP 200 is a failure', () async {
     // Overpass returns the elements found so far and a remark when a query
     // times out or runs out of memory.
-    const body = '{"elements":[],'
+    const body =
+        '{"elements":[],'
         '"remark":"runtime error: Query timed out in \\"query\\" at line 3 '
         'after 26 seconds."}';
     expect(await serviceReturning(200, body).queryOverpass('q'), isNull);
   });
 
   test('HTTP errors and bad JSON are failures', () async {
-    expect(await serviceReturning(429, 'Too Many Requests').queryOverpass('q'),
-        isNull);
+    expect(
+      await serviceReturning(429, 'Too Many Requests').queryOverpass('q'),
+      isNull,
+    );
     expect(await serviceReturning(504, '').queryOverpass('q'), isNull);
     expect(await serviceReturning(200, '<html>').queryOverpass('q'), isNull);
-    expect(await serviceReturning(200, '{"version":0.6}').queryOverpass('q'),
-        isNull);
+    expect(
+      await serviceReturning(200, '{"version":0.6}').queryOverpass('q'),
+      isNull,
+    );
   });
 
   test('the request names the app in its user agent', () async {

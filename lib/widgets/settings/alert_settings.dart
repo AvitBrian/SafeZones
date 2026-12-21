@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/settings_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
@@ -19,12 +20,17 @@ class AlertSettings extends StatelessWidget {
       children: [
         ListTile(
           title: Text("Alert radius", style: style),
-          subtitle: Text("${settings.alertRadius.round()} meters",
-              style: settingsSubtextStyle(settings.darkMode)),
+          subtitle: Text(
+            "${settings.alertRadius.round()} meters",
+            style: settingsSubtextStyle(settings.darkMode),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.only(
-              left: AppSpacing.md, right: AppSpacing.md, bottom: AppSpacing.md),
+            left: AppSpacing.md,
+            right: AppSpacing.md,
+            bottom: AppSpacing.md,
+          ),
           child: SliderTheme(
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: accent,

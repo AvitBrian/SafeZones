@@ -14,8 +14,10 @@ import 'package:safezones/screens/auth_screen.dart';
 import 'package:safezones/screens/map_screen.dart';
 import 'package:safezones/screens/onboarding_screen.dart';
 import 'package:safezones/theme/app_theme.dart';
+
 import 'utils/route_observer.dart';
 import 'widgets/glass_backdrop.dart';
+
 import 'package:safezones/providers/dev_settings.dart';
 import 'package:safezones/utils/app_config.dart';
 
@@ -25,12 +27,14 @@ void main() async {
   LicenseRegistry.addLicense(() async* {
     final licence = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['AtkinsonHyperlegibleNext'], licence);
-    final icons =
-        await rootBundle.loadString('assets/fonts/PHOSPHOR_LICENSE.txt');
+    final icons = await rootBundle.loadString(
+      'assets/fonts/PHOSPHOR_LICENSE.txt',
+    );
     yield LicenseEntryWithLineBreaks(['Phosphor Icons'], icons);
   });
   await Firebase.initializeApp(
-      options: kIsWeb ? AppConfig.firebaseWebOptions : null);
+    options: kIsWeb ? AppConfig.firebaseWebOptions : null,
+  );
   // Before the first frame, so the glass bars don't flash.
   await LiquidGlassWidgets.initialize();
 
@@ -102,7 +106,8 @@ class _AuthWrapperState extends State<AuthWrapper> {
         }
         if (seen.data! || _finishedOnboarding) return const AuthScreen();
         return OnboardingScreen(
-            onFinished: () => setState(() => _finishedOnboarding = true));
+          onFinished: () => setState(() => _finishedOnboarding = true),
+        );
       },
     );
   }

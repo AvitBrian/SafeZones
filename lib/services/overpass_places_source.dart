@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../models/nearby_places.dart';
 import 'nearby_places_source.dart';
 import 'osm_service.dart';
@@ -7,7 +8,8 @@ import 'places_cache.dart';
 
 /// The elements, or null when the request failed.
 typedef OverpassFetch = Future<List<Map<String, dynamic>>?> Function(
-    String query);
+  String query,
+);
 
 /// One Overpass query per 0.001° cell (about 110 m) per 30 minutes.
 class OverpassPlacesSource implements NearbyPlacesSource {
@@ -22,10 +24,12 @@ class OverpassPlacesSource implements NearbyPlacesSource {
   final OverpassFetch _fetch;
   final PlacesCache<List<Map<String, dynamic>>> _cache;
 
-  OverpassPlacesSource(
-      {OsmService? osmService, OverpassFetch? fetch, DateTime Function()? now})
-      : _fetch = fetch ?? (osmService ?? OsmService()).queryOverpass,
-        _cache = PlacesCache(now: now);
+  OverpassPlacesSource({
+    OsmService? osmService,
+    OverpassFetch? fetch,
+    DateTime Function()? now,
+  }) : _fetch = fetch ?? (osmService ?? OsmService()).queryOverpass,
+       _cache = PlacesCache(now: now);
 
   static String buildQuery(double latitude, double longitude) {
     final at = '${latitude.toStringAsFixed(6)},${longitude.toStringAsFixed(6)}';
@@ -49,8 +53,10 @@ class OverpassPlacesSource implements NearbyPlacesSource {
   }
 
   @override
-  Future<NearbyPlaces> getNearbyPlaces(
-      {required double latitude, required double longitude}) async {
+  Future<NearbyPlaces> getNearbyPlaces({
+    required double latitude,
+    required double longitude,
+  }) async {
     final key = PlacesCache.keyFor(latitude, longitude);
     var elements = _cache.get(key);
 

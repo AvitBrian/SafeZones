@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../utils/app_config.dart';
 import 'map_items.dart';
 import 'safe_map_controller.dart';
@@ -67,11 +68,11 @@ class OsmSafeMap extends StatefulWidget {
   }
 
   static Polygon toPolygon(SafeMapPolygon polygon) => Polygon(
-        points: polygon.points,
-        color: polygon.fillColor,
-        borderColor: polygon.strokeColor,
-        borderStrokeWidth: polygon.strokeWidth,
-      );
+    points: polygon.points,
+    color: polygon.fillColor,
+    borderColor: polygon.strokeColor,
+    borderStrokeWidth: polygon.strokeWidth,
+  );
 
   static CircleMarker toCircle(SafeMapCircle circle) {
     return CircleMarker(
@@ -108,7 +109,8 @@ class _OsmSafeMapState extends State<OsmSafeMap> {
         maxZoom: OsmSafeMap.maxZoom,
         // No rotation: there is no compass to reset north.
         interactionOptions: const InteractionOptions(
-            flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+        ),
         onMapReady: () => widget.onMapReady(_OsmMapController(_controller)),
         onPositionChanged: (camera, hasGesture) =>
             widget.onCameraMove?.call(camera.center, camera.zoom),
@@ -120,27 +122,35 @@ class _OsmSafeMapState extends State<OsmSafeMap> {
           userAgentPackageName: AppConfig.userAgentPackageName,
           tileBuilder: (context, tile, _) => ColorFiltered(
             colorFilter: ColorFilter.matrix(
-                widget.darkMode ? TileColors.dark : TileColors.light),
+              widget.darkMode ? TileColors.dark : TileColors.light,
+            ),
             child: tile,
           ),
         ),
         PolygonLayer(
-            polygons: widget.polygons.map(OsmSafeMap.toPolygon).toList()),
+          polygons: widget.polygons.map(OsmSafeMap.toPolygon).toList(),
+        ),
         CircleLayer(circles: widget.circles.map(OsmSafeMap.toCircle).toList()),
-        PolylineLayer(polylines: [
-          for (final line in widget.polylines)
-            Polyline(
+        PolylineLayer(
+          polylines: [
+            for (final line in widget.polylines)
+              Polyline(
                 points: line.points,
                 color: line.color,
                 strokeWidth: line.width,
                 strokeCap: StrokeCap.round,
-                strokeJoin: StrokeJoin.round),
-        ]),
+                strokeJoin: StrokeJoin.round,
+              ),
+          ],
+        ),
         MarkerLayer(
-            markers: widget.markers
-                .map((marker) =>
-                    OsmSafeMap.toMarker(marker, onTap: widget.onMarkerTap))
-                .toList()),
+          markers: widget.markers
+              .map(
+                (marker) =>
+                    OsmSafeMap.toMarker(marker, onTap: widget.onMarkerTap),
+              )
+              .toList(),
+        ),
       ],
     );
   }

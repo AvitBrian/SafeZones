@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../widgets/readable_width.dart';
+
 import 'package:provider/provider.dart';
 import 'package:safezones/screens/auth_screen.dart';
 import 'package:safezones/theme/app_colors.dart';
 import 'package:safezones/theme/app_text_styles.dart';
 import 'package:safezones/theme/app_spacing.dart';
+
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../utils/next_screen.dart';
@@ -54,15 +57,17 @@ class _ProfilePageState extends State<ProfilePage> {
                 Text(
                   userData?.username ?? user?.displayName ?? " ",
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.title
-                      .copyWith(color: AppColors.heading(dark)),
+                  style: AppTextStyles.title.copyWith(
+                    color: AppColors.heading(dark),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   userData?.email ?? user?.email ?? " ",
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.bodySmall
-                      .copyWith(color: AppColors.subtext(dark)),
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.subtext(dark),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 Align(
@@ -71,34 +76,42 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 SettingsCard(
                   darkMode: dark,
-                  child: Column(children: [
-                    ListTile(
-                      title: Text('Location', style: settingsTextStyle(dark)),
-                      subtitle: Text(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        title: Text('Location', style: settingsTextStyle(dark)),
+                        subtitle: Text(
                           userData?.location.isNotEmpty == true
                               ? userData!.location
                               : 'Not set',
-                          style: settingsSubtextStyle(dark)),
-                      trailing: Icon(AppIcons.chevronRight,
+                          style: settingsSubtextStyle(dark),
+                        ),
+                        trailing: Icon(
+                          AppIcons.chevronRight,
                           size: AppSizes.iconSmall,
-                          color: AppColors.accent(dark)),
-                      onTap: () =>
-                          showUpdateLocationDialog(context, authProvider),
-                    ),
-                    SettingsDivider(darkMode: dark),
-                    ListTile(
-                      title: Text('Flags you raised',
-                          style: settingsTextStyle(dark)),
-                      trailing: FutureBuilder<int>(
-                        future: FirestoreService().countUserFlags(userId),
-                        builder: (context, snapshot) => Text(
-                          snapshot.hasData ? '${snapshot.data}' : '–',
-                          style: AppTextStyles.title
-                              .copyWith(color: AppColors.accent(dark)),
+                          color: AppColors.accent(dark),
+                        ),
+                        onTap: () =>
+                            showUpdateLocationDialog(context, authProvider),
+                      ),
+                      SettingsDivider(darkMode: dark),
+                      ListTile(
+                        title: Text(
+                          'Flags you raised',
+                          style: settingsTextStyle(dark),
+                        ),
+                        trailing: FutureBuilder<int>(
+                          future: FirestoreService().countUserFlags(userId),
+                          builder: (context, snapshot) => Text(
+                            snapshot.hasData ? '${snapshot.data}' : '–',
+                            style: AppTextStyles.title.copyWith(
+                              color: AppColors.accent(dark),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ]),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),
                 SizedBox(
@@ -126,7 +139,10 @@ class _ProfilePageState extends State<ProfilePage> {
     authProvider.signOut();
     await Future.delayed(const Duration(milliseconds: 500));
     if (!context.mounted) return;
-    nextScreenReplacement(context, const AuthScreen(),
-        transition: ScreenTransition.fade);
+    nextScreenReplacement(
+      context,
+      const AuthScreen(),
+      transition: ScreenTransition.fade,
+    );
   }
 }

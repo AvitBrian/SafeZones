@@ -21,10 +21,13 @@ extension MapProviderHazards on MapProvider {
 
   Future<void> _loadHazards(LatLng at) async {
     try {
-      final lookup = await _hazardSource.around(at, onMapData: (early) {
-        _hazards = early;
-        updateMap(_activeSettings);
-      });
+      final lookup = await _hazardSource.around(
+        at,
+        onMapData: (early) {
+          _hazards = early;
+          updateMap(_activeSettings);
+        },
+      );
       _hazardProblems = lookup.failed;
       if (lookup.failed.contains(HazardPart.safety)) {
         Future.delayed(const Duration(minutes: 1), () => _hazardsAt = null);

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
+
 import '../utils/app_config.dart';
 
 class OsmService {
@@ -9,8 +11,8 @@ class OsmService {
   final http.Client _client;
 
   OsmService({String? overpassUrl, http.Client? client})
-      : _overpassUrl = overpassUrl ?? AppConfig.overpassUrl,
-        _client = client ?? http.Client();
+    : _overpassUrl = overpassUrl ?? AppConfig.overpassUrl,
+      _client = client ?? http.Client();
 
   /// Null on any failure. Overpass reports runtime errors (such as a query
   /// timeout) with HTTP 200, partial elements and a `remark`, so those count
@@ -42,11 +44,7 @@ class OsmService {
   Future<List<Map<String, dynamic>>?> _query(String url, String query) async {
     try {
       final response = await _client
-          .post(
-            Uri.parse(url),
-            headers: AppConfig.identifyHeaders,
-            body: query,
-          )
+          .post(Uri.parse(url), headers: AppConfig.identifyHeaders, body: query)
           .timeout(const Duration(seconds: 30));
       if (response.statusCode != 200) {
         debugPrint('Failed to query Overpass API: ${response.statusCode}');
@@ -63,9 +61,10 @@ class OsmService {
         return null;
       }
       return List<Map<String, dynamic>>.from(
-          (data['elements'] as List).whereType<Map>().map(
-                (e) => Map<String, dynamic>.from(e),
-              ));
+        (data['elements'] as List).whereType<Map>().map(
+          (e) => Map<String, dynamic>.from(e),
+        ),
+      );
     } catch (e) {
       debugPrint('Error querying Overpass API: $e');
       return null;

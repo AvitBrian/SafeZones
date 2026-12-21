@@ -10,9 +10,11 @@ const LatLng kigali = LatLng(-1.9441, 30.0619);
 /// Each place sits due north of [kigali] at a known distance.
 List<Map<String, dynamic>> fixtureElements() {
   final data = json.decode(
-      File('test/fixtures/overpass_nearby.json').readAsStringSync());
+    File('test/fixtures/overpass_nearby.json').readAsStringSync(),
+  );
   return List<Map<String, dynamic>>.from(
-      (data['elements'] as List).map((e) => Map<String, dynamic>.from(e)));
+    (data['elements'] as List).map((e) => Map<String, dynamic>.from(e)),
+  );
 }
 
 void main() {
@@ -39,13 +41,14 @@ void main() {
       final farRoadOnly = fixtureElements()
           .where((e) => e['geometry'] == null || e['id'] == 398)
           .toList();
-      expect(NearbyPlaces.fromElements(farRoadOnly, kigali).roadType,
-          'unclassified');
+      expect(
+        NearbyPlaces.fromElements(farRoadOnly, kigali).roadType,
+        'unclassified',
+      );
     });
 
     test('a market area tagged as a road does not set the road type', () {
-      final marketOnly =
-          fixtureElements().where((e) => e['id'] == 99).toList();
+      final marketOnly = fixtureElements().where((e) => e['id'] == 99).toList();
       final places = NearbyPlaces.fromElements(marketOnly, kigali);
       expect(places.roadType, 'unclassified');
       expect(places.marketDistance, closeTo(2500, 5));
@@ -92,15 +95,16 @@ void main() {
   group('elementPoint', () {
     test('uses lat/lon for nodes and the centre for ways', () {
       expect(
-          NearbyPlaces.elementPoint(
-              {'type': 'node', 'lat': -1.9, 'lon': 30.1}),
-          const LatLng(-1.9, 30.1));
+        NearbyPlaces.elementPoint({'type': 'node', 'lat': -1.9, 'lon': 30.1}),
+        const LatLng(-1.9, 30.1),
+      );
       expect(
-          NearbyPlaces.elementPoint({
-            'type': 'way',
-            'center': {'lat': -1.95, 'lon': 30},
-          }),
-          const LatLng(-1.95, 30.0));
+        NearbyPlaces.elementPoint({
+          'type': 'way',
+          'center': {'lat': -1.95, 'lon': 30},
+        }),
+        const LatLng(-1.95, 30.0),
+      );
       expect(NearbyPlaces.elementPoint({'type': 'relation'}), isNull);
     });
   });

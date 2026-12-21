@@ -3,6 +3,7 @@ import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
+
 import '../models/hazard.dart';
 import '../models/zone_model.dart';
 import '../models/zone_queries.dart';
@@ -60,33 +61,39 @@ class MapBottomBar extends StatelessWidget {
       final hazardsNear = nearbyHazards(hazards, hazardsFrom ?? near);
       if (at == null || (nearby.isEmpty && hazardsNear.isEmpty)) {
         openSnackBar(
-            context,
-            'No alerts within ${settings.alertRadius.round()} m of you',
-            AppColors.success);
+          context,
+          'No alerts within ${settings.alertRadius.round()} m of you',
+          AppColors.success,
+        );
         return;
       }
-      showAlertsSheet(context,
-          nearbyZones: nearby,
-          user: near!,
-          hazards: hazardsNear,
-          hazardsFrom: hazardsFrom,
-          onZoneSelected: onZoneSelected,
-          onHazardSelected: onHazardSelected);
+      showAlertsSheet(
+        context,
+        nearbyZones: nearby,
+        user: near!,
+        hazards: hazardsNear,
+        hazardsFrom: hazardsFrom,
+        onZoneSelected: onZoneSelected,
+        onHazardSelected: onHazardSelected,
+      );
     }
 
     final surface = BottomBarSurface.glass(
-        tint: dark ? AppColors.chrome : AppColors.backgroundLight);
+      tint: dark ? AppColors.chrome : AppColors.backgroundLight,
+    );
     return BottomBar(
       controller: controller,
       onVisibilityChanged: onVisibilityChanged,
       showIcon: false,
       scrollBehavior: const BottomBarScrollBehavior(hideOnScroll: false),
       theme: BottomBarThemeData.glass(accent: AppColors.glassAccent(dark))
-          .merge(BottomBarThemeData(
-        surface: surface,
-        scrollEdgeSurface: surface,
-        items: BottomBarItemThemeData(color: AppColors.glassText(dark)),
-      )),
+          .merge(
+            BottomBarThemeData(
+              surface: surface,
+              scrollEdgeSurface: surface,
+              items: BottomBarItemThemeData(color: AppColors.glassText(dark)),
+            ),
+          ),
       body: body,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
@@ -101,14 +108,19 @@ class MapBottomBar extends StatelessWidget {
           ),
           children: [
             BottomBarItem(
-              icon: Icon(nearby.isEmpty ? AppIcons.alerts : AppIcons.alertsFill),
+              icon: Icon(
+                nearby.isEmpty ? AppIcons.alerts : AppIcons.alertsFill,
+              ),
               label: const Text('Alerts'),
-              badge: BottomBarBadge.count(nearby.length,
-                  backgroundColor: AppColors.danger, semanticLabel: ''),
+              badge: BottomBarBadge.count(
+                nearby.length,
+                backgroundColor: AppColors.danger,
+                semanticLabel: '',
+              ),
               semanticLabel: nearby.isEmpty
                   ? 'Alerts: none nearby'
                   : 'Alerts: ${nearby.length} nearby '
-                      'zone${nearby.length == 1 ? '' : 's'}',
+                        'zone${nearby.length == 1 ? '' : 's'}',
               onTap: openAlerts,
             ),
             BottomBarItem(
@@ -142,6 +154,9 @@ class MapBottomBar extends StatelessWidget {
         ? dangerZones
         : dangerZones.where((zone) => !zone.isAiPrediction).toList();
     return ZoneQueries.zonesWithinAlertRadius(
-        shown, LatLng(at.latitude, at.longitude), settings.alertRadius);
+      shown,
+      LatLng(at.latitude, at.longitude),
+      settings.alertRadius,
+    );
   }
 }

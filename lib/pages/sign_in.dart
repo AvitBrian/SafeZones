@@ -39,7 +39,11 @@ class _SignInFormState extends State<SignInForm> {
     authProvider.clearError();
 
     if (!_acceptedTerms) {
-      openSnackBar(context, "Please accept the Terms & Conditions", Colors.orange);
+      openSnackBar(
+        context,
+        "Please accept the Terms & Conditions",
+        Colors.orange,
+      );
       return;
     }
 
@@ -60,7 +64,10 @@ class _SignInFormState extends State<SignInForm> {
         handleAfterLogin();
       } else {
         openSnackBar(
-            context, authProvider.errorMessage ?? "Sign in failed", Colors.red);
+          context,
+          authProvider.errorMessage ?? "Sign in failed",
+          Colors.red,
+        );
       }
     } finally {
       if (mounted) {
@@ -74,7 +81,11 @@ class _SignInFormState extends State<SignInForm> {
     authProvider.clearError();
 
     if (!_acceptedTerms) {
-      openSnackBar(context, "Please accept the Terms & Conditions", Colors.orange);
+      openSnackBar(
+        context,
+        "Please accept the Terms & Conditions",
+        Colors.orange,
+      );
       return;
     }
 
@@ -100,14 +111,20 @@ class _SignInFormState extends State<SignInForm> {
   Future<void> handleForgotPassword() async {
     final email = emailController.text.trim();
     if (email.isEmpty) {
-      openSnackBar(context, "Enter your email, then tap Forgot password",
-          Colors.orange);
+      openSnackBar(
+        context,
+        "Enter your email, then tap Forgot password",
+        Colors.orange,
+      );
       return;
     }
     final error = await context.read<AuthService>().sendPasswordReset(email);
     if (!mounted) return;
-    openSnackBar(context, error ?? "Password reset email sent to $email",
-        error == null ? Colors.green : Colors.red);
+    openSnackBar(
+      context,
+      error ?? "Password reset email sent to $email",
+      error == null ? Colors.green : Colors.red,
+    );
   }
 
   @override
@@ -116,15 +133,20 @@ class _SignInFormState extends State<SignInForm> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.md),
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
             child: Image.asset(
-                'assets/images/logo_${dark ? 'dark' : 'light'}.png',
-                height: 45,
-                semanticLabel: 'SafeZones'),
+              'assets/images/logo_${dark ? 'dark' : 'light'}.png',
+              height: 45,
+              semanticLabel: 'SafeZones',
+            ),
           ),
           const SizedBox(height: AppSpacing.xl),
           const AuthGreeting(
@@ -181,8 +203,11 @@ class _SignInFormState extends State<SignInForm> {
     try {
       await Future.delayed(const Duration(seconds: 2));
       if (!mounted) return;
-      nextScreenReplacement(context, const MapScreen(),
-          transition: ScreenTransition.fade);
+      nextScreenReplacement(
+        context,
+        const MapScreen(),
+        transition: ScreenTransition.fade,
+      );
     } catch (e) {
       if (!mounted) return;
       openSnackBar(context, "An error occurred", Colors.red);

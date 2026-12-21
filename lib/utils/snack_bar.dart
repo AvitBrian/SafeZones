@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
 import '../screens/map_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -24,8 +26,9 @@ void openSnackBar(BuildContext context, String message, Color color) {
   void close() => hide(entry);
 
   entry = OverlayEntry(
-      builder: (context) =>
-          _Message(message: message, color: color, onClose: close));
+    builder: (context) =>
+        _Message(message: message, color: color, onClose: close),
+  );
   _shown = entry;
   Overlay.of(context, rootOverlay: true).insert(entry);
 }
@@ -35,8 +38,11 @@ class _Message extends StatefulWidget {
   final Color color;
   final VoidCallback onClose;
 
-  const _Message(
-      {required this.message, required this.color, required this.onClose});
+  const _Message({
+    required this.message,
+    required this.color,
+    required this.onClose,
+  });
 
   @override
   State<_Message> createState() => _MessageState();
@@ -90,20 +96,27 @@ class _MessageState extends State<_Message> {
           constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
           child: Padding(
             padding: const EdgeInsets.only(left: AppSpacing.md),
-            child: Row(children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: Text(widget.message,
-                      style:
-                          AppTextStyles.bodySmall.copyWith(color: foreground)),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Text(
+                      widget.message,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: foreground,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              TextButton(
-                onPressed: widget.onClose,
-                child: Text('OK', style: TextStyle(color: foreground)),
-              ),
-            ]),
+                TextButton(
+                  onPressed: widget.onClose,
+                  child: Text('OK', style: TextStyle(color: foreground)),
+                ),
+              ],
+            ),
           ),
         ),
       ),

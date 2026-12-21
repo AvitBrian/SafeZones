@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../utils/app_config.dart';
 import '../utils/map_config.dart';
 import 'map_items.dart';
@@ -64,8 +65,11 @@ class GoogleSafeMap extends StatefulWidget {
   static LatLng fromGoogleLatLng(gm.LatLng point) =>
       LatLng(point.latitude, point.longitude);
 
-  static gm.Marker toMarker(SafeMapMarker marker, gm.BitmapDescriptor icon,
-      {ValueChanged<String>? onTap}) {
+  static gm.Marker toMarker(
+    SafeMapMarker marker,
+    gm.BitmapDescriptor icon, {
+    ValueChanged<String>? onTap,
+  }) {
     final opensDetails = marker.opensDetails && onTap != null;
     return gm.Marker(
       markerId: gm.MarkerId(marker.id),
@@ -92,30 +96,30 @@ class GoogleSafeMap extends StatefulWidget {
   }
 
   static gm.Polygon toPolygon(SafeMapPolygon polygon) => gm.Polygon(
-        polygonId: gm.PolygonId(polygon.id),
-        points: polygon.points.map(toGoogleLatLng).toList(),
-        fillColor: polygon.fillColor,
-        strokeColor: polygon.strokeColor,
-        strokeWidth: polygon.strokeWidth.round(),
-      );
+    polygonId: gm.PolygonId(polygon.id),
+    points: polygon.points.map(toGoogleLatLng).toList(),
+    fillColor: polygon.fillColor,
+    strokeColor: polygon.strokeColor,
+    strokeWidth: polygon.strokeWidth.round(),
+  );
 
   static gm.Polyline toPolyline(SafeMapPolyline line) => gm.Polyline(
-        polylineId: gm.PolylineId(line.id),
-        points: line.points.map(toGoogleLatLng).toList(),
-        color: line.color,
-        width: line.width.round(),
-        jointType: gm.JointType.round,
-        startCap: gm.Cap.roundCap,
-        endCap: gm.Cap.roundCap,
-      );
+    polylineId: gm.PolylineId(line.id),
+    points: line.points.map(toGoogleLatLng).toList(),
+    color: line.color,
+    width: line.width.round(),
+    jointType: gm.JointType.round,
+    startCap: gm.Cap.roundCap,
+    endCap: gm.Cap.roundCap,
+  );
 
   static String iconKey(SafeMapMarker marker) =>
       '${marker.iconAsset}@${iconSize(marker)}';
 
   static double iconSize(SafeMapMarker marker) =>
       marker.size == ZoneMapItems.userMarkerSize
-          ? 88
-          : 100 * marker.size / ZoneMapItems.markerSize;
+      ? 88
+      : 100 * marker.size / ZoneMapItems.markerSize;
 
   @override
   State<GoogleSafeMap> createState() => _GoogleSafeMapState();
@@ -154,8 +158,11 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
       _icons[key] = drawn != null
           ? gm.BitmapDescriptor.bytes(drawn, width: size, height: size)
           : await gm.BitmapDescriptor.asset(
-              const ImageConfiguration(), marker.iconAsset,
-              width: size, height: size);
+              const ImageConfiguration(),
+              marker.iconAsset,
+              width: size,
+              height: size,
+            );
       loaded = true;
     }
     if (loaded && mounted) setState(() {});
@@ -194,12 +201,14 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
       style: mapId != null
           ? null
           : widget.darkMode
-              ? MapConfig.mapStyleDark
-              : MapConfig.mapStyle,
+          ? MapConfig.mapStyleDark
+          : MapConfig.mapStyle,
       initialCameraPosition: gm.CameraPosition(
         target: GoogleSafeMap.toGoogleLatLng(widget.initialCenter),
-        zoom: GoogleSafeMap.zoomFor(widget.initialZoom,
-            locked3d: widget.locked3d),
+        zoom: GoogleSafeMap.zoomFor(
+          widget.initialZoom,
+          locked3d: widget.locked3d,
+        ),
         tilt: widget.locked3d ? GoogleSafeMap.maxTilt : GoogleSafeMap.tilt,
         bearing: GoogleSafeMap.bearing,
       ),
@@ -226,10 +235,11 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
       markers: {
         for (final marker in widget.markers)
           GoogleSafeMap.toMarker(
-              marker,
-              _icons[GoogleSafeMap.iconKey(marker)] ??
-                  gm.BitmapDescriptor.defaultMarker,
-              onTap: widget.onMarkerTap),
+            marker,
+            _icons[GoogleSafeMap.iconKey(marker)] ??
+                gm.BitmapDescriptor.defaultMarker,
+            onTap: widget.onMarkerTap,
+          ),
       },
       circles: widget.circles.map(GoogleSafeMap.toCircle).toSet(),
       polygons: widget.polygons.map(GoogleSafeMap.toPolygon).toSet(),
@@ -257,12 +267,16 @@ class _GoogleMapController implements SafeMapController {
   @override
   Future<void> moveTo(LatLng target, double zoom, {double? bearing}) {
     final locked = _locked3d();
-    return _controller.animateCamera(gm.CameraUpdate.newCameraPosition(
+    return _controller.animateCamera(
+      gm.CameraUpdate.newCameraPosition(
         gm.CameraPosition(
-            target: GoogleSafeMap.toGoogleLatLng(target),
-            zoom: GoogleSafeMap.zoomFor(zoom, locked3d: locked),
-            tilt: locked ? GoogleSafeMap.maxTilt : lastTilt,
-            bearing: bearing ?? lastBearing)));
+          target: GoogleSafeMap.toGoogleLatLng(target),
+          zoom: GoogleSafeMap.zoomFor(zoom, locked3d: locked),
+          tilt: locked ? GoogleSafeMap.maxTilt : lastTilt,
+          bearing: bearing ?? lastBearing,
+        ),
+      ),
+    );
   }
 
   @override

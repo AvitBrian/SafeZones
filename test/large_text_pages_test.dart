@@ -22,16 +22,19 @@ void main() {
   });
 
   for (final theme in themes.entries) {
-    testWidgets('sign-in form fits at large text (${theme.key})',
-        (tester) async {
+    testWidgets('sign-in form fits at large text (${theme.key})', (
+      tester,
+    ) async {
       // Tall enough that the whole form is on screen.
       usePhoneWithLargeText(tester, height: 1400);
       final semantics = tester.ensureSemantics();
       final settings = await loadSettings(darkMode: theme.value);
-      await tester.pumpWidget(app(
-        settings,
-        const Scaffold(body: SingleChildScrollView(child: SignInForm())),
-      ));
+      await tester.pumpWidget(
+        app(
+          settings,
+          const Scaffold(body: SingleChildScrollView(child: SignInForm())),
+        ),
+      );
       await tester.pump();
 
       await expectAccessibleLayout(tester);

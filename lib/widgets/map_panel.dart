@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
@@ -21,31 +22,36 @@ Future<T?> showMapPanel<T>(
     barrierColor: Colors.black26,
     transitionDuration: AppMotion.short,
     pageBuilder: (context, animation, _) {
-      final grow =
-          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-      return Stack(children: [
-        Positioned(
-          left: left,
-          right: left == null ? right ?? AppSpacing.screenEdge : null,
-          bottom: bottom,
-          width: width,
-          child: FadeTransition(
-            opacity: grow,
-            child: SizeTransition(
-              sizeFactor: grow,
-              axisAlignment: 1,
-              child: Material(
-                color: AppColors.chrome,
-                elevation: 8,
-                clipBehavior: Clip.antiAlias,
-                shape:
-                    const RoundedRectangleBorder(borderRadius: AppRadius.panel),
-                child: builder(context),
+      final grow = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return Stack(
+        children: [
+          Positioned(
+            left: left,
+            right: left == null ? right ?? AppSpacing.screenEdge : null,
+            bottom: bottom,
+            width: width,
+            child: FadeTransition(
+              opacity: grow,
+              child: SizeTransition(
+                sizeFactor: grow,
+                axisAlignment: 1,
+                child: Material(
+                  color: AppColors.chrome,
+                  elevation: 8,
+                  clipBehavior: Clip.antiAlias,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.panel,
+                  ),
+                  child: builder(context),
+                ),
               ),
             ),
           ),
-        ),
-      ]);
+        ],
+      );
     },
     transitionBuilder: (_, __, ___, child) => child,
   );

@@ -114,18 +114,20 @@ void main() {
     expect(reopened.locationTracking, isFalse);
   });
 
-  test('flags from the past month by default; past week is remembered',
-      () async {
-    SharedPreferences.setMockInitialValues({});
-    final settings = SettingsProvider();
-    await settings.loaded;
-    expect(settings.flagMaxAgeDays, 30);
+  test(
+    'flags from the past month by default; past week is remembered',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsProvider();
+      await settings.loaded;
+      expect(settings.flagMaxAgeDays, 30);
 
-    await settings.setFlagMaxAgeDays(7);
-    final reopened = SettingsProvider();
-    await reopened.loaded;
-    expect(reopened.flagMaxAgeDays, 7);
-  });
+      await settings.setFlagMaxAgeDays(7);
+      final reopened = SettingsProvider();
+      await reopened.loaded;
+      expect(reopened.flagMaxAgeDays, 7);
+    },
+  );
 
   test('an unknown saved flag age reads as a month', () async {
     SharedPreferences.setMockInitialValues({'flag_max_age_days': 12});

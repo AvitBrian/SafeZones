@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+
 import 'package:flutter/painting.dart' show Color;
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../models/hazard.dart';
 import '../models/place.dart';
 import '../models/zone_model.dart';
@@ -76,29 +78,40 @@ class ZoneMapItems {
   /// Hazards are many and only likely, so they are fainter than reports.
   static const double hazardMaxOpacity = 0.4;
 
-  static List<SafeMapCircle> circlesFor(Zone zone) => heat(zone.id,
-      zone.center, zone.radius, AppColors.zoneFill,
-      zone.dangerLevel.clamp(0.0, 1.0) * heatMaxOpacity);
+  static List<SafeMapCircle> circlesFor(Zone zone) => heat(
+    zone.id,
+    zone.center,
+    zone.radius,
+    AppColors.zoneFill,
+    zone.dangerLevel.clamp(0.0, 1.0) * heatMaxOpacity,
+  );
 
   /// Stacked rings fading outwards. Each ring overlaps those inside it, so
   /// its alpha is 1 - (1 - inner) / (1 - outer) to hit [_heatOpacity].
   static List<SafeMapCircle> heat(
-          String id, LatLng center, double radius, Color color, double peak) =>
-      [
-        for (var ring = 0; ring < heatRings; ring++)
-          SafeMapCircle(
-            id: '${id}_heat$ring',
-            center: center,
-            radiusMeters: radius *
-                (heatCore + (heatReach - heatCore) * ring / (heatRings - 1)),
-            fillColor: color.withValues(
-                alpha: 1 -
-                    (1 - _heatOpacity(peak, ring)) /
-                        (1 - _heatOpacity(peak, ring + 1))),
-            strokeColor: const Color(0x00000000),
-            strokeWidth: 0,
-          ),
-      ];
+    String id,
+    LatLng center,
+    double radius,
+    Color color,
+    double peak,
+  ) => [
+    for (var ring = 0; ring < heatRings; ring++)
+      SafeMapCircle(
+        id: '${id}_heat$ring',
+        center: center,
+        radiusMeters:
+            radius *
+            (heatCore + (heatReach - heatCore) * ring / (heatRings - 1)),
+        fillColor: color.withValues(
+          alpha:
+              1 -
+              (1 - _heatOpacity(peak, ring)) /
+                  (1 - _heatOpacity(peak, ring + 1)),
+        ),
+        strokeColor: const Color(0x00000000),
+        strokeWidth: 0,
+      ),
+  ];
 
   /// Target opacity of the band just inside [ring].
   static double _heatOpacity(double peak, int ring) => ring >= heatRings
@@ -108,31 +121,39 @@ class ZoneMapItems {
   static const double hazardMarkerSize = 36;
 
   static SafeMapMarker hazardMarker(Hazard hazard) => SafeMapMarker(
-        id: hazard.id,
-        point: hazard.center,
-        iconAsset: HazardBadges.asset(hazard.kind),
-        size: hazardMarkerSize,
-        title: hazard.title,
-        snippet: hazard.reason,
-      );
+    id: hazard.id,
+    point: hazard.center,
+    iconAsset: HazardBadges.asset(hazard.kind),
+    size: hazardMarkerSize,
+    title: hazard.title,
+    snippet: hazard.reason,
+  );
 
   static List<SafeMapCircle> hazardCircles(Hazard hazard) => hazard.radius <= 0
       ? const []
-      : heat('${hazard.id}_area', hazard.center, hazard.radius,
-          AppColors.hazard, hazardMaxOpacity);
+      : heat(
+          '${hazard.id}_area',
+          hazard.center,
+          hazard.radius,
+          AppColors.hazard,
+          hazardMaxOpacity,
+        );
 
   static SafeMapPolyline routeLine(WalkingRoute route) => SafeMapPolyline(
-      id: 'route', points: route.points, color: AppColors.route);
+    id: 'route',
+    points: route.points,
+    color: AppColors.route,
+  );
 
   static List<SafeMapPolygon> placeOutlines(Place place) => [
-        for (var i = 0; i < place.outlines.length; i++)
-          SafeMapPolygon(
-            id: 'place_$i',
-            points: place.outlines[i],
-            fillColor: AppColors.primaryActive.withValues(alpha: 0.06),
-            strokeColor: AppColors.primaryActive,
-          ),
-      ];
+    for (var i = 0; i < place.outlines.length; i++)
+      SafeMapPolygon(
+        id: 'place_$i',
+        points: place.outlines[i],
+        fillColor: AppColors.primaryActive.withValues(alpha: 0.06),
+        strokeColor: AppColors.primaryActive,
+      ),
+  ];
 
   static SafeMapMarker userMarker(LatLng point) {
     return SafeMapMarker(

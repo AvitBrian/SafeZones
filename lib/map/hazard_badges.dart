@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../models/hazard.dart';
 
 /// Hazard and safe place badges. On iPhone they are Apple's SF Symbols,
@@ -16,7 +17,7 @@ class HazardBadges {
   static const Map<HazardKind, List<String>> symbols = {
     HazardKind.road: [
       'car.side.rear.and.collision.and.car.side.front',
-      'exclamationmark.triangle.fill'
+      'exclamationmark.triangle.fill',
     ],
     HazardKind.bus: ['bus.fill'],
     HazardKind.steep: ['mountain.2.fill', 'triangle.fill'],
@@ -31,14 +32,13 @@ class HazardBadges {
 
   /// Background, then icon: amber for hazards, a colour per kind of help.
   static (Color, Color) colours(HazardKind kind) => switch (kind) {
-        HazardKind.police => (const Color(0xFF1F4FD8), Colors.white),
-        HazardKind.health => (const Color(0xFF138A4A), Colors.white),
-        HazardKind.fire => (const Color(0xFFC62828), Colors.white),
-        HazardKind.camera ||
-        HazardKind.cctv =>
-          (const Color(0xFF455A64), Colors.white),
-        _ => (const Color(0xFFF2A900), const Color(0xFF1B1B1F)),
-      };
+    HazardKind.police => (const Color(0xFF1F4FD8), Colors.white),
+    HazardKind.health => (const Color(0xFF138A4A), Colors.white),
+    HazardKind.fire => (const Color(0xFFC62828), Colors.white),
+    HazardKind.camera ||
+    HazardKind.cctv => (const Color(0xFF455A64), Colors.white),
+    _ => (const Color(0xFFF2A900), const Color(0xFF1B1B1F)),
+  };
 
   static String asset(HazardKind kind) => 'assets/hazards/${kind.name}.png';
 

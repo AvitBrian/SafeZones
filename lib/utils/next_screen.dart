@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+
 import '../theme/app_spacing.dart';
 
 const Duration _defaultDuration = AppMotion.medium;
@@ -14,21 +15,27 @@ enum ScreenTransition {
 }
 
 RouteTransitionsBuilder slideRightToLeft = (context, animation, _, child) {
-  final offsetTween =
-      Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero);
+  final offsetTween = Tween<Offset>(
+    begin: const Offset(1, 0),
+    end: Offset.zero,
+  );
   return SlideTransition(
-    position:
-        animation.drive(CurveTween(curve: Curves.easeInOut)).drive(offsetTween),
+    position: animation
+        .drive(CurveTween(curve: Curves.easeInOut))
+        .drive(offsetTween),
     child: child,
   );
 };
 
 RouteTransitionsBuilder slideLeftToRight = (context, animation, _, child) {
-  final offsetTween =
-      Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero);
+  final offsetTween = Tween<Offset>(
+    begin: const Offset(-1, 0),
+    end: Offset.zero,
+  );
   return SlideTransition(
-    position:
-        animation.drive(CurveTween(curve: Curves.easeInOut)).drive(offsetTween),
+    position: animation
+        .drive(CurveTween(curve: Curves.easeInOut))
+        .drive(offsetTween),
     child: child,
   );
 };
@@ -37,11 +44,13 @@ RouteTransitionsBuilder slideFadeFromBottom = (context, animation, _, child) {
   final slideTween = Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero);
   final fadeTween = Tween<double>(begin: 0.0, end: 1.0);
   return SlideTransition(
-    position:
-        animation.drive(CurveTween(curve: Curves.easeOut)).drive(slideTween),
+    position: animation
+        .drive(CurveTween(curve: Curves.easeOut))
+        .drive(slideTween),
     child: FadeTransition(
-      opacity:
-          animation.drive(CurveTween(curve: Curves.easeIn)).drive(fadeTween),
+      opacity: animation
+          .drive(CurveTween(curve: Curves.easeIn))
+          .drive(fadeTween),
       child: child,
     ),
   );
@@ -62,10 +71,7 @@ RouteTransitionsBuilder rotateFade = (context, animation, _, child) {
 };
 
 RouteTransitionsBuilder fadeIn = (context, animation, _, child) {
-  return FadeTransition(
-    opacity: animation,
-    child: child,
-  );
+  return FadeTransition(opacity: animation, child: child);
 };
 
 RouteTransitionsBuilder _getTransitionBuilder(ScreenTransition? transition) {
@@ -110,12 +116,18 @@ Route<void> _route(Widget screen, ScreenTransition? transition) {
   );
 }
 
-void nextScreen(BuildContext context, Widget screen,
-    {ScreenTransition? transition}) {
+void nextScreen(
+  BuildContext context,
+  Widget screen, {
+  ScreenTransition? transition,
+}) {
   Navigator.push(context, _route(screen, transition));
 }
 
-void nextScreenReplacement(BuildContext context, Widget screen,
-    {ScreenTransition? transition}) {
+void nextScreenReplacement(
+  BuildContext context,
+  Widget screen, {
+  ScreenTransition? transition,
+}) {
   Navigator.pushReplacement(context, _route(screen, transition));
 }

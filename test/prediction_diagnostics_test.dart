@@ -6,19 +6,20 @@ import 'package:safezones/utils/time_of_day.dart';
 
 const LatLng kigali = LatLng(-1.9441, 30.0619);
 
-Zone prediction(String id,
-        {String? source = Zone.modelSource,
-        String? window,
-        DateTime? expiresAt}) =>
-    Zone(
-      id: id,
-      center: kigali,
-      type: ZoneType.flag,
-      userId: Zone.aiUserId,
-      source: source,
-      timeOfDay: window,
-      expiresAt: expiresAt,
-    );
+Zone prediction(
+  String id, {
+  String? source = Zone.modelSource,
+  String? window,
+  DateTime? expiresAt,
+}) => Zone(
+  id: id,
+  center: kigali,
+  type: ZoneType.flag,
+  userId: Zone.aiUserId,
+  source: source,
+  timeOfDay: window,
+  expiresAt: expiresAt,
+);
 
 void main() {
   test('sorts loaded zones the way the map decides what to show', () {
@@ -26,10 +27,20 @@ void main() {
     final window = timeOfDayFor(kigaliTime(now));
     final otherWindow = window == 'morning' ? 'night' : 'morning';
     final zones = [
-      Zone(id: 'f1', center: kigali, type: ZoneType.flag, userId: 'u',
-          createdAt: DateTime(2026, 11, 1)),
-      Zone(id: 'f2', center: kigali, type: ZoneType.flag, userId: 'u',
-          createdAt: DateTime(2026, 12, 1)),
+      Zone(
+        id: 'f1',
+        center: kigali,
+        type: ZoneType.flag,
+        userId: 'u',
+        createdAt: DateTime(2026, 11, 1),
+      ),
+      Zone(
+        id: 'f2',
+        center: kigali,
+        type: ZoneType.flag,
+        userId: 'u',
+        createdAt: DateTime(2026, 12, 1),
+      ),
       Zone(id: 'cluster', center: kigali, type: ZoneType.dangerZone),
       prediction('now', window: window),
       prediction('later', window: otherWindow),

@@ -38,6 +38,7 @@ class AppIcons {
   static const IconData info = IconData(0xe2ce, fontFamily: _regular);
   static const IconData place = IconData(0xe316, fontFamily: _regular);
   static const IconData explore = IconData(0xe1c8, fontFamily: _regular);
+
   /// Developer test location.
   static const IconData flask = IconData(0xe79e, fontFamily: _regular);
   static const IconData thumbsUp = IconData(0xe48e, fontFamily: _regular);

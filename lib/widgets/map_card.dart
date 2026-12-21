@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -14,32 +15,42 @@ class MapCard extends StatelessWidget {
 
   final bool glow;
 
-  const MapCard(
-      {super.key,
-      required this.dark,
-      required this.picture,
-      required this.title,
-      required this.lines,
-      this.glow = false});
+  const MapCard({
+    super.key,
+    required this.dark,
+    required this.picture,
+    required this.title,
+    required this.lines,
+    this.glow = false,
+  });
 
   static const double lineGap = 2;
   static const EdgeInsets padding = EdgeInsets.symmetric(
-      horizontal: AppSpacing.md, vertical: AppSpacing.sm + AppSpacing.xs);
+    horizontal: AppSpacing.md,
+    vertical: AppSpacing.sm + AppSpacing.xs,
+  );
 
-  static Widget line(String text, TextStyle style, bool dark,
-          {IconData? icon}) =>
-      Row(children: [
-        if (icon != null) ...[
-          Icon(icon, size: AppSizes.iconSmall, color: AppColors.glassMuted(dark)),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-        Flexible(
-          child: Text(text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style.copyWith(color: AppColors.glassMuted(dark))),
+  static Widget line(
+    String text,
+    TextStyle style,
+    bool dark, {
+    IconData? icon,
+  }) => Row(
+    children: [
+      if (icon != null) ...[
+        Icon(icon, size: AppSizes.iconSmall, color: AppColors.glassMuted(dark)),
+        const SizedBox(width: AppSpacing.xs),
+      ],
+      Flexible(
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(color: AppColors.glassMuted(dark)),
         ),
-      ]);
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -52,27 +63,32 @@ class MapCard extends StatelessWidget {
           radius: AppRadius.card,
           padding: padding,
           tint: glow ? AppColors.danger.withValues(alpha: 0.12) : null,
-          child: Row(children: [
-            SizedBox.square(dimension: 44, child: picture),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
+          child: Row(
+            children: [
+              SizedBox.square(dimension: 44, child: picture),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.label
-                          .copyWith(color: AppColors.glassText(dark))),
-                  for (final line in lines) ...[
-                    const SizedBox(height: lineGap),
-                    line,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColors.glassText(dark),
+                      ),
+                    ),
+                    for (final line in lines) ...[
+                      const SizedBox(height: lineGap),
+                      line,
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -91,7 +107,10 @@ class _Glow extends StatefulWidget {
 
 class _GlowState extends State<_Glow> with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1400), value: 1);
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+    value: 1,
+  );
 
   @override
   void didChangeDependencies() {
@@ -132,20 +151,24 @@ class _GlowState extends State<_Glow> with SingleTickerProviderStateMixin {
           decoration: BoxDecoration(
             borderRadius: AppRadius.card,
             border: Border.all(
-                color: red.withValues(alpha: 0.5 + 0.4 * t), width: 1.5),
+              color: red.withValues(alpha: 0.5 + 0.4 * t),
+              width: 1.5,
+            ),
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: AppRadius.card,
               boxShadow: [
                 BoxShadow(
-                    color: red.withValues(alpha: 0.25 + 0.3 * t),
-                    blurRadius: 16 + 12 * t,
-                    spreadRadius: 1),
+                  color: red.withValues(alpha: 0.25 + 0.3 * t),
+                  blurRadius: 16 + 12 * t,
+                  spreadRadius: 1,
+                ),
                 BoxShadow(
-                    color: red.withValues(alpha: 0.12 + 0.1 * t),
-                    blurRadius: 48,
-                    spreadRadius: 6),
+                  color: red.withValues(alpha: 0.12 + 0.1 * t),
+                  blurRadius: 48,
+                  spreadRadius: 6,
+                ),
               ],
             ),
             child: child,

@@ -3,13 +3,18 @@ part of 'map_provider.dart';
 extension MapProviderZones on MapProvider {
   /// With [keepLoaded] (exploring a place) the zones already loaded stay, so
   /// alerts near the user go on. False when Firestore could not be read.
-  Future<bool> _loadZones(LatLng userLocation, {bool keepLoaded = false}) async {
+  Future<bool> _loadZones(
+    LatLng userLocation, {
+    bool keepLoaded = false,
+  }) async {
     if (_isLoadingZones) return true;
     _isLoadingZones = true;
     bool success = true;
     try {
       final fetchedZones = await _firestoreService.fetchAllFlaggedZones(
-          userLocation, MapProvider.zoneLoadRadiusKm);
+        userLocation,
+        MapProvider.zoneLoadRadiusKm,
+      );
       final now = DateTime.now();
 
       if (!keepLoaded) _flaggedZones.clear();
@@ -48,7 +53,9 @@ extension MapProviderZones on MapProvider {
     // back to their own location.
     if (last == null || _explore != null) return;
     final moved = Zone.calculateDistance(
-        last, LatLng(position.latitude, position.longitude));
+      last,
+      LatLng(position.latitude, position.longitude),
+    );
     if (moved >= MapProvider.zoneRefreshDistanceMeters) {
       _loadZones(LatLng(position.latitude, position.longitude));
     }
@@ -61,13 +68,17 @@ extension MapProviderZones on MapProvider {
     // Only flags from the chosen period are shown, clustered and used for
     // alerts; older ones stay in Firestore for the prediction model.
     final now = DateTime.now();
-    final predictions =
-        _flaggedZones.values.where((zone) => zone.isAiPrediction).toList();
-    final allFlags =
-        _flaggedZones.values.where((zone) => !zone.isAiPrediction).toList();
+    final predictions = _flaggedZones.values
+        .where((zone) => zone.isAiPrediction)
+        .toList();
+    final allFlags = _flaggedZones.values
+        .where((zone) => !zone.isAiPrediction)
+        .toList();
     final userFlags = allFlags
-        .where((zone) =>
-            ZoneQueries.isRecentFlag(zone, now, settings.flagMaxAgeDays))
+        .where(
+          (zone) =>
+              ZoneQueries.isRecentFlag(zone, now, settings.flagMaxAgeDays),
+        )
         .toList();
     _hiddenOldFlags = allFlags.length - userFlags.length;
 
@@ -84,8 +95,11 @@ extension MapProviderZones on MapProvider {
     final position = _currentPosition;
 
     // Possible hazards first, so reports and predictions draw on top.
-    final here = _explore?.center ??
-        (position == null ? null : LatLng(position.latitude, position.longitude));
+    final here =
+        _explore?.center ??
+        (position == null
+            ? null
+            : LatLng(position.latitude, position.longitude));
     _refreshHazards(settings, here);
     if (settings.showHazards) {
       for (final hazard in _hazards) {
@@ -94,15 +108,22 @@ extension MapProviderZones on MapProvider {
       }
     }
 
-    for (var zone in ZoneQueries.visibleZones(_zones,
-        showAiPredictions: settings.showAiPredictions)) {
+    for (var zone in ZoneQueries.visibleZones(
+      _zones,
+      showAiPredictions: settings.showAiPredictions,
+    )) {
       if (zone.type == ZoneType.flag) {
         final double distance = position == null
             ? double.infinity
-            : Geolocator.distanceBetween(position.latitude,
-                position.longitude, zone.center.latitude, zone.center.longitude);
-        markers.add(ZoneMapItems.markerFor(zone,
-            near: distance < settings.alertRadius));
+            : Geolocator.distanceBetween(
+                position.latitude,
+                position.longitude,
+                zone.center.latitude,
+                zone.center.longitude,
+              );
+        markers.add(
+          ZoneMapItems.markerFor(zone, near: distance < settings.alertRadius),
+        );
       } else {
         circles.addAll(ZoneMapItems.circlesFor(zone));
       }

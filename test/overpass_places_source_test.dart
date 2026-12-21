@@ -8,9 +8,11 @@ import 'package:safezones/services/places_cache.dart';
 
 List<Map<String, dynamic>> fixtureElements() {
   final data = json.decode(
-      File('test/fixtures/overpass_nearby.json').readAsStringSync());
+    File('test/fixtures/overpass_nearby.json').readAsStringSync(),
+  );
   return List<Map<String, dynamic>>.from(
-      (data['elements'] as List).map((e) => Map<String, dynamic>.from(e)));
+    (data['elements'] as List).map((e) => Map<String, dynamic>.from(e)),
+  );
 }
 
 class FakeOverpass {
@@ -47,10 +49,14 @@ void main() {
     final overpass = FakeOverpass();
     final source = OverpassPlacesSource(fetch: overpass.fetch);
 
-    final first =
-        await source.getNearbyPlaces(latitude: -1.9441, longitude: 30.0619);
-    final second =
-        await source.getNearbyPlaces(latitude: -1.9442, longitude: 30.0620);
+    final first = await source.getNearbyPlaces(
+      latitude: -1.9441,
+      longitude: 30.0619,
+    );
+    final second = await source.getNearbyPlaces(
+      latitude: -1.9442,
+      longitude: 30.0620,
+    );
     expect(overpass.calls, 1);
     // Distances are measured from each point, not from the cell.
     expect(first.policeDistance, isNot(second.policeDistance));
@@ -78,15 +84,19 @@ void main() {
     final overpass = FakeOverpass()..fail = true;
     final source = OverpassPlacesSource(fetch: overpass.fetch);
 
-    final places =
-        await source.getNearbyPlaces(latitude: -1.9441, longitude: 30.0619);
+    final places = await source.getNearbyPlaces(
+      latitude: -1.9441,
+      longitude: 30.0619,
+    );
     expect(places.failed, isTrue);
     expect(places.policeDistance, NearbyPlaces.failedValue);
     expect(places.roadType, isNull);
 
     overpass.fail = false;
-    final retry =
-        await source.getNearbyPlaces(latitude: -1.9441, longitude: 30.0619);
+    final retry = await source.getNearbyPlaces(
+      latitude: -1.9441,
+      longitude: 30.0619,
+    );
     expect(retry.failed, isFalse);
     expect(overpass.calls, 2);
   });

@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../models/nearby_places.dart';
 import '../utils/app_config.dart';
 import 'hazard_source.dart';
@@ -23,40 +25,48 @@ class GooglePlacesSource implements NearbyPlacesSource {
   final SafePlacesLoad _builtIn;
   final PlacesCache<List<Map<String, dynamic>>> _cache;
 
-  GooglePlacesSource(
-      {String? apiKey,
-      http.Client? client,
-      NearbyPlacesSource? osm,
-      SafePlacesLoad? builtIn,
-      DateTime Function()? now})
-      : apiKey = apiKey ?? AppConfig.googlePlacesApiKey,
-        _client = client ?? http.Client(),
-        _osm = osm ?? OverpassPlacesSource(now: now),
-        _builtIn = builtIn ?? HazardSource.bundledSafePlaces,
-        _cache = PlacesCache(
-            lifetime: const Duration(hours: 12), maxEntries: 40, now: now);
+  GooglePlacesSource({
+    String? apiKey,
+    http.Client? client,
+    NearbyPlacesSource? osm,
+    SafePlacesLoad? builtIn,
+    DateTime Function()? now,
+  }) : apiKey = apiKey ?? AppConfig.googlePlacesApiKey,
+       _client = client ?? http.Client(),
+       _osm = osm ?? OverpassPlacesSource(now: now),
+       _builtIn = builtIn ?? HazardSource.bundledSafePlaces,
+       _cache = PlacesCache(
+         lifetime: const Duration(hours: 12),
+         maxEntries: 40,
+         now: now,
+       );
 
   @override
-  Future<NearbyPlaces> getNearbyPlaces(
-      {required double latitude, required double longitude}) async {
+  Future<NearbyPlaces> getNearbyPlaces({
+    required double latitude,
+    required double longitude,
+  }) async {
     final at = LatLng(latitude, longitude);
     final (osm, safe) = await (
       _osm.getNearbyPlaces(latitude: latitude, longitude: longitude),
-      safePlaces(at)
+      safePlaces(at),
     ).wait;
     if (safe == null) return osm;
     final near = NearbyPlaces.fromElements(safe, at);
     return osm.withFacilities(
-        policeDistance: near.policeDistance,
-        hospitalDistance: near.hospitalDistance);
+      policeDistance: near.policeDistance,
+      hospitalDistance: near.hospitalDistance,
+    );
   }
 
   /// Google's police and hospitals, each replaced by the built-in ones when
   /// its lookup fails, plus the built-in cameras and fire stations.
   Future<List<Map<String, dynamic>>?> safePlaces(LatLng at) async {
-    final (police, hospitals, builtIn) =
-        await (_nearby('police', at), _nearby('hospital', at), _builtIn(at))
-            .wait;
+    final (police, hospitals, builtIn) = await (
+      _nearby('police', at),
+      _nearby('hospital', at),
+      _builtIn(at),
+    ).wait;
     if (builtIn == null) {
       if (police == null || hospitals == null) return null;
       return [...police, ...hospitals];
@@ -70,11 +80,7 @@ class GooglePlacesSource implements NearbyPlacesSource {
       return false;
     }
 
-    return [
-      ...?police,
-      ...?hospitals,
-      ...builtIn.where((e) => !replaced(e))
-    ];
+    return [...?police, ...?hospitals, ...builtIn.where((e) => !replaced(e))];
   }
 
   /// Cached per 0.01° cell (about 1 km) for 12 hours to spare the quota.
@@ -87,27 +93,31 @@ class GooglePlacesSource implements NearbyPlacesSource {
     final center = PlacesCache.cellCenter(cell);
     try {
       final response = await _client
-          .post(Uri.parse(url),
-              headers: {
-                ...AppConfig.googleHeaders(apiKey),
-                'Content-Type': 'application/json',
-                'X-Goog-FieldMask': 'places.displayName,places.location',
-              },
-              body: json.encode({
-                'includedTypes': [type],
-                'maxResultCount': 20,
-                'rankPreference': 'DISTANCE',
-                'locationRestriction': {
-                  'circle': {
-                    'center': {'latitude': center[0], 'longitude': center[1]},
-                    'radius': radiusMeters,
-                  }
+          .post(
+            Uri.parse(url),
+            headers: {
+              ...AppConfig.googleHeaders(apiKey),
+              'Content-Type': 'application/json',
+              'X-Goog-FieldMask': 'places.displayName,places.location',
+            },
+            body: json.encode({
+              'includedTypes': [type],
+              'maxResultCount': 20,
+              'rankPreference': 'DISTANCE',
+              'locationRestriction': {
+                'circle': {
+                  'center': {'latitude': center[0], 'longitude': center[1]},
+                  'radius': radiusMeters,
                 },
-              }))
+              },
+            }),
+          )
           .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) {
-        debugPrint('Google Places ${response.statusCode} for $type: '
-            '${response.body}');
+        debugPrint(
+          'Google Places ${response.statusCode} for $type: '
+          '${response.body}',
+        );
         return null;
       }
       final places = parse(json.decode(response.body), type);
@@ -139,7 +149,7 @@ class GooglePlacesSource implements NearbyPlacesSource {
               if (p['displayName'] is Map && p['displayName']['text'] != null)
                 'name': p['displayName']['text'].toString(),
             },
-          }
+          },
     ];
   }
 }

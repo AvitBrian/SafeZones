@@ -8,28 +8,31 @@ void main() {
   const center = LatLng(-1.9441, 30.0619);
 
   Zone prediction({double? zoneProbability, double? confidence}) => Zone(
-        id: 'ai_0_12_evening',
-        center: center,
-        type: ZoneType.flag,
-        userId: Zone.aiUserId,
-        source: Zone.modelSource,
-        dangerTag: 'Natural Hazard',
-        confidence: confidence,
-        zoneProbability: zoneProbability,
-        tagProbability: 0.23,
-      );
+    id: 'ai_0_12_evening',
+    center: center,
+    type: ZoneType.flag,
+    userId: Zone.aiUserId,
+    source: Zone.modelSource,
+    dangerTag: 'Natural Hazard',
+    confidence: confidence,
+    zoneProbability: zoneProbability,
+    tagProbability: 0.23,
+  );
 
   test('prediction card shows one percentage and the likely type', () {
     final zone = prediction(zoneProbability: 0.62, confidence: 0.14);
-    expect(AlertCard.cardTitle(zone),
-        'Predicted danger (62% likelihood)');
-    expect(AlertCard.cardDetail(zone, '0.2 km away'),
-        '0.2 km away · most likely Natural Hazard');
+    expect(AlertCard.cardTitle(zone), 'Predicted danger (62% likelihood)');
+    expect(
+      AlertCard.cardDetail(zone, '0.2 km away'),
+      '0.2 km away · most likely Natural Hazard',
+    );
   });
 
   test('without a zone probability the card uses confidence', () {
-    expect(AlertCard.cardTitle(prediction(confidence: 0.8)),
-        'Predicted danger (80% likelihood)');
+    expect(
+      AlertCard.cardTitle(prediction(confidence: 0.8)),
+      'Predicted danger (80% likelihood)',
+    );
     expect(AlertCard.cardTitle(prediction()), 'Predicted danger');
   });
 
@@ -46,8 +49,7 @@ void main() {
   });
 
   test('the hint says what a tap does', () {
-    expect(AlertCard.cardHint(opensVote: true),
-        'Tap to agree or disagree');
+    expect(AlertCard.cardHint(opensVote: true), 'Tap to agree or disagree');
     expect(AlertCard.cardHint(opensVote: false), 'Tap to show on map');
   });
 

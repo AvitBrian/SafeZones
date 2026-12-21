@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart' show LatLng, Distance, LengthUnit;
+
 import '../utils/line_distance.dart';
 import '../utils/locations.dart';
 
@@ -46,8 +47,10 @@ class NearbyPlaces {
     );
   }
 
-  NearbyPlaces withFacilities(
-      {required double policeDistance, required double hospitalDistance}) {
+  NearbyPlaces withFacilities({
+    required double policeDistance,
+    required double hospitalDistance,
+  }) {
     return NearbyPlaces(
       policeDistance: policeDistance,
       hospitalDistance: hospitalDistance,
@@ -62,7 +65,9 @@ class NearbyPlaces {
   /// Roads (`out tags geom`) are measured to the line itself. Markets and
   /// bus stations fall back to the Kigali lists in `utils/locations.dart`.
   factory NearbyPlaces.fromElements(
-      List<Map<String, dynamic>> elements, LatLng origin) {
+    List<Map<String, dynamic>> elements,
+    LatLng origin,
+  ) {
     double? police, hospital, building, market, busStation;
     String? roadType;
     double roadDistance = double.infinity;
@@ -131,8 +136,11 @@ class NearbyPlaces {
   static double fallbackDistance(List<List<double>> places, LatLng origin) {
     double? nearest;
     for (final coords in places) {
-      final distance =
-          _distance.as(LengthUnit.Meter, origin, LatLng(coords[0], coords[1]));
+      final distance = _distance.as(
+        LengthUnit.Meter,
+        origin,
+        LatLng(coords[0], coords[1]),
+      );
       if (nearest == null || distance < nearest) nearest = distance;
     }
     return nearest ?? noResult;

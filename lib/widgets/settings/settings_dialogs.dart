@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../../screens/auth_screen.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
@@ -39,17 +40,23 @@ void confirmDeleteAccount(BuildContext context) async {
           TextButton(
             onPressed: () async {
               Navigator.pop(dialogContext);
-              if (userId != null) await FirestoreService().deleteUserFlags(userId);
+              if (userId != null)
+                await FirestoreService().deleteUserFlags(userId);
               final deleted = await authService.deleteAccount();
               if (!context.mounted) return;
               if (!deleted) {
-                openSnackBar(context,
-                    "Couldn't delete your account. Sign out, sign in again and retry.",
-                    Colors.red);
+                openSnackBar(
+                  context,
+                  "Couldn't delete your account. Sign out, sign in again and retry.",
+                  Colors.red,
+                );
                 return;
               }
-              nextScreenReplacement(context, const AuthScreen(),
-                  transition: ScreenTransition.fade);
+              nextScreenReplacement(
+                context,
+                const AuthScreen(),
+                transition: ScreenTransition.fade,
+              );
             },
             child: const Text(
               "Delete",

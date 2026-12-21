@@ -30,19 +30,27 @@ void main() {
 
     test('picks the window from the hour in Kigali', () {
       // 10:00 UTC is noon in Kigali; 03:00 UTC is 05:00.
-      expect(timeOfDayFor(kigaliTime(DateTime.utc(2025, 6, 1, 10))),
-          'afternoon');
+      expect(
+        timeOfDayFor(kigaliTime(DateTime.utc(2025, 6, 1, 10))),
+        'afternoon',
+      );
       expect(timeOfDayFor(kigaliTime(DateTime.utc(2025, 6, 1, 3))), 'morning');
-      expect(timeOfDayFor(kigaliTime(DateTime.utc(2025, 6, 1, 2, 59))),
-          'night');
-      expect(timeOfDayHours(kigaliTime(DateTime.utc(2025, 6, 1, 16))),
-          '17:00-21:00');
+      expect(
+        timeOfDayFor(kigaliTime(DateTime.utc(2025, 6, 1, 2, 59))),
+        'night',
+      );
+      expect(
+        timeOfDayHours(kigaliTime(DateTime.utc(2025, 6, 1, 16))),
+        '17:00-21:00',
+      );
     });
 
     test('defaults to now', () {
       final expected = DateTime.now().toUtc().add(kigaliOffset);
-      expect(kigaliTime().difference(expected).inSeconds.abs(),
-          lessThanOrEqualTo(1));
+      expect(
+        kigaliTime().difference(expected).inSeconds.abs(),
+        lessThanOrEqualTo(1),
+      );
     });
   });
 }

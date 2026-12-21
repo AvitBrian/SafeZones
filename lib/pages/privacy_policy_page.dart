@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../theme/app_text_styles.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -36,7 +37,9 @@ class PrivacyPolicyPage extends StatelessWidget {
                   Text(
                     snapshot.data ?? 'No privacy policy available',
                     style: AppTextStyles.body.copyWith(
-                        height: 1.6, color: AppColors.text(dark)),
+                      height: 1.6,
+                      color: AppColors.text(dark),
+                    ),
                   ),
                 ],
               ),

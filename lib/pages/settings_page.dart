@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:safezones/pages/developer_page.dart';
 import 'package:safezones/pages/privacy_policy_page.dart';
+
 import '../screens/onboarding_screen.dart';
 import '../utils/dev_tools.dart';
 import '../theme/app_colors.dart';
@@ -35,10 +36,10 @@ class SettingsPage extends StatelessWidget {
     );
 
     List<Widget> group(String title, Widget child, {Color? color}) => [
-          SettingsHeader(title: title, darkMode: darkMode),
-          SettingsCard(darkMode: darkMode, color: color, child: child),
-          const SizedBox(height: AppSpacing.lg),
-        ];
+      SettingsHeader(title: title, darkMode: darkMode),
+      SettingsCard(darkMode: darkMode, color: color, child: child),
+      const SizedBox(height: AppSpacing.lg),
+    ];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -57,8 +58,10 @@ class SettingsPage extends StatelessWidget {
                   'Location',
                   SwitchListTile.adaptive(
                     title: Text('Real-time tracking', style: style),
-                    subtitle: Text('Follows you on the map as you move',
-                        style: settingsSubtextStyle(darkMode)),
+                    subtitle: Text(
+                      'Follows you on the map as you move',
+                      style: settingsSubtextStyle(darkMode),
+                    ),
                     value: settings.locationTracking,
                     onChanged: (value) async {
                       await settings.setLocationTracking(value);
@@ -84,10 +87,11 @@ class SettingsPage extends StatelessWidget {
                   SwitchListTile.adaptive(
                     title: Text('Show possible hazards', style: style),
                     subtitle: Text(
-                        'Busy roads, steep ground, water and remote places '
-                        'within 5 km, and safe places (police, hospitals, '
-                        'cameras), worked out from map data',
-                        style: settingsSubtextStyle(darkMode)),
+                      'Busy roads, steep ground, water and remote places '
+                      'within 5 km, and safe places (police, hospitals, '
+                      'cameras), worked out from map data',
+                      style: settingsSubtextStyle(darkMode),
+                    ),
                     value: settings.showHazards,
                     onChanged: settings.setShowHazards,
                     activeThumbColor: AppColors.accent(darkMode),
@@ -98,8 +102,10 @@ class SettingsPage extends StatelessWidget {
                   ...group(
                     'Developer',
                     ListTile(
-                      title: Text('Test location and predictions',
-                          style: style),
+                      title: Text(
+                        'Test location and predictions',
+                        style: style,
+                      ),
                       trailing: chevron,
                       onTap: () => nextScreen(context, const DeveloperPage()),
                     ),
@@ -136,11 +142,14 @@ class SettingsPage extends StatelessWidget {
                     title: Text(
                       'Delete account',
                       style: AppTextStyles.body.copyWith(
-                          color: AppColors.dangerText(darkMode),
-                          fontWeight: FontWeight.w600),
+                        color: AppColors.dangerText(darkMode),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    subtitle: Text('Removes your account and your flags',
-                        style: settingsSubtextStyle(darkMode)),
+                    subtitle: Text(
+                      'Removes your account and your flags',
+                      style: settingsSubtextStyle(darkMode),
+                    ),
                     onTap: () => confirmDeleteAccount(context),
                   ),
                 ),

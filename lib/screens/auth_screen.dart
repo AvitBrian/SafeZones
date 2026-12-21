@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -15,12 +16,14 @@ class AuthScreen extends StatelessWidget {
     final dark = AppColors.isDark(context);
     final background = AppColors.background(dark);
     final iconBrightness = dark ? Brightness.light : Brightness.dark;
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: background,
-      systemNavigationBarColor: background,
-      systemNavigationBarIconBrightness: iconBrightness,
-      statusBarIconBrightness: iconBrightness,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: background,
+        systemNavigationBarColor: background,
+        systemNavigationBarIconBrightness: iconBrightness,
+        statusBarIconBrightness: iconBrightness,
+      ),
+    );
 
     final authService = Provider.of<AuthService>(context);
     final signIn = authService.showSignIn;

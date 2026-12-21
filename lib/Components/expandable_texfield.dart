@@ -32,11 +32,13 @@ class MyExpandableTextField extends StatelessWidget {
           hintText: hintText,
           hintStyle: TextStyle(color: Colors.grey[500]),
           enabledBorder: OutlineInputBorder(
-              borderSide: const BorderSide(color: Colors.white),
-              borderRadius: BorderRadius.circular(15)),
+            borderSide: const BorderSide(color: Colors.white),
+            borderRadius: BorderRadius.circular(15),
+          ),
           focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Colors.grey.shade400),
-              borderRadius: BorderRadius.circular(15)),
+            borderSide: BorderSide(color: Colors.grey.shade400),
+            borderRadius: BorderRadius.circular(15),
+          ),
           fillColor: Colors.grey.shade200,
           filled: true,
         ),

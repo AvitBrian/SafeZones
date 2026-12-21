@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:latlong2/latlong.dart' show LatLng;
 
 class Place {
@@ -26,8 +27,10 @@ class Place {
 
   factory Place.fromGoogle(PlaceSuggestion picked, Map<String, dynamic> json) {
     LatLng point(Object? p) => p is Map
-        ? LatLng((p['latitude'] as num?)?.toDouble() ?? 0,
-            (p['longitude'] as num?)?.toDouble() ?? 0)
+        ? LatLng(
+            (p['latitude'] as num?)?.toDouble() ?? 0,
+            (p['longitude'] as num?)?.toDouble() ?? 0,
+          )
         : const LatLng(0, 0);
     final center = point(json['location']);
     final view = json['viewport'] as Map?;
@@ -53,7 +56,7 @@ class Place {
       final points = [
         for (final p in coordinates is List ? coordinates : const [])
           if (p is List && p.length >= 2 && p[0] is num && p[1] is num)
-            LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())
+            LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble()),
       ];
       final step = (points.length / maxOutlinePoints).ceil();
       return step <= 1
@@ -92,8 +95,9 @@ class Place {
   double get zoom {
     final cosLat = math.cos(center.latitude * math.pi / 180);
     final span = math.max(
-        (northEast.latitude - southWest.latitude) * 111195,
-        (northEast.longitude - southWest.longitude) * 111195 * cosLat);
+      (northEast.latitude - southWest.latitude) * 111195,
+      (northEast.longitude - southWest.longitude) * 111195 * cosLat,
+    );
     if (span < 50) return 17;
     final zoom = math.log(156543.03 * cosLat * 320 / span) / math.ln2;
     return zoom.clamp(11, 17).toDouble();
@@ -155,7 +159,7 @@ class PlaceSuggestion {
     final box = r['bbox'] as Map?;
     final e = [
       for (final key in ['lon1', 'lat1', 'lon2', 'lat2'])
-        (box?[key] as num?)?.toDouble()
+        (box?[key] as num?)?.toDouble(),
     ].whereType<double>().toList();
     return PlaceSuggestion(
       name: name,
@@ -178,7 +182,8 @@ class PlaceSuggestion {
   static PlaceSuggestion? fromPhoton(Map<String, dynamic> feature) {
     final p = Map<String, dynamic>.from(feature['properties'] as Map? ?? {});
     final point = (feature['geometry'] as Map?)?['coordinates'];
-    final name = p['name']?.toString() ??
+    final name =
+        p['name']?.toString() ??
         [p['street'], p['housenumber']].whereType<Object>().join(' ');
     if (name.isEmpty || point is! List || point.length < 2) return null;
     final parts = <String>[];
@@ -192,7 +197,10 @@ class PlaceSuggestion {
     return PlaceSuggestion(
       name: name,
       detail: parts.join(', '),
-      center: LatLng((point[1] as num).toDouble(), (point[0] as num).toDouble()),
+      center: LatLng(
+        (point[1] as num).toDouble(),
+        (point[0] as num).toDouble(),
+      ),
       osmType: p['osm_type']?.toString() ?? 'N',
       osmId: (p['osm_id'] as num?)?.toInt() ?? 0,
       extent: extent is List && extent.length == 4
@@ -212,7 +220,7 @@ class PlaceSuggestion {
     // Nominatim's box is [south, north, west, east].
     final box = [
       for (final v in json['boundingbox'] as List? ?? const [])
-        double.tryParse('$v')
+        double.tryParse('$v'),
     ].whereType<double>().toList();
     return PlaceSuggestion(
       name: name,

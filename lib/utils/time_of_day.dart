@@ -24,8 +24,8 @@ String timeOfDayFor(DateTime dateTime) {
 }
 
 String timeOfDayHours(DateTime dateTime) => switch (timeOfDayFor(dateTime)) {
-      'morning' => '05:00-12:00',
-      'afternoon' => '12:00-17:00',
-      'evening' => '17:00-21:00',
-      _ => '21:00-05:00',
-    };
+  'morning' => '05:00-12:00',
+  'afternoon' => '12:00-17:00',
+  'evening' => '17:00-21:00',
+  _ => '21:00-05:00',
+};

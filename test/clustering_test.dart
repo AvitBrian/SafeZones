@@ -5,8 +5,12 @@ import 'package:safezones/models/zone_clustering.dart';
 
 const LatLng kigali = LatLng(-1.9441, 30.0619);
 
-List<Zone> flagsAround(LatLng origin, int count,
-    {double spreadMetres = 40, String prefix = 'f'}) {
+List<Zone> flagsAround(
+  LatLng origin,
+  int count, {
+  double spreadMetres = 40,
+  String prefix = 'f',
+}) {
   return List.generate(count, (i) {
     final offset = spreadMetres * i / (count == 1 ? 1 : count - 1);
     return Zone(

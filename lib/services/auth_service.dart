@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../models/user_model.dart';
 import 'auth_errors.dart';
 
@@ -47,8 +48,10 @@ class AuthService extends ChangeNotifier {
   Future<void> _fetchUserData() async {
     if (_currentUser == null) return;
 
-    final doc =
-        await _firestore.collection('users').doc(_currentUser!.uid).get();
+    final doc = await _firestore
+        .collection('users')
+        .doc(_currentUser!.uid)
+        .get();
     if (doc.exists) {
       _userData = UserModel.fromMap(doc.data()!);
       notifyListeners();
@@ -100,11 +103,15 @@ class AuthService extends ChangeNotifier {
       if (userCredential.additionalUserInfo!.isNewUser) {
         await _saveNewGoogleUser();
       } else {
-        final userDoc =
-            await _firestore.collection('users').doc(_currentUser!.uid).get();
+        final userDoc = await _firestore
+            .collection('users')
+            .doc(_currentUser!.uid)
+            .get();
         if (userDoc.exists) {
-          _userData =
-              UserModel.fromMap(userDoc.data()!, firebaseUser: _currentUser);
+          _userData = UserModel.fromMap(
+            userDoc.data()!,
+            firebaseUser: _currentUser,
+          );
         } else {
           await _saveNewGoogleUser();
         }
@@ -146,8 +153,11 @@ class AuthService extends ChangeNotifier {
         );
 
         final success = await saveUserData(
-            userModel, userModel.location, userModel.profileImageUrl,
-            createdAt: userModel.createdAt);
+          userModel,
+          userModel.location,
+          userModel.profileImageUrl,
+          createdAt: userModel.createdAt,
+        );
         return success ? userModel : null;
       }
       return null;

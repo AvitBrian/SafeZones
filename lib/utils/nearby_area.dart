@@ -1,13 +1,10 @@
 import 'dart:math';
+
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../models/zone_model.dart';
 
-typedef GeoBox = ({
-  double minLat,
-  double maxLat,
-  double minLng,
-  double maxLng,
-});
+typedef GeoBox = ({double minLat, double maxLat, double minLng, double maxLng});
 
 class NearbyArea {
   static GeoBox boundingBox(LatLng center, double radiusKm) {

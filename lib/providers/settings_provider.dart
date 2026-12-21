@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../map/map_backend.dart';
 import '../utils/app_config.dart';
 
@@ -66,8 +67,8 @@ class SettingsProvider extends ChangeNotifier {
 
   MapBackend get effectiveMapBackend =>
       _mapBackend == MapBackend.google && _googleMapsAvailable
-          ? MapBackend.google
-          : MapBackend.openStreetMap;
+      ? MapBackend.google
+      : MapBackend.openStreetMap;
 
   late final Future<void> _loaded;
 
@@ -76,7 +77,7 @@ class SettingsProvider extends ChangeNotifier {
   /// Tests pass [googleMapsAvailable]; otherwise it follows the Google keys
   /// in `config/keys.json`.
   SettingsProvider({bool? googleMapsAvailable})
-      : _googleMapsAvailable = googleMapsAvailable ?? AppConfig.hasGoogleKeys {
+    : _googleMapsAvailable = googleMapsAvailable ?? AppConfig.hasGoogleKeys {
     _loaded = _loadSettings();
   }
 
@@ -128,8 +129,10 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setEmergencyContact(String contact,
-      {bool onWhatsApp = true}) async {
+  Future<void> setEmergencyContact(
+    String contact, {
+    bool onWhatsApp = true,
+  }) async {
     _emergencyContact = contact;
     _contactOnWhatsApp = onWhatsApp;
     final prefs = await SharedPreferences.getInstance();

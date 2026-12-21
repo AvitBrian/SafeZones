@@ -18,15 +18,19 @@ void main() {
   test('light mode mutes greens and keeps roads near white', () {
     final mutedPark = TileColors.apply(TileColors.light, park);
     expect(saturation(mutedPark), lessThan(saturation(park) ~/ 2));
-    expect(TileColors.apply(TileColors.light, white),
-        everyElement(greaterThan(240)));
+    expect(
+      TileColors.apply(TileColors.light, white),
+      everyElement(greaterThan(240)),
+    );
   });
 
   test('dark mode is navy with light labels', () {
     final road = TileColors.apply(TileColors.dark, white);
     expect(road[2], greaterThan(road[0])); // blue over red: navy
     expect(road.reduce((a, b) => a + b), lessThan(150));
-    expect(TileColors.apply(TileColors.dark, label),
-        everyElement(greaterThan(180)));
+    expect(
+      TileColors.apply(TileColors.dark, label),
+      everyElement(greaterThan(180)),
+    );
   });
 }

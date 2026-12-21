@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter_compass/flutter_compass.dart';
@@ -9,6 +10,7 @@ import 'package:safezones/models/zone_model.dart';
 import 'package:safezones/providers/settings_provider.dart';
 import 'package:safezones/services/auth_service.dart';
 import 'package:safezones/services/firestore_service.dart';
+
 import '../map/map_items.dart';
 import '../map/safe_map.dart';
 import '../map/safe_map_controller.dart';
@@ -42,8 +44,9 @@ class MapProvider with ChangeNotifier {
   final Map<String, Zone> _flaggedZones = {};
   final FirestoreService _firestoreService = FirestoreService();
   final WeatherService _weatherService = WeatherService();
-  late final HazardSource _hazardSource =
-      HazardSource(safePlaces: _places.safePlaces);
+  late final HazardSource _hazardSource = HazardSource(
+    safePlaces: _places.safePlaces,
+  );
 
   List<Hazard> _hazards = [];
   LatLng? _hazardsAt;
@@ -146,7 +149,7 @@ class MapProvider with ChangeNotifier {
     'Assault',
     'Accident',
     'Natural Hazard',
-    'Other'
+    'Other',
   ];
 
   /// Lets the part files notify listeners.

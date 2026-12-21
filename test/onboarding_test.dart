@@ -7,15 +7,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers/large_text.dart';
 
 Widget onboarding(VoidCallback onFinished) => MaterialApp(
-      theme: AppTheme.build(Brightness.light, appFont: false),
-      home: OnboardingScreen(onFinished: onFinished),
-    );
+  theme: AppTheme.build(Brightness.light, appFont: false),
+  home: OnboardingScreen(onFinished: onFinished),
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('Next walks through the pages, then Get started finishes',
-      (tester) async {
+  testWidgets('Next walks through the pages, then Get started finishes', (
+    tester,
+  ) async {
     var finished = false;
     await tester.pumpWidget(onboarding(() => finished = true));
     expect(find.text('See danger before you reach it'), findsOneWidget);

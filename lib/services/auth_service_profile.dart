@@ -4,25 +4,29 @@ extension AuthServiceProfile on AuthService {
   Future<void> _saveNewGoogleUser() async {
     final user = _currentUser!;
     await saveUserData(
-        UserModel(
-          uid: user.uid,
-          email: user.email!,
-          username: user.displayName ?? 'User',
-          location: '',
-          profileImageUrl: user.photoURL ?? '',
-          emailVerified: user.emailVerified,
-          flags: [],
-          createdAt: Timestamp.now(),
-          firebaseUser: user,
-        ),
-        '',
-        user.photoURL ?? '',
-        createdAt: Timestamp.now());
+      UserModel(
+        uid: user.uid,
+        email: user.email!,
+        username: user.displayName ?? 'User',
+        location: '',
+        profileImageUrl: user.photoURL ?? '',
+        emailVerified: user.emailVerified,
+        flags: [],
+        createdAt: Timestamp.now(),
+        firebaseUser: user,
+      ),
+      '',
+      user.photoURL ?? '',
+      createdAt: Timestamp.now(),
+    );
   }
 
   Future<bool> saveUserData(
-      UserModel user, String location, String profileImageUrl,
-      {required Timestamp createdAt}) async {
+    UserModel user,
+    String location,
+    String profileImageUrl, {
+    required Timestamp createdAt,
+  }) async {
     try {
       await _firestore.collection('users').doc(user.uid).set({
         'uid': user.uid,
@@ -68,13 +72,16 @@ extension AuthServiceProfile on AuthService {
   void updateUserLocation(String newLocation) {
     final userId = currentUser?.uid;
     if (userId != null) {
-      FirebaseFirestore.instance.collection('users').doc(userId).update({
-        'location': newLocation,
-      }).then((_) {
-        _fetchUserData();
-      }).catchError((error) {
-        debugPrint("Failed to update location: $error");
-      });
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .update({'location': newLocation})
+          .then((_) {
+            _fetchUserData();
+          })
+          .catchError((error) {
+            debugPrint("Failed to update location: $error");
+          });
     }
   }
 }

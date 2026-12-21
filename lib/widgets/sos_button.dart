@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../providers/settings_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
@@ -40,9 +41,10 @@ class _SosButtonState extends State<SosButton>
   final _portal = OverlayPortalController();
   final _link = LayerLink();
   late final AnimationController _anim = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 360),
-      reverseDuration: const Duration(milliseconds: 200));
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+    reverseDuration: const Duration(milliseconds: 200),
+  );
 
   bool get _opening =>
       _anim.status == AnimationStatus.forward ||
@@ -81,7 +83,7 @@ class _SosButtonState extends State<SosButton>
         context.watch<SettingsProvider>().contactOnWhatsApp
             ? 'WhatsApp my location'
             : 'Text my location',
-        _sendLocation
+        _sendLocation,
       ),
       (AppIcons.sos, 'Call $emergencyNumber', () => _call(emergencyNumber)),
     ];
@@ -89,38 +91,44 @@ class _SosButtonState extends State<SosButton>
       link: _link,
       child: OverlayPortal(
         controller: _portal,
-        overlayChildBuilder: (_) => Stack(children: [
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: _close,
-              child: FadeTransition(
+        overlayChildBuilder: (_) => Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: _close,
+                child: FadeTransition(
                   opacity: _anim,
-                  child: const ColoredBox(color: Color(0x47000000))),
+                  child: const ColoredBox(color: Color(0x47000000)),
+                ),
+              ),
             ),
-          ),
-          CompositedTransformFollower(
-            link: _link,
-            targetAnchor: Alignment.topRight,
-            followerAnchor: Alignment.bottomRight,
-            offset: const Offset(0, -AppSpacing.sm),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final (n, (icon, label, action)) in options.indexed)
-                  _springIn(
+            CompositedTransformFollower(
+              link: _link,
+              targetAnchor: Alignment.topRight,
+              followerAnchor: Alignment.bottomRight,
+              offset: const Offset(0, -AppSpacing.sm),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (n, (icon, label, action)) in options.indexed)
+                    _springIn(
                       options.length - 1 - n,
                       _option(dark, icon, label, () {
                         _close();
                         action();
-                      })),
-              ],
+                      }),
+                    ),
+                ],
+              ),
             ),
-          ),
-          // The button again, above the dimming.
-          CompositedTransformFollower(
-              link: _link, child: _mainButton(open: true)),
-        ]),
+            // The button again, above the dimming.
+            CompositedTransformFollower(
+              link: _link,
+              child: _mainButton(open: true),
+            ),
+          ],
+        ),
         child: _mainButton(open: false),
       ),
     );
@@ -130,52 +138,73 @@ class _SosButtonState extends State<SosButton>
   Widget _springIn(int order, Widget child) {
     final start = order * 0.18;
     final grow = CurvedAnimation(
-        parent: _anim,
-        curve: Interval(start, start + 0.64, curve: Curves.easeOutBack),
-        reverseCurve: Curves.easeIn);
+      parent: _anim,
+      curve: Interval(start, start + 0.64, curve: Curves.easeOutBack),
+      reverseCurve: Curves.easeIn,
+    );
     return FadeTransition(
       opacity: CurvedAnimation(
-          parent: _anim, curve: Interval(start, start + 0.4)),
+        parent: _anim,
+        curve: Interval(start, start + 0.4),
+      ),
       child: ScaleTransition(
-          scale: grow, alignment: Alignment.centerRight, child: child),
+        scale: grow,
+        alignment: Alignment.centerRight,
+        child: child,
+      ),
     );
   }
 
   Widget _redGlass(double size, Widget child) => Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [
-          BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 5)),
-        ]),
-        child: Glass(
-            dark: context.watch<SettingsProvider>().darkMode,
-            oval: true,
-            tint: AppColors.danger.withValues(alpha: 0.86),
-            child: Center(child: child)),
-      );
+    width: size,
+    height: size,
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x33000000),
+          blurRadius: 14,
+          offset: Offset(0, 5),
+        ),
+      ],
+    ),
+    child: Glass(
+      dark: context.watch<SettingsProvider>().darkMode,
+      oval: true,
+      tint: AppColors.danger.withValues(alpha: 0.86),
+      child: Center(child: child),
+    ),
+  );
 
   Widget _mainButton({required bool open}) => Semantics(
-        button: true,
-        expanded: open,
-        label: open ? 'Close SOS' : SosButton.semanticLabel,
-        excludeSemantics: true,
-        onTap: _toggle,
-        child: GestureDetector(
-          onTap: _toggle,
-          child: _redGlass(
-            SosButton.size,
-            open
-                ? RotationTransition(
-                    turns: Tween(begin: -0.25, end: 0.0).animate(_anim),
-                    child: const Icon(AppIcons.close,
-                        color: AppColors.onPrimary, size: 28))
-                : Text('SOS',
-                    style: AppTextStyles.label.copyWith(
-                        color: AppColors.onPrimary,
-                        fontWeight: FontWeight.w800)),
-          ),
-        ),
-      );
+    button: true,
+    expanded: open,
+    label: open ? 'Close SOS' : SosButton.semanticLabel,
+    excludeSemantics: true,
+    onTap: _toggle,
+    child: GestureDetector(
+      onTap: _toggle,
+      child: _redGlass(
+        SosButton.size,
+        open
+            ? RotationTransition(
+                turns: Tween(begin: -0.25, end: 0.0).animate(_anim),
+                child: const Icon(
+                  AppIcons.close,
+                  color: AppColors.onPrimary,
+                  size: 28,
+                ),
+              )
+            : Text(
+                'SOS',
+                style: AppTextStyles.label.copyWith(
+                  color: AppColors.onPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+      ),
+    ),
+  );
 
   Widget _option(bool dark, IconData icon, String label, VoidCallback onTap) =>
       Padding(
@@ -187,25 +216,35 @@ class _SosButtonState extends State<SosButton>
           onTap: onTap,
           child: GestureDetector(
             onTap: onTap,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(
-                child: Glass(
-                  dark: dark,
-                  radius: AppRadius.small,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-                  child: Text(label,
-                      style: AppTextStyles.label
-                          .copyWith(color: AppColors.glassText(dark))),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Glass(
+                    dark: dark,
+                    radius: AppRadius.small,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Text(
+                      label,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColors.glassText(dark),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: _redGlass(AppSizes.minTapTarget,
-                    Icon(icon, color: AppColors.onPrimary, size: AppSizes.icon)),
-              ),
-            ]),
+                const SizedBox(width: AppSpacing.sm),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _redGlass(
+                    AppSizes.minTapTarget,
+                    Icon(icon, color: AppColors.onPrimary, size: AppSizes.icon),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -213,8 +252,11 @@ class _SosButtonState extends State<SosButton>
   String? _contact() {
     final contact = context.read<SettingsProvider>().emergencyContact;
     if (contact.isNotEmpty) return contact;
-    openSnackBar(context, 'Set an emergency contact in Settings first',
-        AppColors.danger);
+    openSnackBar(
+      context,
+      'Set an emergency contact in Settings first',
+      AppColors.danger,
+    );
     return null;
   }
 
@@ -236,16 +278,19 @@ class _SosButtonState extends State<SosButton>
       return;
     }
     final number = rwandaNumber(contact);
-    final message = "Hey, might be in danger! \n \nMy location: \n"
+    final message =
+        "Hey, might be in danger! \n \nMy location: \n"
         "https://www.google.com/maps/search/?api=1&query=${at.latitude},${at.longitude}";
     final settings = context.read<SettingsProvider>();
     var useWhatsApp = settings.contactOnWhatsApp;
     if (useWhatsApp && !await _hasWhatsApp()) {
       useWhatsApp = false;
       if (mounted) {
-        openSnackBar(context,
-            'WhatsApp is not on this phone, so a text message opens instead',
-            AppColors.warning);
+        openSnackBar(
+          context,
+          'WhatsApp is not on this phone, so a text message opens instead',
+          AppColors.warning,
+        );
       }
     }
     final text = Uri.encodeComponent(message);
@@ -254,8 +299,9 @@ class _SosButtonState extends State<SosButton>
     } else {
       // Spaces as %20, not +, which Messages would show as plus signs.
       await _launch(
-          Uri(scheme: 'sms', path: '+$number', query: 'body=$text'),
-          'Messages');
+        Uri(scheme: 'sms', path: '+$number', query: 'body=$text'),
+        'Messages',
+      );
     }
   }
 

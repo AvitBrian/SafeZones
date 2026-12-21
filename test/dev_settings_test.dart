@@ -31,8 +31,10 @@ void main() {
   });
 
   test('ignored when developer settings are off', () async {
-    SharedPreferences.setMockInitialValues(
-        {'dev_test_latitude': -1.9, 'dev_test_longitude': 30.0});
+    SharedPreferences.setMockInitialValues({
+      'dev_test_latitude': -1.9,
+      'dev_test_longitude': 30.0,
+    });
     final dev = DevSettings(enabled: false);
     await dev.loaded;
     expect(dev.testLocation, isNull);

@@ -18,21 +18,23 @@ import 'package:safezones/widgets/notification_manager.dart';
 import 'helpers/large_text.dart';
 
 final flag = Zone(
-    id: 'flag-near',
-    center: north(100),
-    type: ZoneType.flag,
-    userId: 'user-1',
-    dangerTag: 'Natural Hazard');
+  id: 'flag-near',
+  center: north(100),
+  type: ZoneType.flag,
+  userId: 'user-1',
+  dangerTag: 'Natural Hazard',
+);
 
 final prediction = Zone(
-    id: 'ai-near',
-    center: north(200),
-    type: ZoneType.flag,
-    userId: Zone.aiUserId,
-    source: Zone.modelSource,
-    dangerTag: 'Assault',
-    zoneProbability: 0.8,
-    voteIds: {'user-2': 'yes'});
+  id: 'ai-near',
+  center: north(200),
+  type: ZoneType.flag,
+  userId: Zone.aiUserId,
+  source: Zone.modelSource,
+  dangerTag: 'Assault',
+  zoneProbability: 0.8,
+  voteIds: {'user-2': 'yes'},
+);
 
 void main() {
   for (final theme in themes.entries) {
@@ -42,40 +44,45 @@ void main() {
       final semantics = tester.ensureSemantics();
       final settings = await loadSettings(darkMode: theme.value);
 
-      await tester.pumpWidget(app(
-        settings,
-        MapBottomBar(
-          userLocation: userAt(kigali),
-          dangerZones: [flag, prediction],
-          onSearch: () {},
-          onFlag: () {},
-          onSafePlaces: () {},
-          onProfile: () {},
-          body: Scaffold(
-            body: Stack(children: [
-              AlertsCarousel(
-                userLocation: userAt(kigali),
-                dangerZones: [flag, prediction],
-                onZoneSelected: (_) {},
-                userId: 'user-1',
+      await tester.pumpWidget(
+        app(
+          settings,
+          MapBottomBar(
+            userLocation: userAt(kigali),
+            dangerZones: [flag, prediction],
+            onSearch: () {},
+            onFlag: () {},
+            onSafePlaces: () {},
+            onProfile: () {},
+            body: Scaffold(
+              body: Stack(
+                children: [
+                  AlertsCarousel(
+                    userLocation: userAt(kigali),
+                    dangerZones: [flag, prediction],
+                    onZoneSelected: (_) {},
+                    userId: 'user-1',
+                  ),
+                  BottomBarBodyPadding(
+                    child: MapControls(
+                      attribution: const OsmAttribution(),
+                      controls: [
+                        PredictionsButton(
+                          predictionsShown: true,
+                          onPressed: () {},
+                          dark: theme.value,
+                        ),
+                        RecenterButton(onPressed: () {}, dark: theme.value),
+                      ],
+                      sos: SosButton(userLocation: userAt(kigali)),
+                    ),
+                  ),
+                ],
               ),
-              BottomBarBodyPadding(
-                child: MapControls(
-                  attribution: const OsmAttribution(),
-                  controls: [
-                    PredictionsButton(
-                        predictionsShown: true,
-                        onPressed: () {},
-                        dark: theme.value),
-                    RecenterButton(onPressed: () {}, dark: theme.value),
-                  ],
-                  sos: SosButton(userLocation: userAt(kigali)),
-                ),
-              ),
-            ]),
+            ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       await expectAccessibleLayout(tester);
@@ -84,10 +91,14 @@ void main() {
       expect(find.byTooltip(PredictionsButton.label), findsOneWidget);
       expect(find.byTooltip(RecenterButton.label), findsOneWidget);
       expect(find.bySemanticsLabel(SosButton.semanticLabel), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Alerts: 2 nearby zones')),
-          findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('OpenStreetMap contributors')),
-          findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Alerts: 2 nearby zones')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('OpenStreetMap contributors')),
+        findsOneWidget,
+      );
       // Each card is one button with its full text.
       expect(find.bySemanticsLabel(RegExp('Tap to')), findsWidgets);
 
@@ -98,8 +109,10 @@ void main() {
         'Profile',
         'Flag a place where you are',
       ]) {
-        expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(name)}')),
-            findsOneWidget);
+        expect(
+          find.bySemanticsLabel(RegExp('^${RegExp.escape(name)}')),
+          findsOneWidget,
+        );
       }
 
       for (final finder in [
@@ -117,38 +130,46 @@ void main() {
     });
   }
 
-  testWidgets('cards grow with the text size instead of clipping it',
-      (tester) async {
+  testWidgets('cards grow with the text size instead of clipping it', (
+    tester,
+  ) async {
     final heights = <double, double>{};
     for (final scale in [1.0, largeText]) {
-      await tester.pumpWidget(MediaQuery(
-        data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-        child: Builder(builder: (context) {
-          heights[scale] = AlertCard.heightFor(context);
-          return const SizedBox.shrink();
-        }),
-      ));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: Builder(
+            builder: (context) {
+              heights[scale] = AlertCard.heightFor(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
     }
     expect(heights[largeText]!, greaterThan(heights[1.0]!));
   });
 
-  testWidgets("the alerting zone's card glows and says how to silence it",
-      (tester) async {
+  testWidgets("the alerting zone's card glows and says how to silence it", (
+    tester,
+  ) async {
     usePhoneWithLargeText(tester);
     final semantics = tester.ensureSemantics();
     final settings = await loadSettings();
     NotificationManager.alertingZone.value = flag.id;
     addTearDown(() => NotificationManager.alertingZone.value = null);
-    await tester.pumpWidget(app(
-      settings,
-      Scaffold(
-        body: AlertsCarousel(
-          userLocation: userAt(kigali),
-          dangerZones: [prediction, flag],
-          userId: 'user-1',
+    await tester.pumpWidget(
+      app(
+        settings,
+        Scaffold(
+          body: AlertsCarousel(
+            userLocation: userAt(kigali),
+            dangerZones: [prediction, flag],
+            userId: 'user-1',
+          ),
         ),
       ),
-    ));
+    );
     await tester.pump();
 
     await expectAccessibleLayout(tester);
@@ -160,18 +181,21 @@ void main() {
   });
 
   for (final problem in LocationProblem.values) {
-    testWidgets('location page for ${problem.name} is readable on white',
-        (tester) async {
+    testWidgets('location page for ${problem.name} is readable on white', (
+      tester,
+    ) async {
       usePhoneWithLargeText(tester);
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(MaterialApp(
-        home: LocationUnavailable(
-          problem: problem,
-          backgroundColor: Colors.white,
-          onRetry: () {},
-          onTurnOnTracking: () {},
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LocationUnavailable(
+            problem: problem,
+            backgroundColor: Colors.white,
+            onRetry: () {},
+            onTurnOnTracking: () {},
+          ),
         ),
-      ));
+      );
 
       final title = tester.widget<Text>(find.byType(Text).first);
       expect(title.style?.color, isNot(Colors.white));
@@ -184,13 +208,13 @@ void main() {
     var retries = 0;
     var trackingOn = 0;
     Widget page(LocationProblem problem) => MaterialApp(
-          home: LocationUnavailable(
-            problem: problem,
-            backgroundColor: Colors.white,
-            onRetry: () => retries++,
-            onTurnOnTracking: () => trackingOn++,
-          ),
-        );
+      home: LocationUnavailable(
+        problem: problem,
+        backgroundColor: Colors.white,
+        onRetry: () => retries++,
+        onTurnOnTracking: () => trackingOn++,
+      ),
+    );
 
     await tester.pumpWidget(page(LocationProblem.noFix));
     await tester.tap(find.text('Try again'));

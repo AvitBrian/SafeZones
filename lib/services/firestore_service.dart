@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:safezones/models/zone_model.dart';
 import 'package:flutter/foundation.dart';
+
 import '../utils/app_config.dart';
 import '../utils/nearby_area.dart';
 import '../utils/time_of_day.dart';
@@ -17,13 +18,16 @@ class FirestoreService {
 
   /// Firestore orders a GeoPoint by latitude first, so the query can only
   /// bound latitude; longitude and distance are filtered here on the device.
-  Future<Map<String, dynamic>> fetchFlaggedZones(LatLng center, double radiusKm,
-      {DocumentSnapshot? lastDocument, int limit = pageSize}) async {
+  Future<Map<String, dynamic>> fetchFlaggedZones(
+    LatLng center,
+    double radiusKm, {
+    DocumentSnapshot? lastDocument,
+    int limit = pageSize,
+  }) async {
     final box = NearbyArea.boundingBox(center, radiusKm);
     Query query = _db
         .collection('flaggedZones')
-        .where('location',
-            isGreaterThanOrEqualTo: GeoPoint(box.minLat, -180))
+        .where('location', isGreaterThanOrEqualTo: GeoPoint(box.minLat, -180))
         .where('location', isLessThanOrEqualTo: GeoPoint(box.maxLat, 180))
         .orderBy('location');
 
@@ -47,8 +51,9 @@ class FirestoreService {
       }
     }
 
-    DocumentSnapshot? lastDoc =
-        snapshot.docs.isNotEmpty ? snapshot.docs.last : null;
+    DocumentSnapshot? lastDoc = snapshot.docs.isNotEmpty
+        ? snapshot.docs.last
+        : null;
     return {
       'zones': zones,
       'lastDocument': lastDoc,
@@ -57,13 +62,18 @@ class FirestoreService {
   }
 
   Future<List<Zone>> fetchAllFlaggedZones(
-      LatLng center, double radiusKm) async {
+    LatLng center,
+    double radiusKm,
+  ) async {
     final zones = <Zone>[];
     DocumentSnapshot? lastDocument;
     var read = 0;
     while (true) {
-      final page = await fetchFlaggedZones(center, radiusKm,
-          lastDocument: lastDocument);
+      final page = await fetchFlaggedZones(
+        center,
+        radiusKm,
+        lastDocument: lastDocument,
+      );
       zones.addAll(page['zones'] as List<Zone>);
       lastDocument = page['lastDocument'] as DocumentSnapshot?;
       read += pageSize;
@@ -77,12 +87,16 @@ class FirestoreService {
     return zones;
   }
 
-  Future<String> addFlaggedZone(LatLng position, String dangerTag, String userId,
-      {double? policeDistance,
-      double? hospitalDistance,
-      double? buildingDistance,
-      Map<String, dynamic>? weatherData,
-      String? roadType}) async {
+  Future<String> addFlaggedZone(
+    LatLng position,
+    String dangerTag,
+    String userId, {
+    double? policeDistance,
+    double? hospitalDistance,
+    double? buildingDistance,
+    Map<String, dynamic>? weatherData,
+    String? roadType,
+  }) async {
     try {
       final double safePoliceDistance = policeDistance ?? 0.0;
       final double safeHospitalDistance = hospitalDistance ?? 0.0;
@@ -91,8 +105,10 @@ class FirestoreService {
       final docRef = _db.collection('flaggedZones').doc();
       final timeOfDay = timeOfDayFor(kigaliTime());
 
-      debugPrint('About to save flag - police: $safePoliceDistance, '
-          'hospital: $safeHospitalDistance, building: $safeBuildingDistance');
+      debugPrint(
+        'About to save flag - police: $safePoliceDistance, '
+        'hospital: $safeHospitalDistance, building: $safeBuildingDistance',
+      );
 
       final Map<String, dynamic> zoneData = {
         'latitude': position.latitude,
@@ -132,8 +148,9 @@ class FirestoreService {
 
       // Removed flags no longer count as the user's flags.
       return snapshot.docs
-          .where((doc) =>
-              (doc.data() as Map<String, dynamic>?)?['hidden'] != true)
+          .where(
+            (doc) => (doc.data() as Map<String, dynamic>?)?['hidden'] != true,
+          )
           .length;
     } catch (e) {
       debugPrint('Error counting user flags: $e');
@@ -143,9 +160,9 @@ class FirestoreService {
 
   /// The security rules let the owner add exactly these, with the server time.
   static Map<String, dynamic> get _hiddenFields => {
-        'hidden': true,
-        'hiddenAt': FieldValue.serverTimestamp(),
-      };
+    'hidden': true,
+    'hiddenAt': FieldValue.serverTimestamp(),
+  };
 
   Future<void> hideFlag(String zoneId) async {
     await _db.collection('flaggedZones').doc(zoneId).update(_hiddenFields);

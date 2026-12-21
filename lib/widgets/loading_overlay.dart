@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart' as lottie;
+
 import '../theme/app_colors.dart';
 
 class LoadingOverlay extends StatelessWidget {

@@ -4,7 +4,9 @@ extension MapProviderLocation on MapProvider {
   /// When the position cannot be read, [locationProblem] says why and the map
   /// screen shows what to do instead of the map.
   Future<void> checkLocationPermissions(
-      SettingsProvider settings, BuildContext context) async {
+    SettingsProvider settings,
+    BuildContext context,
+  ) async {
     _settings = settings;
     if (_checkingLocation) return;
     _checkingLocation = true;
@@ -28,8 +30,9 @@ extension MapProviderLocation on MapProvider {
       _locationProblem = null;
       _currentPosition = position;
 
-      final loaded =
-          await _loadZones(LatLng(position.latitude, position.longitude));
+      final loaded = await _loadZones(
+        LatLng(position.latitude, position.longitude),
+      );
       if (!loaded && context.mounted) {
         openSnackBar(
           context,
@@ -73,14 +76,21 @@ extension MapProviderLocation on MapProvider {
     _locationProblem = problem;
   }
 
-  void _checkProximityToDangerZones(Position position,
-      SettingsProvider settings, BuildContext context) async {
+  void _checkProximityToDangerZones(
+    Position position,
+    SettingsProvider settings,
+    BuildContext context,
+  ) async {
     await updateMap(settings);
 
-    final visible = ZoneQueries.visibleZones(_zones,
-        showAiPredictions: settings.showAiPredictions);
+    final visible = ZoneQueries.visibleZones(
+      _zones,
+      showAiPredictions: settings.showAiPredictions,
+    );
     final closest = ZoneQueries.closestZone(
-        visible, LatLng(position.latitude, position.longitude));
+      visible,
+      LatLng(position.latitude, position.longitude),
+    );
     final inDangerZone = closest?.inside ?? false;
 
     if (closest != null && closest.edgeDistance <= settings.alertRadius) {

@@ -14,17 +14,17 @@ LatLng north(double metres) =>
     LatLng(kigali.latitude + metres / 111195.0, kigali.longitude);
 
 Position userAt(LatLng point) => Position.fromMap({
-      'latitude': point.latitude,
-      'longitude': point.longitude,
-      'timestamp': DateTime(2025, 1, 1).millisecondsSinceEpoch,
-      'accuracy': 5.0,
-      'altitude': 0.0,
-      'altitude_accuracy': 0.0,
-      'heading': 0.0,
-      'heading_accuracy': 0.0,
-      'speed': 0.0,
-      'speed_accuracy': 0.0,
-    });
+  'latitude': point.latitude,
+  'longitude': point.longitude,
+  'timestamp': DateTime(2025, 1, 1).millisecondsSinceEpoch,
+  'accuracy': 5.0,
+  'altitude': 0.0,
+  'altitude_accuracy': 0.0,
+  'heading': 0.0,
+  'heading_accuracy': 0.0,
+  'speed': 0.0,
+  'speed_accuracy': 0.0,
+});
 
 /// A 360-wide phone with system text at [largeText].
 void usePhoneWithLargeText(WidgetTester tester, {double height = 800}) {
@@ -61,8 +61,11 @@ Widget app(SettingsProvider settings, Widget child) {
 
 /// Tap targets: 48 x 48 on Android, 44 x 44 on iOS.
 Future<void> expectAccessibleLayout(WidgetTester tester) async {
-  expect(tester.takeException(), isNull,
-      reason: 'no overflow at ${largeText}x text');
+  expect(
+    tester.takeException(),
+    isNull,
+    reason: 'no overflow at ${largeText}x text',
+  );
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
 }

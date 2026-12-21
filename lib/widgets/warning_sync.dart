@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../providers/map_provider.dart';
 import '../theme/app_colors.dart';
 import 'notification_manager.dart';
@@ -25,8 +26,7 @@ void syncWarningBanner(BuildContext context, MapProvider mapProvider) {
         },
         zoneId: mapProvider.notifiedZoneId,
       );
-    } else if (!mapProvider.isWarningActive &&
-        NotificationManager.isShowing) {
+    } else if (!mapProvider.isWarningActive && NotificationManager.isShowing) {
       NotificationManager.hide();
     }
   });

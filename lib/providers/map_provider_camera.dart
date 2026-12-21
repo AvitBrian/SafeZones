@@ -14,8 +14,11 @@ extension MapProviderCamera on MapProvider {
     _cameraZoom = zoom;
   }
 
-  Future<void> _moveCamera(LatLng target, double zoom,
-      {double? bearing}) async {
+  Future<void> _moveCamera(
+    LatLng target,
+    double zoom, {
+    double? bearing,
+  }) async {
     final controller = _mapController;
     if (controller == null) return;
     try {
@@ -30,15 +33,19 @@ extension MapProviderCamera on MapProvider {
     final position = _currentPosition;
     if (position == null) return;
     await _moveCamera(
-        LatLng(position.latitude, position.longitude), SafeMap.userZoom);
+      LatLng(position.latitude, position.longitude),
+      SafeMap.userZoom,
+    );
   }
 
   /// The logo: in close on the user, then out to see the area around.
   Future<void> toggleZoom() async {
     final position = _currentPosition;
     if (position == null) return;
-    await _moveCamera(LatLng(position.latitude, position.longitude),
-        (_cameraZoom ?? 0) > 17 ? SafeMap.areaZoom : SafeMap.userZoom);
+    await _moveCamera(
+      LatLng(position.latitude, position.longitude),
+      (_cameraZoom ?? 0) > 17 ? SafeMap.areaZoom : SafeMap.userZoom,
+    );
   }
 
   Future<void> centerOnZone(Zone zone, ZoneType zonetype) async {
@@ -56,22 +63,25 @@ extension MapProviderCamera on MapProvider {
     final position = _currentPosition;
     if (position == null) return false;
 
-    final aiZones = ZoneQueries.visibleZones(_zones,
-            showAiPredictions: settings.showAiPredictions)
-        .where((z) => z.isAiPrediction)
-        .toList();
+    final aiZones = ZoneQueries.visibleZones(
+      _zones,
+      showAiPredictions: settings.showAiPredictions,
+    ).where((z) => z.isAiPrediction).toList();
     if (aiZones.isEmpty) return false;
 
     final closest = ZoneQueries.rankByDistance(
-            aiZones, LatLng(position.latitude, position.longitude))
-        .first;
+      aiZones,
+      LatLng(position.latitude, position.longitude),
+    ).first;
     centerOnZone(closest, closest.type);
     return true;
   }
 
   /// Whatever their time of day.
-  bool get hasUnexpiredPredictions => _zones.any((zone) =>
-      zone.isAiPrediction &&
-      zone.source == Zone.modelSource &&
-      !zone.isExpired());
+  bool get hasUnexpiredPredictions => _zones.any(
+    (zone) =>
+        zone.isAiPrediction &&
+        zone.source == Zone.modelSource &&
+        !zone.isExpired(),
+  );
 }

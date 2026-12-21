@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../utils/constants.dart';
 
 class PrivacyPolicySheet {
   static Future<void> show(BuildContext context) async {
     try {
-      final content =
-          await rootBundle.loadString('assets/texts/privacy_policy.txt');
+      final content = await rootBundle.loadString(
+        'assets/texts/privacy_policy.txt',
+      );
 
       if (context.mounted) {
         showModalBottomSheet(
@@ -22,8 +24,9 @@ class PrivacyPolicySheet {
               return Container(
                 decoration: BoxDecoration(
                   color: MyConstants.primaryColor.withValues(alpha: 0.65),
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(25)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(25),
+                  ),
                 ),
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -41,9 +44,10 @@ class PrivacyPolicySheet {
                     const Text(
                       'Privacy Policy',
                       style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold),
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 15),
                     Expanded(
@@ -61,8 +65,10 @@ class PrivacyPolicySheet {
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Close',
-                          style: TextStyle(color: Colors.white)),
+                      child: const Text(
+                        'Close',
+                        style: TextStyle(color: Colors.white),
+                      ),
                     ),
                   ],
                 ),

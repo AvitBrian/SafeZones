@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart' show LatLng;
+
 import 'zone_model.dart';
 
 class ZoneQueries {
@@ -9,8 +10,11 @@ class ZoneQueries {
         now.difference(created) <= Duration(days: maxAgeDays);
   }
 
-  static List<Zone> visibleZones(List<Zone> zones,
-      {required bool showAiPredictions, DateTime? now}) {
+  static List<Zone> visibleZones(
+    List<Zone> zones, {
+    required bool showAiPredictions,
+    DateTime? now,
+  }) {
     final time = now ?? DateTime.now();
     return zones.where((zone) {
       if (!zone.isAiPrediction) return true;
@@ -21,14 +25,19 @@ class ZoneQueries {
 
   static List<Zone> rankByDistance(List<Zone> zones, LatLng position) {
     final ranked = List<Zone>.from(zones);
-    ranked.sort((a, b) =>
-        a.edgeDistanceFrom(position).compareTo(b.edgeDistanceFrom(position)));
+    ranked.sort(
+      (a, b) =>
+          a.edgeDistanceFrom(position).compareTo(b.edgeDistanceFrom(position)),
+    );
     return ranked;
   }
 
   /// The one rule for the alert badge, the alert list and the carousel.
   static List<Zone> zonesWithinAlertRadius(
-      List<Zone> zones, LatLng position, double alertRadius) {
+    List<Zone> zones,
+    LatLng position,
+    double alertRadius,
+  ) {
     return rankByDistance(
       zones.where((z) => z.edgeDistanceFrom(position) <= alertRadius).toList(),
       position,
@@ -37,7 +46,9 @@ class ZoneQueries {
 
   /// Measured to the zone's edge, so a large zone is close once its border is.
   static ({Zone zone, double edgeDistance, bool inside})? closestZone(
-      List<Zone> zones, LatLng position) {
+    List<Zone> zones,
+    LatLng position,
+  ) {
     Zone? closest;
     double closestEdge = double.infinity;
     bool inside = false;

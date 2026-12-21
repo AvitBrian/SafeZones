@@ -34,24 +34,32 @@ void main() {
 
     test('keeps zones inside the circle', () {
       expect(
-          NearbyArea.isWithinRadius(
-              at(kigali.latitude + 0.03, kigali.longitude), kigali, 5),
-          isTrue);
+        NearbyArea.isWithinRadius(
+          at(kigali.latitude + 0.03, kigali.longitude),
+          kigali,
+          5,
+        ),
+        isTrue,
+      );
     });
 
     test('drops the corners of the box and far-away longitudes', () {
       final box = NearbyArea.boundingBox(kigali, 5);
       // The corner of the box is about 7 km away.
       expect(
-          NearbyArea.isWithinRadius(
-              at(box.maxLat, box.maxLng), kigali, 5),
-          isFalse);
+        NearbyArea.isWithinRadius(at(box.maxLat, box.maxLng), kigali, 5),
+        isFalse,
+      );
       // Same latitude, other side of the world: inside the latitude band
       // the query reads, but must not be shown as nearby.
       expect(
-          NearbyArea.isWithinRadius(
-              at(kigali.latitude, kigali.longitude - 100), kigali, 5),
-          isFalse);
+        NearbyArea.isWithinRadius(
+          at(kigali.latitude, kigali.longitude - 100),
+          kigali,
+          5,
+        ),
+        isFalse,
+      );
     });
   });
 }

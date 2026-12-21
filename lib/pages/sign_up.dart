@@ -24,7 +24,8 @@ class SignUpForm extends StatefulWidget {
 class _SignUpFormState extends State<SignUpForm> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
 
@@ -87,13 +88,21 @@ class _SignUpFormState extends State<SignUpForm> {
           openSnackBar(context, "Failed to save user data", Colors.red);
         }
       } else {
-        openSnackBar(context, authProvider.errorMessage ?? "Sign up failed", Colors.red);
+        openSnackBar(
+          context,
+          authProvider.errorMessage ?? "Sign up failed",
+          Colors.red,
+        );
       }
     }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.md),
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
       child: Form(
         key: _formKey,
         child: Column(
@@ -111,8 +120,10 @@ class _SignUpFormState extends State<SignUpForm> {
               icon: const Icon(AppIcons.personOutline),
               controller: _usernameController,
               validator: (value) {
-                if (value == null || value.isEmpty) return 'Please enter a username';
-                if (value.length < 3) return 'Username must be at least 3 characters';
+                if (value == null || value.isEmpty)
+                  return 'Please enter a username';
+                if (value.length < 3)
+                  return 'Username must be at least 3 characters';
                 return null;
               },
             ),
@@ -122,8 +133,10 @@ class _SignUpFormState extends State<SignUpForm> {
               icon: const Icon(AppIcons.email),
               controller: _emailController,
               validator: (value) {
-                if (value == null || value.isEmpty) return 'Please enter an email';
-                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                if (value == null || value.isEmpty)
+                  return 'Please enter an email';
+                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                    .hasMatch(value)) {
                   return 'Please enter a valid email';
                 }
                 return null;
@@ -135,7 +148,8 @@ class _SignUpFormState extends State<SignUpForm> {
               icon: const Icon(AppIcons.place),
               controller: _locationController,
               validator: (value) {
-                if (value == null || value.isEmpty) return 'Please enter your location';
+                if (value == null || value.isEmpty)
+                  return 'Please enter your location';
                 return null;
               },
             ),
@@ -144,8 +158,10 @@ class _SignUpFormState extends State<SignUpForm> {
               hintText: "Password",
               controller: _passwordController,
               validator: (value) {
-                if (value == null || value.isEmpty) return 'Please enter a password';
-                if (value.length < 6) return 'Password must be at least 6 characters';
+                if (value == null || value.isEmpty)
+                  return 'Please enter a password';
+                if (value.length < 6)
+                  return 'Password must be at least 6 characters';
                 return null;
               },
             ),
@@ -154,8 +170,10 @@ class _SignUpFormState extends State<SignUpForm> {
               hintText: "Confirm Password",
               controller: _confirmPasswordController,
               validator: (value) {
-                if (value == null || value.isEmpty) return 'Please confirm your password';
-                if (value != _passwordController.text) return 'Passwords do not match';
+                if (value == null || value.isEmpty)
+                  return 'Please confirm your password';
+                if (value != _passwordController.text)
+                  return 'Passwords do not match';
                 return null;
               },
             ),

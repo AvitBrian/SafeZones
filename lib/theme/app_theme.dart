@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_text_styles.dart';
@@ -48,23 +49,32 @@ class AppTheme {
     const size = Size(64, AppSizes.minTapTarget);
     return theme.copyWith(
       filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(shape: button, minimumSize: size)),
+        style: FilledButton.styleFrom(shape: button, minimumSize: size),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(shape: button, minimumSize: size)),
+        style: ElevatedButton.styleFrom(shape: button, minimumSize: size),
+      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(shape: button, minimumSize: size)),
+        style: OutlinedButton.styleFrom(shape: button, minimumSize: size),
+      ),
       textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(shape: button)),
+        style: TextButton.styleFrom(shape: button),
+      ),
       dialogTheme: const DialogThemeData(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.panel)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.panel),
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.sheet)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.sheet),
+      ),
       chipTheme: theme.chipTheme.copyWith(
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.small)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
+      ),
       snackBarTheme: const SnackBarThemeData(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.card)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.card),
+      ),
       cardTheme: const CardThemeData(
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.panel)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.panel),
+      ),
     );
   }
 
@@ -99,17 +109,20 @@ class AppTheme {
       useMaterial3: true,
       fontFamily: appFont ? fontFamily : null,
     );
-    return shapes(ThemeData(
-      colorScheme: scheme,
-      useMaterial3: true,
-      fontFamily: appFont ? fontFamily : null,
-      scaffoldBackgroundColor: AppColors.background(dark),
-      textTheme: textTheme(base.textTheme),
-      primaryTextTheme: textTheme(base.primaryTextTheme),
-      // One-line rows stay 48 high, the minimum tap target.
-      listTileTheme: const ListTileThemeData(
-          visualDensity: VisualDensity(vertical: -2)),
-    ));
+    return shapes(
+      ThemeData(
+        colorScheme: scheme,
+        useMaterial3: true,
+        fontFamily: appFont ? fontFamily : null,
+        scaffoldBackgroundColor: AppColors.background(dark),
+        textTheme: textTheme(base.textTheme),
+        primaryTextTheme: textTheme(base.primaryTextTheme),
+        // One-line rows stay 48 high, the minimum tap target.
+        listTileTheme: const ListTileThemeData(
+          visualDensity: VisualDensity(vertical: -2),
+        ),
+      ),
+    );
   }
 
   /// Dialogs, sheets and onboarding use the dark theme in both modes, to

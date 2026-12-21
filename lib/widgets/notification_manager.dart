@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safezones/providers/settings_provider.dart';
@@ -48,8 +49,9 @@ class NotificationManager {
       _audioPlayer.stop();
       hide();
 
-      _snoozedNotifications[zoneId] =
-          DateTime.now().add(const Duration(minutes: _snoozeMinutes));
+      _snoozedNotifications[zoneId] = DateTime.now().add(
+        const Duration(minutes: _snoozeMinutes),
+      );
 
       _snoozeTimer?.cancel();
       _snoozeTimer = Timer(const Duration(minutes: _snoozeMinutes), () {

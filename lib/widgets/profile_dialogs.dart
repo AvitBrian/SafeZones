@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/settings_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 
 void showUpdateLocationDialog(BuildContext context, AuthService authProvider) {
-  final settingsProvider =
-      Provider.of<SettingsProvider>(context, listen: false);
+  final settingsProvider = Provider.of<SettingsProvider>(
+    context,
+    listen: false,
+  );
   final dark = settingsProvider.darkMode;
   TextEditingController locationController = TextEditingController();
 
