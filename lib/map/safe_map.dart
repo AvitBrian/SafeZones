@@ -17,6 +17,7 @@ class SafeMap extends StatelessWidget {
 
   final MapBackend backend;
   final LatLng initialCenter;
+  final double initialZoom;
   final List<SafeMapMarker> markers;
   final List<SafeMapCircle> circles;
 
@@ -27,6 +28,10 @@ class SafeMap extends StatelessWidget {
 
   /// Google Maps only: keep the tilted 3D view (see [GoogleSafeMap]).
   final bool locked3d;
+
+  /// Google Maps only: false keeps the map still under the website's landing
+  /// page, since its web element gets pointer events even under Flutter's.
+  final bool interactive;
 
   final ValueChanged<SafeMapController> onMapReady;
   final ValueChanged<LatLng> onLongPress;
@@ -39,12 +44,14 @@ class SafeMap extends StatelessWidget {
     super.key,
     required this.backend,
     required this.initialCenter,
+    this.initialZoom = userZoom,
     required this.markers,
     required this.circles,
     this.polygons = const [],
     this.polylines = const [],
     required this.darkMode,
     this.locked3d = false,
+    this.interactive = true,
     required this.onMapReady,
     required this.onLongPress,
     this.onCameraMove,
@@ -58,13 +65,14 @@ class SafeMap extends StatelessWidget {
       return GoogleSafeMap(
         key: const ValueKey(MapBackend.google),
         initialCenter: initialCenter,
-        initialZoom: userZoom,
+        initialZoom: initialZoom,
         markers: markers,
         circles: circles,
         polygons: polygons,
         polylines: polylines,
         darkMode: darkMode,
         locked3d: locked3d,
+        interactive: interactive,
         onMapReady: onMapReady,
         onLongPress: onLongPress,
         onCameraMove: onCameraMove,
@@ -74,7 +82,7 @@ class SafeMap extends StatelessWidget {
     return OsmSafeMap(
       key: const ValueKey(MapBackend.openStreetMap),
       initialCenter: initialCenter,
-      initialZoom: userZoom,
+      initialZoom: initialZoom,
       markers: markers,
       circles: circles,
       polygons: polygons,

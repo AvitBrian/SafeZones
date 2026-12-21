@@ -10,7 +10,6 @@ import logging
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
-from typing import List, Optional
 
 import pandas as pd
 
@@ -27,8 +26,8 @@ MAX_GAP = pd.Timedelta(hours=3)
 class Forecast:
     """Forecast weather descriptions at UTC times, oldest first."""
 
-    times: List[pd.Timestamp] = field(default_factory=list)
-    descriptions: List[str] = field(default_factory=list)
+    times: list[pd.Timestamp] = field(default_factory=list)
+    descriptions: list[str] = field(default_factory=list)
 
     @classmethod
     def from_json(cls, data: dict) -> Forecast:
@@ -41,7 +40,7 @@ class Forecast:
         entries.sort()
         return cls([t for t, _ in entries], [d for _, d in entries])
 
-    def at(self, stamp: pd.Timestamp) -> Optional[str]:
+    def at(self, stamp: pd.Timestamp) -> str | None:
         if not self.times:
             return None
         stamp = pd.Timestamp(stamp).tz_convert("UTC")
@@ -52,8 +51,8 @@ class Forecast:
         return self.descriptions[best]
 
 
-def fetch_forecast(api_key: Optional[str], lat: float = KIGALI[0], lon: float = KIGALI[1],
-                   timeout: float = 20.0) -> Optional[Forecast]:
+def fetch_forecast(api_key: str | None, lat: float = KIGALI[0], lon: float = KIGALI[1],
+                   timeout: float = 20.0) -> Forecast | None:
     if not api_key:
         log.info("No OPENWEATHER_API_KEY; predictions use the recent weather")
         return None

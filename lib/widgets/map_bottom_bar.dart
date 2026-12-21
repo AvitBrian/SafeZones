@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
 
@@ -14,11 +13,12 @@ import '../theme/app_spacing.dart';
 import '../utils/snack_bar.dart';
 import 'alerts_sheet.dart';
 
+/// [dangerZones] are the zones already filtered by the settings.
 class MapBottomBar extends StatelessWidget {
   final Widget body;
   final BottomBarController? controller;
   final ValueChanged<bool>? onVisibilityChanged;
-  final Position? userLocation;
+  final LatLng userLocation;
   final List<Zone> dangerZones;
   final void Function(Zone zone)? onZoneSelected;
   final VoidCallback onSearch;
@@ -28,7 +28,7 @@ class MapBottomBar extends StatelessWidget {
   final Widget profileIcon;
 
   final List<Hazard> hazards;
-  final LatLng? hazardsFrom;
+  final LatLng hazardsFrom;
   final void Function(Hazard hazard)? onHazardSelected;
 
   const MapBottomBar({
@@ -45,7 +45,7 @@ class MapBottomBar extends StatelessWidget {
     this.profileIcon = const Icon(AppIcons.person),
     this.onZoneSelected,
     this.hazards = const [],
-    this.hazardsFrom,
+    required this.hazardsFrom,
     this.onHazardSelected,
   });
 
@@ -53,24 +53,26 @@ class MapBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
     final dark = settings.darkMode;
-    final nearby = _nearbyZones(settings);
+    final nearby = ZoneQueries.zonesWithinAlertRadius(
+      dangerZones,
+      userLocation,
+      settings.alertRadius,
+    );
 
     void openAlerts() {
-      final at = userLocation;
-      final near = at == null ? null : LatLng(at.latitude, at.longitude);
-      final hazardsNear = nearbyHazards(hazards, hazardsFrom ?? near);
-      if (at == null || (nearby.isEmpty && hazardsNear.isEmpty)) {
+      final hazardsNear = nearbyHazards(hazards, hazardsFrom);
+      if (nearby.isEmpty && hazardsNear.isEmpty) {
         openSnackBar(
           context,
           'No alerts within ${settings.alertRadius.round()} m of you',
-          AppColors.success,
+          ToastificationType.success,
         );
         return;
       }
       showAlertsSheet(
         context,
         nearbyZones: nearby,
-        user: near!,
+        user: userLocation,
         hazards: hazardsNear,
         hazardsFrom: hazardsFrom,
         onZoneSelected: onZoneSelected,
@@ -144,19 +146,6 @@ class MapBottomBar extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  List<Zone> _nearbyZones(SettingsProvider settings) {
-    final at = userLocation;
-    if (at == null) return const [];
-    final shown = settings.showAiPredictions
-        ? dangerZones
-        : dangerZones.where((zone) => !zone.isAiPrediction).toList();
-    return ZoneQueries.zonesWithinAlertRadius(
-      shown,
-      LatLng(at.latitude, at.longitude),
-      settings.alertRadius,
     );
   }
 }

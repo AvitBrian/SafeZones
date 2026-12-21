@@ -7,12 +7,6 @@
 
 A Flutter app for Android, iOS and the web that warns you about dangerous places around you in Kigali, Rwanda. People flag spots on the map, nearby flags become danger zones, a model predicts others, and the app alerts you when you get close.
 
-<!-- <p>
-  <img src="docs/screenshots/signup.png" alt="Sign-up screen" width="200"/>
-  <img src="docs/screenshots/ai.png" alt="Map with a predicted danger zone and the alert carousel" width="200"/>
-  <img src="docs/screenshots/flag.png" alt="Flagging a place on the map" width="200"/>
-</p> -->
-
 <p>
   <img src="docs/screenshots/ios-alerts.png" alt="iPhone: map with flags and a busy bus park alert" width="200"/>
   <img src="docs/screenshots/ios-safe-places.png" alt="iPhone: nearby hospitals and police stations" width="200"/>
@@ -34,7 +28,7 @@ The predictions are a research prototype, not a safety guarantee.
 
 ## Run it
 
-Needs Flutter 3.29 or newer and a Firebase project with Authentication (email and Google) and Firestore.
+Needs Flutter 3.47 or newer (Dart 3.14) and a Firebase project with Authentication (email and Google) and Firestore.
 
 ```bash
 git clone https://github.com/AvitBrian/SafeZones.git
@@ -58,7 +52,7 @@ Run the tests with `flutter test`. The prediction service is in [server/](server
 
 ## Website
 
-The same app runs in the browser at [avitbrian.github.io/SafeZones](https://avitbrian.github.io/SafeZones/), with the same Firebase sign-in and data; flags from it are saved with `platform: "web"`. It uses OpenStreetMap for the map, places and walking routes, the map stays north-up (browsers have no compass), and the emergency contact is typed in. GitHub Actions builds and publishes it on every push to `main` ([website.yml](.github/workflows/website.yml)).
+The same app runs in the browser at [avitbrian.github.io/SafeZones](https://avitbrian.github.io/SafeZones/), with the same Firebase sign-in and data; flags from it are saved with `platform: "web"`. Signed-out visitors see a landing page over the live map, which turns slowly round Kigali; signing in opens the app on that same map. It uses OpenStreetMap for places and walking routes, and Google's 3D map (step 5) unless OpenStreetMap is chosen in *Settings → Map provider*. The map stays north-up (browsers have no compass), and the emergency contact is typed in. GitHub Actions builds and publishes it on every push to `main` ([website.yml](.github/workflows/website.yml)).
 
 To set it up once:
 
@@ -66,7 +60,7 @@ To set it up once:
 2. In the repo's *Settings → Secrets and variables → Actions → Variables*, add `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID` and `FIREBASE_MESSAGING_SENDER_ID` from that web app (`FIRESTORE_PROJECT` is already there).
 3. In *Settings → Pages*, set the source to *GitHub Actions*.
 4. Deploy the updated rules: `firebase deploy --only firestore:rules`.
-5. For Google Maps (optional): enable billing and the Maps JavaScript API, then add a browser key limited to `https://avitbrian.github.io/*` as `GOOGLE_MAPS_WEB_KEY`, and a JavaScript vector map ID as `GOOGLE_MAPS_MAP_ID` for 3D buildings. Choose it in *Settings → Map provider*.
+5. For Google Maps (the build fails without the key): enable billing and the Maps JavaScript API, then add a browser key limited to `https://avitbrian.github.io/*` as the variable `GOOGLE_MAPS_WEB_KEY`, and a JavaScript vector map ID as the variable `GOOGLE_MAPS_MAP_ID` for 3D buildings.
 
 To run it locally: `flutter run -d chrome --dart-define-from-file=config/keys.json`, with the same three values in `config/keys.json`.
 

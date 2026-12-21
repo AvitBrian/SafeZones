@@ -9,8 +9,10 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:lottie/lottie.dart' as lottie;
 import 'package:provider/provider.dart';
 
+import '../map/google_safe_map.dart';
 import '../map/map_backend.dart';
 import '../map/safe_map.dart';
+import '../map/safe_map_controller.dart';
 import '../map/zone_map_items.dart';
 import '../services/hazard_source.dart' show HazardPart;
 import '../models/hazard.dart';
@@ -26,8 +28,11 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/app_theme.dart';
 import '../utils/route_observer.dart';
+import '../utils/distance_text.dart';
+import '../utils/geo.dart';
 import '../utils/snack_bar.dart';
 import '../utils/time_of_day.dart';
+import '../utils/wide_layout.dart';
 import '../widgets/alert_carousel.dart';
 import '../widgets/glass.dart';
 import '../widgets/map_controls.dart';
@@ -48,18 +53,10 @@ import '../widgets/profile_avatar.dart';
 import '../utils/next_screen.dart';
 import '../widgets/top_panel.dart';
 import '../widgets/notification_manager.dart';
-import '../widgets/warning_sync.dart';
+import 'landing_screen.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
-
-  /// The website on a computer screen floats its panels over a full map;
-  /// phones and narrow windows keep the app's layout.
-  static bool wideLayout(Size size, {bool web = kIsWeb}) =>
-      web && size.width >= 960;
-
-  /// Width of the cards down the left side of the wide layout.
-  static const double wideCardWidth = 400;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -68,11 +65,17 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> with RouteAware {
   bool _showLottie = false;
   bool _mapInitialized = false;
-  SettingsProvider? _settings;
-  DevSettings? _dev;
-  MapProvider? _mapProvider;
-  bool? _tracking;
-  int? _flagAge;
+  late final SettingsProvider _settings;
+  late final DevSettings _dev;
+  late final MapProvider _mapProvider;
+  late final AuthService _auth;
+  late bool _signedIn;
+  // Moves the map between the website's landing layout and the app's.
+  final _mapKey = GlobalKey();
+  bool _centredOnUser = false;
+  late bool _tracking;
+  late int _flagAge;
+  bool _started = false;
   MapBackend? _backend;
   // Another page (such as Settings) is on top.
   bool _covered = false;
@@ -87,101 +90,121 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
   int _fingers = 0;
   bool _searching = false;
   bool _placesOpen = true;
-  bool _flagHint = true;
-  late final Timer _flagHintTimer;
+  final _flagTip = GlobalKey<TooltipState>();
+  Timer? _flagTipTimer;
 
-  bool get _wide => MapScreen.wideLayout(MediaQuery.sizeOf(context));
+  bool get _wide => wideLayout(MediaQuery.sizeOf(context));
 
   @override
   void initState() {
     super.initState();
-    _initializeMap();
     NotificationManager.alertingZone.addListener(_onAlert);
-    _flagHintTimer = Timer(
-      const Duration(seconds: 8),
-      () => setState(() => _flagHint = false),
-    );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Runs more than once; keep the reference so dispose needn't use context.
-    final settings = Provider.of<SettingsProvider>(context, listen: false);
-    if (!identical(settings, _settings)) {
-      _settings?.removeListener(_onSettingsChanged);
-      _settings = settings;
-      _tracking = settings.locationTracking;
-      _flagAge = settings.flagMaxAgeDays;
-      settings.addListener(_onSettingsChanged);
-    }
-    _mapProvider = Provider.of<MapProvider>(context, listen: false);
-    final dev = Provider.of<DevSettings>(context, listen: false);
-    if (!identical(dev, _dev)) {
-      _dev?.removeListener(_onTestLocationChanged);
-      _dev = dev..addListener(_onTestLocationChanged);
-    }
-    final route = ModalRoute.of(context);
-    if (route != null) routeObserver.subscribe(this, route);
+    routeObserver.subscribe(this, ModalRoute.of(context)!);
+    if (_started) return;
+    _started = true;
+    _settings = context.read<SettingsProvider>()
+      ..addListener(_onSettingsChanged);
+    _tracking = _settings.locationTracking;
+    _flagAge = _settings.flagMaxAgeDays;
+    _dev = context.read<DevSettings>()..addListener(_onTestLocationChanged);
+    _mapProvider = context.read<MapProvider>()..addListener(_onMapChanged);
+    _auth = context.read<AuthService>()..addListener(_onAuthChanged);
+    _signedIn = _auth.isSignedIn;
+    if (!_signedIn) return;
+    // The check notifies listeners at once, which is not allowed during build.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _mapProvider.checkLocationPermissions(context),
+    );
   }
 
   @override
   void didPushNext() => _covered = true;
 
   @override
-  void didPopNext() {
-    // Rebuild so a map provider chosen in Settings takes effect.
-    if (mounted) setState(() => _covered = false);
-  }
+  void didPopNext() => setState(() => _covered = false);
 
   @override
   void dispose() {
     routeObserver.unsubscribe(this);
-    _dev?.removeListener(_onTestLocationChanged);
-    _settings?.removeListener(_onSettingsChanged);
-    _mapProvider?.clearMapController();
+    _dev.removeListener(_onTestLocationChanged);
+    _settings.removeListener(_onSettingsChanged);
+    _auth.removeListener(_onAuthChanged);
+    _mapProvider
+      ..removeListener(_onMapChanged)
+      ..clearMapController();
     NotificationManager.alertingZone.removeListener(_onAlert);
     _barTimer?.cancel();
-    _flagHintTimer.cancel();
+    _flagTipTimer?.cancel();
     _bar.dispose();
     super.dispose();
   }
 
-  void _onTestLocationChanged() {
-    final settings = _settings;
-    if (!mounted || settings == null) return;
-    Provider.of<MapProvider>(
-      context,
-      listen: false,
-    ).checkLocationPermissions(settings, context);
+  void _onTestLocationChanged() =>
+      _mapProvider.checkLocationPermissions(context);
+
+  /// The website keeps this screen while signed out, with the landing page
+  /// over the map, and asks for the location only after sign-in.
+  void _onAuthChanged() {
+    if (_auth.isSignedIn == _signedIn) return;
+    _signedIn = _auth.isSignedIn;
+    _centredOnUser = false;
+    if (_signedIn) {
+      _mapProvider.checkLocationPermissions(context);
+    } else {
+      _mapProvider.signOut();
+    }
+  }
+
+  bool get _ready =>
+      _auth.isSignedIn &&
+      _mapProvider.currentPosition != null &&
+      _mapProvider.firebaseDataLoaded;
+
+  void _onMapReady(SafeMapController controller) {
+    _mapProvider.setMapController(controller);
+    setState(() => _mapInitialized = true);
+    _onMapChanged();
+  }
+
+  /// The website's map is made on Kigali and turns under the landing page,
+  /// so once the app shows, it moves to the user at the map's own bearing.
+  void _onMapChanged() {
+    if (_centredOnUser || !_mapInitialized || !_ready) return;
+    _centredOnUser = true;
+    _mapProvider.centerOnUser(
+      bearing: _backend == MapBackend.google ? GoogleSafeMap.bearing : 0,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showFlagTip());
   }
 
   void _onSettingsChanged() {
-    final settings = _settings;
-    if (!mounted || settings == null) return;
-    final mapProvider = Provider.of<MapProvider>(context, listen: false);
-    if (_tracking != settings.locationTracking) {
-      _tracking = settings.locationTracking;
-      mapProvider.checkLocationPermissions(settings, context);
+    if (_tracking != _settings.locationTracking) {
+      _tracking = _settings.locationTracking;
+      _mapProvider.checkLocationPermissions(context);
     }
-    if (_flagAge != settings.flagMaxAgeDays) {
-      _flagAge = settings.flagMaxAgeDays;
-      mapProvider.applyFlagAge(settings);
+    if (_flagAge != _settings.flagMaxAgeDays) {
+      _flagAge = _settings.flagMaxAgeDays;
+      _mapProvider.applyFlagAge();
       return;
     }
-    mapProvider.updateMap(settings);
+    _mapProvider.updateMap();
   }
 
-  Future<void> _initializeMap() async {
-    // Wait a frame so the providers are in place.
-    await Future<void>.delayed(Duration.zero);
-
-    if (!mounted) return;
-
-    final mapProvider = Provider.of<MapProvider>(context, listen: false);
-    final settings = Provider.of<SettingsProvider>(context, listen: false);
-
-    mapProvider.checkLocationPermissions(settings, context);
+  /// Shows the + button's tooltip for a while on each visit; after that it
+  /// shows on hover.
+  void _showFlagTip() {
+    final tip = _flagTip.currentState;
+    if (tip == null || _flagTipTimer != null) return;
+    tip.ensureTooltipVisible();
+    _flagTipTimer = Timer(
+      const Duration(seconds: 8),
+      Tooltip.dismissAllToolTips,
+    );
   }
 
   /// Firestore gets only the search area's latitude band, never the user's
@@ -205,19 +228,23 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     if (!mounted) return;
 
     if (!loaded) {
-      openSnackBar(context, 'Could not load predictions', AppColors.danger);
+      openSnackBar(
+        context,
+        'Could not load predictions',
+        ToastificationType.error,
+      );
     } else if (!settings.showAiPredictions) {
       openSnackBar(
         context,
         'AI predictions are turned off in Settings',
-        AppColors.warning,
+        ToastificationType.warning,
       );
-    } else if (!mapProvider.centerOnClosestPrediction(settings)) {
+    } else if (!mapProvider.centerOnClosestPrediction()) {
       final message = mapProvider.hasUnexpiredPredictions
           ? 'No predictions near you for ${timeOfDayHours(kigaliTime())}'
           : 'No AI predictions within '
                 '${MapProvider.zoneLoadRadiusKm.round()} km of you yet';
-      openSnackBar(context, message, AppColors.warning);
+      openSnackBar(context, message, ToastificationType.warning);
     }
   }
 
@@ -288,14 +315,10 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
         context,
         'Could not find a walking route to ${place.title}. '
         'Check your connection.',
-        AppColors.warning,
+        ToastificationType.warning,
       );
     }
   }
-
-  static String _length(double metres) => metres < 1000
-      ? '${(metres / 10).round() * 10} m'
-      : '${(metres / 1000).toStringAsFixed(1)} km';
 
   Widget _routeChip(MapProvider map) {
     const ink = AppColors.onRoute;
@@ -315,7 +338,8 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
               child: Text(
                 route == null
                     ? 'Finding a route to $to…'
-                    : '${_length(route.metres)}, ${route.minutes} min walk to $to',
+                    : '${distanceText(route.metres, away: false)}, '
+                          '${route.minutes} min walk to $to',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.bodySmall.copyWith(
@@ -326,7 +350,11 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
             ),
             IconButton(
               tooltip: 'Stop directions',
-              icon: const Icon(AppIcons.close, size: 18, color: ink),
+              icon: const Icon(
+                AppIcons.close,
+                size: AppSizes.iconSmall,
+                color: ink,
+              ),
               onPressed: map.clearRoute,
             ),
           ],
@@ -351,9 +379,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
         settings.showHazards &&
         !map.loadingHazards &&
         map.hazardProblems.length == HazardPart.values.length;
-    final fill = AppColors.snackBackground(
-      failed ? AppColors.warning : AppColors.primary,
-    );
+    final fill = failed ? AppColors.warning : AppColors.primary;
     final ink = AppColors.onColor(fill);
     return InputChip(
       backgroundColor: fill,
@@ -368,7 +394,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
         _exploreLabel(map, settings),
         style: AppTextStyles.bodySmall.copyWith(color: ink),
       ),
-      deleteIcon: Icon(AppIcons.close, size: 18, color: ink),
+      deleteIcon: Icon(AppIcons.close, size: AppSizes.iconSmall, color: ink),
       deleteButtonTooltipMessage: 'Back to my location',
       onDeleted: map.stopExploring,
       onPressed: map.stopExploring,
@@ -458,14 +484,13 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
 
   /// The logo and the search box together are as wide as the cards below.
   static const double _searchWidth =
-      _wideCardWidth - AppSizes.minTapTarget - AppSpacing.sm;
+      AppSizes.wideCard - AppSizes.minTapTarget - AppSpacing.sm;
 
   Widget _searchBox(bool dark) => SizedBox(
     width: _searchWidth,
     height: AppSizes.minTapTarget,
     child: Glass(
       dark: dark,
-      radius: AppRadius.panel,
       child: Semantics(
         button: true,
         label: 'Search a place',
@@ -507,12 +532,12 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
   );
 
   void _showBarUnlessBusy() {
-    if (_wide) return;
+    if (_wide || !_ready) return;
     if (!_searching && !NotificationManager.isShowing) _bar.show();
   }
 
   void _onAlert() {
-    if (_wide) return;
+    if (_wide || !_ready) return;
     if (NotificationManager.isShowing) {
       _bar.hide();
     } else {
@@ -537,7 +562,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     final user = map.currentPosition;
     if (user == null) return false;
     final metresPerPixel =
-        156543.03 *
+        metresPerPixelAtZoom0 *
         math.cos(center.latitude * math.pi / 180) /
         math.pow(2, zoom);
     final metres = custom.Zone.calculateDistance(
@@ -576,42 +601,95 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     );
   }
 
+  Widget _map(SafeMap map) => Listener(
+    key: _mapKey,
+    onPointerDown: (_) => _fingers++,
+    onPointerUp: (_) => _fingers--,
+    onPointerCancel: (_) => _fingers--,
+    child: map,
+  );
+
   @override
   Widget build(BuildContext context) {
     final mapProvider = Provider.of<MapProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
+    final auth = context.watch<AuthService>();
     final position = mapProvider.currentPosition;
-    if (position == null && !mapProvider.isLoading) {
-      return LocationUnavailable(
-        problem: mapProvider.locationProblem ?? LocationProblem.noFix,
-        backgroundColor: AppColors.background(settings.darkMode),
-        onRetry: () => mapProvider.checkLocationPermissions(settings, context),
-        // _onSettingsChanged then checks access again.
-        onTurnOnTracking: () => settings.setLocationTracking(true),
-      );
+    final unavailable =
+        auth.isSignedIn && position == null && !mapProvider.isLoading
+        ? LocationUnavailable(
+            problem: mapProvider.locationProblem ?? LocationProblem.noFix,
+            backgroundColor: AppColors.background(settings.darkMode),
+            onRetry: () => mapProvider.checkLocationPermissions(context),
+            // _onSettingsChanged then checks access again.
+            onTurnOnTracking: () => settings.setLocationTracking(true),
+          )
+        : null;
+    // Phones make the map at the user's position. The website makes it at
+    // once, under the landing page, and keeps it: one map load per visit.
+    if (!kIsWeb && !_ready) {
+      return unavailable ??
+          Center(
+            child: lottie.Lottie.asset(
+              LoadingOverlay.mapLoading,
+              width: 250,
+              height: 250,
+              fit: BoxFit.contain,
+            ),
+          );
     }
-    if (!mapProvider.firebaseDataLoaded || position == null) {
-      return Center(
-        child: lottie.Lottie.asset(
-          LoadingOverlay.mapLoading,
-          width: 250,
-          height: 250,
-          fit: BoxFit.contain,
+
+    // Swap providers only while visible: a Google map created behind
+    // Settings can stay blank on iOS. didPopNext rebuilds on return.
+    final wanted = settings.effectiveMapBackend;
+    if (_backend == null || (_backend != wanted && !_covered)) {
+      if (_backend != null) {
+        _mapInitialized = false;
+        mapProvider.clearMapController();
+      }
+      _backend = wanted;
+    }
+    final backend = _backend!;
+    // Required by the OSM tile licence; Google shows its own.
+    final attribution = backend == MapBackend.openStreetMap
+        ? const OsmAttribution()
+        : null;
+
+    if (!_ready) {
+      return Scaffold(
+        backgroundColor: AppColors.chrome,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            _map(
+              SafeMap(
+                backend: backend,
+                initialCenter: LandingScreen.kigali,
+                initialZoom: SafeMap.areaZoom,
+                markers: const [],
+                circles: const [],
+                darkMode: settings.darkMode,
+                locked3d: settings.map3d,
+                interactive: false,
+                onMapReady: _onMapReady,
+                onLongPress: (_) {},
+              ),
+            ),
+            if (auth.known && !auth.isSignedIn)
+              LandingScreen(attribution: attribution)
+            else
+              unavailable ??
+                  const LoadingOverlay(animation: LoadingOverlay.mapLoading),
+          ],
         ),
       );
     }
 
-    SystemChrome.setSystemUIOverlayStyle(
-      settings.darkMode
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
-    );
-    syncWarningBanner(context, mapProvider);
     _measureCards();
 
     // The panels apply the alert radius.
-    final user = LatLng(position.latitude, position.longitude);
-    final userId = context.watch<AuthService>().currentUser?.uid;
+    final user = LatLng(position!.latitude, position.longitude);
+    final userId = auth.currentUser?.uid;
     final filteredDangerZones = ZoneQueries.rankByDistance(
       ZoneQueries.visibleZones(
         mapProvider.zones,
@@ -619,18 +697,6 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
       ),
       user,
     );
-    // Swap providers only while visible: a Google map created behind
-    // Settings can stay blank on iOS. didPopNext rebuilds on return.
-    final wanted = settings.effectiveMapBackend;
-    if (_backend == null || (_backend != wanted && !_covered)) {
-      if (_backend != null) {
-        // Loading overlay until the new map is ready.
-        _mapInitialized = false;
-        mapProvider.clearMapController();
-      }
-      _backend = wanted;
-    }
-    final backend = _backend!;
     void selectZone(custom.Zone zone) =>
         mapProvider.centerOnZone(zone, zone.type);
     final wide = _wide;
@@ -642,10 +708,6 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
       _showMarker(hazard.id, mapProvider, user, userId);
     }
 
-    // Required by the OSM tile licence; Google shows its own.
-    final attribution = backend == MapBackend.openStreetMap
-        ? const OsmAttribution()
-        : null;
     final controls = <Widget>[
       PredictionsButton(
         predictionsShown: settings.showAiPredictions,
@@ -659,12 +721,12 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
         dark: settings.darkMode,
       ),
     ];
-    final sos = SosButton(userLocation: position);
+    final sos = SosButton(userLocation: user);
     Widget alerts({Key? key, double inset = AppSpacing.screenEdge}) =>
         AlertsCarousel(
           key: key,
           inset: inset,
-          userLocation: position,
+          userLocation: user,
           dangerZones: filteredDangerZones,
           onZoneSelected: selectZone,
           userId: userId,
@@ -672,7 +734,10 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
           hazardsFrom: mapProvider.exploring?.center ?? user,
           onHazardSelected: showHazard,
         );
-    final below = MediaQuery.paddingOf(context).top + TopBar.contentHeight + 8;
+    final below =
+        MediaQuery.paddingOf(context).top +
+        TopBar.contentHeight +
+        AppSpacing.sm;
 
     final screen = PopScope(
       canPop: !_searching,
@@ -684,11 +749,8 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
         resizeToAvoidBottomInset: false,
         body: Stack(
           children: [
-            Listener(
-              onPointerDown: (_) => _fingers++,
-              onPointerUp: (_) => _fingers--,
-              onPointerCancel: (_) => _fingers--,
-              child: SafeMap(
+            _map(
+              SafeMap(
                 backend: backend,
                 initialCenter: user,
                 markers: [
@@ -702,10 +764,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                 polylines: mapProvider.routeLines,
                 darkMode: settings.darkMode,
                 locked3d: settings.map3d,
-                onMapReady: (controller) {
-                  mapProvider.setMapController(controller);
-                  setState(() => _mapInitialized = true);
-                },
+                onMapReady: _onMapReady,
                 onLongPress: (point) {
                   HapticFeedback.mediumImpact();
                   mapProvider.handleMapLongPress(point, context);
@@ -735,9 +794,10 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
             ),
             Positioned(
               top: below,
-              left: wide ? _wideCardWidth + 2 * AppSpacing.screenEdge : 0,
+              left: wide ? AppSizes.wideCard + 2 * AppSpacing.screenEdge : 0,
               right: 0,
               child: Padding(
+                key: messageAnchor,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 child: ChipTheme(
                   data: ChipTheme.of(context).copyWith(
@@ -763,7 +823,9 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                       if (mapProvider.routeTarget != null)
                         ConstrainedBox(
                           constraints: BoxConstraints(
-                            maxWidth: wide ? 520 : double.infinity,
+                            maxWidth: wide
+                                ? AppSizes.routeChipWidth
+                                : double.infinity,
                           ),
                           child: _routeChip(mapProvider),
                         ),
@@ -777,7 +839,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                 Positioned(
                   top: below,
                   left: AppSpacing.screenEdge,
-                  width: _wideCardWidth,
+                  width: AppSizes.wideCard,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: AppSpacing.md,
@@ -789,7 +851,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                 ),
               if (attribution != null)
                 Positioned(
-                  right: 2 * AppSpacing.screenEdge + AppSizes.mapButton,
+                  right: 2 * AppSpacing.screenEdge + AppSizes.sosButton,
                   bottom: 0,
                   child: attribution,
                 ),
@@ -801,25 +863,13 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   spacing: AppSpacing.sm,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: AppSpacing.sm,
-                      children: [
-                        IgnorePointer(
-                          child: AnimatedOpacity(
-                            opacity: _flagHint ? 1 : 0,
-                            duration: AppMotion.long,
-                            child: const _Hint('Click + to flag where you are'),
-                          ),
-                        ),
-                        MapButton(
-                          icon: AppIcons.add,
-                          tooltip: 'Flag where you are',
-                          dark: settings.darkMode,
-                          onPressed: () =>
-                              mapProvider.handleMapLongPress(user, context),
-                        ),
-                      ],
+                    MapButton(
+                      icon: AppIcons.add,
+                      tooltip: 'Click + to flag where you are',
+                      tooltipKey: _flagTip,
+                      dark: settings.darkMode,
+                      onPressed: () =>
+                          mapProvider.handleMapLongPress(user, context),
                     ),
                     ...controls,
                     sos,
@@ -835,7 +885,6 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                     builder: (context, bar, child) => AnimatedPadding(
                       duration: _swap,
                       curve: Curves.easeInOutCubic,
-                      // Just clear of the cards that take the bar's place.
                       padding: EdgeInsets.only(
                         bottom: _barShown
                             ? 0
@@ -905,65 +954,44 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
       ),
     );
 
-    return AnimatedContainer(
-      duration: AppMotion.long,
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: mapProvider.isInDangerZone
-              ? AppColors.danger
-              : Colors.transparent,
-          width: mapProvider.isInDangerZone ? 8.0 : 0.0,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: settings.darkMode
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: AnimatedContainer(
+        duration: AppMotion.long,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: mapProvider.isInDangerZone
+                ? AppColors.danger
+                : Colors.transparent,
+            width: mapProvider.isInDangerZone ? 8.0 : 0.0,
+          ),
         ),
-      ),
-      child: Theme(
-        data: AppTheme.chrome(Theme.of(context)),
-        child: wide
-            ? screen
-            : MapBottomBar(
-                controller: _bar,
-                onVisibilityChanged: (shown) =>
-                    setState(() => _barShown = shown),
-                userLocation: position,
-                dangerZones: filteredDangerZones,
-                onZoneSelected: selectZone,
-                onSearch: () => _setSearching(true),
-                onFlag: () => mapProvider.handleMapLongPress(user, context),
-                onSafePlaces: () =>
-                    _showSafePlaces(mapProvider, settings, user, userId),
-                onProfile: () => nextScreen(context, const ProfilePage()),
-                profileIcon: const ProfileAvatar(),
-                hazards: hazardsShown,
-                hazardsFrom: mapProvider.exploring?.center ?? user,
-                onHazardSelected: showHazard,
-                body: screen,
-              ),
+        child: Theme(
+          data: AppTheme.chrome(Theme.of(context)),
+          child: wide
+              ? screen
+              : MapBottomBar(
+                  controller: _bar,
+                  onVisibilityChanged: (shown) =>
+                      setState(() => _barShown = shown),
+                  userLocation: user,
+                  dangerZones: filteredDangerZones,
+                  onZoneSelected: selectZone,
+                  onSearch: () => _setSearching(true),
+                  onFlag: () => mapProvider.handleMapLongPress(user, context),
+                  onSafePlaces: () =>
+                      _showSafePlaces(mapProvider, settings, user, userId),
+                  onProfile: () => nextScreen(context, const ProfilePage()),
+                  profileIcon: const ProfileAvatar(),
+                  hazards: hazardsShown,
+                  hazardsFrom: mapProvider.exploring?.center ?? user,
+                  onHazardSelected: showHazard,
+                  body: screen,
+                ),
+        ),
       ),
     );
   }
-
-  static const double _wideCardWidth = MapScreen.wideCardWidth;
-}
-
-class _Hint extends StatelessWidget {
-  final String text;
-
-  const _Hint(this.text);
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: AppColors.chromeRaised,
-      borderRadius: AppRadius.small,
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      child: Text(
-        text,
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.onPrimary),
-      ),
-    ),
-  );
 }

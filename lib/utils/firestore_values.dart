@@ -14,10 +14,5 @@ int? toIntOrNull(dynamic value) {
   return null;
 }
 
-DateTime? toDateTimeOrNull(dynamic value) {
-  if (value is Timestamp) return value.toDate();
-  if (value is DateTime) return value;
-  if (value is String) return DateTime.tryParse(value);
-  if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
-  return null;
-}
+DateTime? toDateTimeOrNull(dynamic value) =>
+    value is Timestamp ? value.toDate() : null;

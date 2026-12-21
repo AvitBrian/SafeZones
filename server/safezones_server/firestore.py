@@ -7,19 +7,20 @@ explicit ``delete_legacy_predictions``. The client is injected so tests can use 
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Iterable, List, Tuple
+from collections.abc import Iterable
+from typing import Any
 
 import pandas as pd
 
-from .config import AI_USER_ID, MODEL_SOURCE, ServerConfig
+from .config import AI_USER_ID, DELETED_ACCOUNT_DAYS, MODEL_SOURCE, ServerConfig
 from .data import from_app_records
 from .documents import VOTE_FIELDS
 from .report import RUNS_COLLECTION
 
 log = logging.getLogger(__name__)
 
-# Firestore allows 500 writes per batch; stay below it.
-BATCH_LIMIT = 400
+# Firestore allows 500 writes per batch.
+BATCH_LIMIT = 500
 
 
 def get_client(config: ServerConfig):
@@ -34,22 +35,31 @@ def get_client(config: ServerConfig):
     return firestore.client()
 
 
-def is_model_document(data: Dict[str, Any]) -> bool:
+def is_model_document(data: dict[str, Any]) -> bool:
     return data.get("userId") == AI_USER_ID and data.get("source") == MODEL_SOURCE
 
 
-def is_legacy_prediction(data: Dict[str, Any]) -> bool:
+def is_legacy_prediction(data: dict[str, Any]) -> bool:
     """True for AI documents written by the previous server (no ``source == "model"``)."""
     return data.get("userId") == AI_USER_ID and data.get("source") != MODEL_SOURCE
+
+
+def missing_accounts(uids: set[str]) -> set[str]:
+    """The uids with no Firebase Authentication account; Auth takes at most 100 per request."""
+    from firebase_admin import auth
+
+    ids = sorted(uids)
+    return {identifier.uid for start in range(0, len(ids), 100)
+            for identifier in auth.get_users([auth.UidIdentifier(uid) for uid in ids[start:start + 100]]).not_found}
 
 
 class FlagStore:
     def __init__(self, client, collection: str = "flaggedZones"):
         self.client = client
         self.collection = client.collection(collection)
-        self._snapshot: List[Tuple[str, Dict[str, Any]]] = []
+        self._snapshot: list[tuple[str, dict[str, Any]]] = []
 
-    def _scan(self) -> List[Tuple[str, Dict[str, Any]]]:
+    def _scan(self) -> list[tuple[str, dict[str, Any]]]:
         self._snapshot = [(doc.id, doc.to_dict() or {}) for doc in self.collection.stream()]
         return self._snapshot
 
@@ -66,7 +76,7 @@ class FlagStore:
         log.info("Read %d user flags from Firestore (%d removed by their owners skipped)", len(records), removed)
         return from_app_records(records)
 
-    def fetch_feedback(self) -> Dict[Tuple[str, str], int]:
+    def fetch_feedback(self) -> dict[tuple[str, str], int]:
         """Net votes (up - down) users gave the current predictions, by (gridId, timeOfDay)."""
         snapshot = self._snapshot or self._scan()
         feedback = {}
@@ -76,7 +86,7 @@ class FlagStore:
                 feedback[(str(data["gridId"]), str(data["timeOfDay"]))] = net
         return feedback
 
-    def replace_predictions(self, documents: Dict[str, Dict[str, Any]]) -> Tuple[int, int]:
+    def replace_predictions(self, documents: dict[str, dict[str, Any]]) -> tuple[int, int]:
         """Write new predictions, then delete stale ones, so the app never sees an empty map.
 
         Existing predictions are merged without the vote fields so votes survive; ids owned by someone
@@ -101,19 +111,17 @@ class FlagStore:
         log.info("Wrote %d predictions, deleted %d stale ones", len(writes), len(deletes))
         return len(writes), len(deletes)
 
-    def save_run(self, record: Dict[str, Any]) -> str:
+    def save_run(self, record: dict[str, Any]) -> str:
         """Keep a published run's record (see ``report.py``), id = its UTC time."""
         doc_id = record["createdAt"].strftime("%Y-%m-%dT%H%M%SZ")
-        batch = self.client.batch()
-        batch.set(self.client.collection(RUNS_COLLECTION).document(doc_id), record)
-        batch.commit()
+        self.client.collection(RUNS_COLLECTION).document(doc_id).set(record)
         return doc_id
 
-    def fetch_runs(self, since: pd.Timestamp) -> List[Dict[str, Any]]:
+    def fetch_runs(self, since: pd.Timestamp) -> list[dict[str, Any]]:
         runs = [doc.to_dict() or {} for doc in self.client.collection(RUNS_COLLECTION).stream()]
         return [run for run in runs if "createdAt" in run and pd.Timestamp(run["createdAt"]) >= since]
 
-    def legacy_predictions(self) -> List[Tuple[str, Dict[str, Any]]]:
+    def legacy_predictions(self) -> list[tuple[str, dict[str, Any]]]:
         return [(doc_id, data) for doc_id, data in (self._snapshot or self._scan()) if is_legacy_prediction(data)]
 
     def delete_legacy_predictions(self, doc_ids: Iterable[str]) -> int:
@@ -124,11 +132,32 @@ class FlagStore:
         log.info("Deleted %d legacy AI documents", len(deletes))
         return len(deletes)
 
-    def _commit(self, operations: List[Tuple[str, str, Any]]) -> None:
+    def delete_flags_of_deleted_accounts(self, now: pd.Timestamp, missing=missing_accounts) -> int:
+        """Delete flags hidden ``DELETED_ACCOUNT_DAYS`` ago whose Firebase account is gone, and those accounts'
+        ``users`` documents. A hidden flag without ``hiddenAt`` gets it now. Returns the number of flags deleted.
+        """
+        users = self.client.collection("users")
+        user_ids = {doc.id for doc in users.stream()}
+        hidden = [(doc_id, data) for doc_id, data in (self._snapshot or self._scan())
+                  if data.get("hidden") is True and data.get("userId") not in ("", None, AI_USER_ID)]
+        gone = missing({data["userId"] for _, data in hidden} | user_ids)
+        orphans = [(doc_id, data) for doc_id, data in hidden if data["userId"] in gone]
+        cutoff = now - pd.Timedelta(days=DELETED_ACCOUNT_DAYS)
+        deletes = [("delete", doc_id, None) for doc_id, data in orphans
+                   if "hiddenAt" in data and pd.Timestamp(data["hiddenAt"]) < cutoff]
+        marks = [("update", doc_id, {"hiddenAt": now.to_pydatetime()}) for doc_id, data in orphans
+                 if "hiddenAt" not in data]
+        self._commit(deletes + marks)
+        self._commit([("delete", uid, None) for uid in sorted(gone & user_ids)], users)
+        log.info("Deleted %d flags and %d profiles of deleted accounts", len(deletes), len(gone & user_ids))
+        return len(deletes)
+
+    def _commit(self, operations: list[tuple[str, str, Any]], collection=None) -> None:
+        collection = collection or self.collection
         for start in range(0, len(operations), BATCH_LIMIT):
             batch = self.client.batch()
             for op, doc_id, doc in operations[start:start + BATCH_LIMIT]:
-                ref = self.collection.document(doc_id)
+                ref = collection.document(doc_id)
                 if op == "set":
                     batch.set(ref, doc)
                 elif op == "update":

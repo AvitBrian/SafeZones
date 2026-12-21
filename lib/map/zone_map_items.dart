@@ -8,7 +8,6 @@ import '../models/place.dart';
 import '../models/zone_model.dart';
 import '../services/route_service.dart';
 import '../theme/app_colors.dart';
-import 'hazard_badges.dart';
 import 'map_items.dart';
 
 class ZoneMapItems {
@@ -123,7 +122,7 @@ class ZoneMapItems {
   static SafeMapMarker hazardMarker(Hazard hazard) => SafeMapMarker(
     id: hazard.id,
     point: hazard.center,
-    iconAsset: HazardBadges.asset(hazard.kind),
+    iconAsset: hazard.kind.asset,
     size: hazardMarkerSize,
     title: hazard.title,
     snippet: hazard.reason,

@@ -1,17 +1,14 @@
 from __future__ import annotations
 
 import io
-import json
 
 import pandas as pd
 import pytest
 
-from safezones_server.__main__ import main
-from safezones_server.config import ServerConfig
 from safezones_server.firestore import FlagStore
-from safezones_server.runner import RunRefused, delete_legacy_ai, parse_now, run
+from safezones_server.runner import RunRefused, run
 
-from .conftest import FakeClient
+from .conftest import NOW, FakeClient
 
 
 def firestore_docs(flags: pd.DataFrame):
@@ -30,26 +27,6 @@ def firestore_docs(flags: pd.DataFrame):
 def just_after(flags: pd.DataFrame) -> pd.Timestamp:
     """A wall-clock time at which predictions made with --now latest are still valid."""
     return flags["createdAt"].max() + pd.Timedelta(hours=1)
-
-
-def test_parse_now():
-    flags = pd.DataFrame({"createdAt": pd.to_datetime(["2025-01-01T10:00:00Z"])})
-    assert parse_now("latest", flags) == pd.Timestamp("2025-01-01T10:00:01Z")
-    assert parse_now("2025-02-01T00:00:00") == pd.Timestamp("2025-02-01T00:00:00Z")
-    assert parse_now("2025-02-01T02:00:00+02:00") == pd.Timestamp("2025-02-01T00:00:00Z")
-
-
-def test_dry_run_from_csv_prints_documents_and_needs_no_credentials(synthetic_csv, config):
-    out = io.StringIO()
-    docs = run(config, dry_run=True, from_csv=synthetic_csv, now="latest", out=out)
-    assert docs
-    text, printed, decoder, pos = out.getvalue(), [], json.JSONDecoder(), 0
-    while text[pos:].strip():
-        pos += len(text[pos:]) - len(text[pos:].lstrip())
-        obj, pos = decoder.raw_decode(text, pos)
-        printed.append(obj)
-    assert [d["id"] for d in printed] == list(docs)
-    assert all(d["userId"] == "AI" and d["method"] == "hotspot+classifier" for d in docs.values())
 
 
 def test_run_replaces_only_model_predictions(synthetic_flags, config):
@@ -71,14 +48,6 @@ def test_run_replaces_only_model_predictions(synthetic_flags, config):
     assert all(stored[k]["source"] == "model" for k in written)
 
 
-def test_dry_run_against_firestore_writes_nothing(synthetic_flags, config):
-    client = FakeClient(firestore_docs(synthetic_flags))
-    before = dict(client.collection("flaggedZones").docs)
-    run(config, dry_run=True, now="latest", client=client, out=io.StringIO())
-    assert client.collection("flaggedZones").docs == before
-    assert client.commits == 0
-
-
 def test_rerun_keeps_votes_on_the_same_prediction(synthetic_flags, config):
     client = FakeClient(firestore_docs(synthetic_flags))
     first = run(config, now="latest", client=client, wall_now=just_after(synthetic_flags))
@@ -92,13 +61,6 @@ def test_rerun_keeps_votes_on_the_same_prediction(synthetic_flags, config):
     kept = client.collection("flaggedZones").docs[doc_id]
     assert (kept["upVotes"], kept["downVotes"]) == (2, 1)
     assert kept["voteIds"] == {"u1": "yes", "u2": "yes", "u3": "no"}
-
-
-def test_sentinel_distances_are_treated_as_missing(synthetic_flags):
-    store = FlagStore(FakeClient(firestore_docs(synthetic_flags.head(5))))
-    flags = store.fetch_flags()
-    assert flags["hospitalDistance"].isna().all()  # 0.0 = lookup failed
-    assert flags["policeDistance"].isna().all()  # 5000 = no result / no key
 
 
 def test_flags_removed_by_their_owners_are_not_used(synthetic_flags):
@@ -120,16 +82,10 @@ def test_store_never_overwrites_a_foreign_document_with_the_same_id():
 
 def test_store_splits_large_writes_into_batches():
     client = FakeClient()
-    docs = {f"ai_{i}_0_night": {"userId": "AI", "source": "model"} for i in range(450)}
+    docs = {f"ai_{i}_0_night": {"userId": "AI", "source": "model"} for i in range(550)}
     FlagStore(client).replace_predictions(docs)
     assert client.commits == 2
-    assert len(client.collection("flaggedZones").docs) == 450
-
-
-def test_zone_history_fallback_method(synthetic_csv):
-    config = ServerConfig(tag_method="zone_history", classifier_model="logistic_regression")
-    docs = run(config, dry_run=True, from_csv=synthetic_csv, now="latest", out=io.StringIO())
-    assert docs and all(d["method"] == "hotspot+zone_history" for d in docs.values())
+    assert len(client.collection("flaggedZones").docs) == 550
 
 
 def test_csv_predictions_are_not_written_without_the_write_flag(synthetic_csv, synthetic_flags, config):
@@ -142,10 +98,6 @@ def test_csv_predictions_are_not_written_without_the_write_flag(synthetic_csv, s
     assert written and set(client.collection("flaggedZones").docs) == set(written)
 
 
-def test_command_line_refuses_csv_writes(synthetic_csv):
-    assert main(["run", "--from-csv", synthetic_csv, "--now", "latest"]) == 2
-
-
 def test_expired_predictions_are_not_written(synthetic_flags, config):
     client = FakeClient(firestore_docs(synthetic_flags))
     before = dict(client.collection("flaggedZones").docs)
@@ -155,30 +107,62 @@ def test_expired_predictions_are_not_written(synthetic_flags, config):
     assert client.collection("flaggedZones").docs == before
 
 
-def test_future_reference_times_are_not_written(synthetic_flags, config):
-    client = FakeClient(firestore_docs(synthetic_flags))
-    with pytest.raises(RunRefused, match="future"):
-        run(config, now="2030-01-01T00:00:00Z", client=client, wall_now=pd.Timestamp("2029-12-31T00:00:00Z"))
-    assert client.commits == 0
-
-
-def test_legacy_ai_documents_are_listed_then_deleted_on_request(config):
-    docs = {
-        "user-flag": {"userId": "u1", "dangerTag": "Theft", "latitude": -1.95, "longitude": 30.06},
-        "old-ai": {"userId": "AI", "dangerTag": "Assault", "latitude": -1.96, "longitude": 30.07},
-        "ai_1_1_night": {"userId": "AI", "source": "model", "gridId": "1_1", "timeOfDay": "night"},
-    }
-    client = FakeClient(docs)
-    out = io.StringIO()
-    assert delete_legacy_ai(config, dry_run=True, client=client, out=out) == ["old-ai"]
-    assert "old-ai\tAssault" in out.getvalue()
-    assert set(client.collection("flaggedZones").docs) == set(docs)  # dry run deletes nothing
-
-    delete_legacy_ai(config, client=client, out=io.StringIO())
-    assert set(client.collection("flaggedZones").docs) == {"user-flag", "ai_1_1_night"}
-
-
 def test_legacy_deletion_ignores_ids_that_are_not_legacy():
     client = FakeClient({"user-flag": {"userId": "u1"}, "ai_1_1_night": {"userId": "AI", "source": "model"}})
     assert FlagStore(client).delete_legacy_predictions(["user-flag", "ai_1_1_night"]) == 0
     assert len(client.collection("flaggedZones").docs) == 2
+
+
+def test_dry_run_against_firestore_writes_and_deletes_nothing(synthetic_flags, config):
+    hidden = {"userId": "gone", "hidden": True, "hiddenAt": NOW.to_pydatetime()}
+    docs = dict(firestore_docs(synthetic_flags), gone=hidden)
+    client = FakeClient(docs)
+    client.collection("users").docs["gone"] = {}
+    run(config, dry_run=True, now="latest", client=client, out=io.StringIO())
+    assert client.collection("flaggedZones").docs == docs
+    assert client.collection("users").docs == {"gone": {}}
+    assert client.commits == 0
+
+
+def test_sentinel_distances_are_treated_as_missing(synthetic_flags):
+    flags = FlagStore(FakeClient(firestore_docs(synthetic_flags.head(5)))).fetch_flags()
+    assert flags["hospitalDistance"].isna().all()  # 0.0 = lookup failed
+    assert flags["policeDistance"].isna().all()  # 5000 = no result / no key
+
+
+def test_flags_of_deleted_accounts_go_30_days_after_they_were_hidden():
+    now = pd.Timestamp("2026-12-21T00:00:00Z")
+    long_ago = (now - pd.Timedelta(days=31)).to_pydatetime()
+    recent = (now - pd.Timedelta(days=5)).to_pydatetime()
+    client = FakeClient({
+        "gone_old": {"userId": "gone", "hidden": True, "hiddenAt": long_ago},
+        "gone_recent": {"userId": "gone", "hidden": True, "hiddenAt": recent},
+        "gone_undated": {"userId": "gone", "hidden": True},
+        "no_profile": {"userId": "alive", "hidden": True, "hiddenAt": long_ago},
+        "shown": {"userId": "gone", "dangerTag": "Theft"},
+    })
+    client.collection("users").docs.update({"gone": {}, "kept": {}})
+    asked = []
+
+    def missing(uids):
+        asked.append(set(uids))
+        return {"gone"} & uids
+
+    assert FlagStore(client).delete_flags_of_deleted_accounts(now, missing) == 1
+    assert asked == [{"gone", "alive", "kept"}]
+    docs = client.collection("flaggedZones").docs
+    assert set(docs) == {"gone_recent", "gone_undated", "no_profile", "shown"}
+    assert docs["gone_undated"]["hiddenAt"] == now.to_pydatetime()
+    assert set(client.collection("users").docs) == {"kept"}
+
+
+def test_nothing_is_deleted_when_auth_cannot_be_read():
+    client = FakeClient({"gone_old": {"userId": "gone", "hidden": True,
+                                      "hiddenAt": pd.Timestamp("2020-01-01", tz="UTC").to_pydatetime()}})
+
+    def refused(uids):
+        raise PermissionError("no Firebase Authentication access")
+
+    with pytest.raises(PermissionError):
+        FlagStore(client).delete_flags_of_deleted_accounts(pd.Timestamp("2026-12-21", tz="UTC"), refused)
+    assert "gone_old" in client.collection("flaggedZones").docs

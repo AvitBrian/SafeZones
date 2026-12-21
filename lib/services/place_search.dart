@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:uuid/uuid.dart';
 
 import '../models/place.dart';
 import '../utils/app_config.dart';
@@ -101,7 +101,8 @@ class PlaceSearch {
   }
 
   Future<List<PlaceSuggestion>?> _google(String query, LatLng? near) async {
-    _session ??= _newSession();
+    // Google asks for a version 4 UUID.
+    _session ??= const Uuid().v4();
     final found = await _get(
       Uri.parse('$googleUrl:autocomplete'),
       'Google',
@@ -203,19 +204,6 @@ class PlaceSearch {
   static bool _inRwanda(Map feature) {
     final code = (feature['properties'] as Map?)?['countrycode']?.toString();
     return code == null || code.toUpperCase() == countryCode;
-  }
-
-  /// A random version 4 UUID, the format Google recommends for session
-  /// tokens.
-  static String _newSession() {
-    final random = math.Random.secure();
-    final b = [for (var i = 0; i < 16; i++) random.nextInt(256)];
-    // The version (4) and variant bits.
-    b[6] = (b[6] & 0x0f) | 0x40;
-    b[8] = (b[8] & 0x3f) | 0x80;
-    final hex = b.map((v) => v.toRadixString(16).padLeft(2, '0')).join();
-    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
-        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
   }
 
   Future<Place?> details(PlaceSuggestion suggestion) async {

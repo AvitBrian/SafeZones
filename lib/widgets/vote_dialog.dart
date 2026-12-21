@@ -7,9 +7,9 @@ import '../providers/map_provider.dart';
 import '../services/firestore_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
-import '../theme/app_text_styles.dart';
 import '../utils/snack_bar.dart';
 import '../theme/app_icons.dart';
+import 'app_dialog.dart';
 
 void showVoteDialog(
   BuildContext context,
@@ -17,14 +17,10 @@ void showVoteDialog(
   String userId, {
   VoidCallback? onDone,
 }) {
-  showDialog(
-    context: context,
+  showAppDialog(
+    context,
     builder: (context) => AlertDialog(
-      backgroundColor: AppColors.chrome,
-      title: Text(
-        "Vote on ${zone.dangerTag ?? "Zone"}",
-        style: AppTextStyles.title.copyWith(color: AppColors.onPrimary),
-      ),
+      title: Text("Vote on ${zone.dangerTag ?? "Zone"}"),
       content: Wrap(
         alignment: WrapAlignment.spaceEvenly,
         spacing: AppSpacing.sm,
@@ -37,10 +33,7 @@ void showVoteDialog(
               color: AppColors.linkOnDark,
               size: AppSizes.iconLarge,
             ),
-            label: const Text(
-              "Agree",
-              style: TextStyle(color: AppColors.onPrimary),
-            ),
+            label: const Text("Agree"),
           ),
           TextButton.icon(
             onPressed: () => _submitVote(context, zone, userId, false, onDone),
@@ -49,10 +42,7 @@ void showVoteDialog(
               color: AppColors.dangerOnDark,
               size: AppSizes.iconLarge,
             ),
-            label: const Text(
-              "Disagree",
-              style: TextStyle(color: AppColors.onPrimary),
-            ),
+            label: const Text("Disagree"),
           ),
         ],
       ),
@@ -83,7 +73,7 @@ Future<void> _submitVote(
       openSnackBar(
         context,
         recorded ? "Vote saved" : "You already voted on this prediction",
-        AppColors.success,
+        ToastificationType.success,
       );
     }
   } catch (e) {
@@ -92,7 +82,7 @@ Future<void> _submitVote(
       openSnackBar(
         context,
         "Could not save your vote. Check your connection and try again.",
-        AppColors.danger,
+        ToastificationType.error,
       );
     }
   }

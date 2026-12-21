@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from collections.abc import Iterable, Sequence
 
 import numpy as np
 import pandas as pd
@@ -18,7 +18,7 @@ EARTH_RADIUS_M = 6_371_000.0  # same constant as Zone.calculateDistance in the a
 METRES_PER_DEGREE = 2 * math.pi * EARTH_RADIUS_M / 360.0
 
 # Time-of-day windows, the same as the app's (lib/utils/time_of_day.dart).
-TIME_WINDOWS: Dict[str, Tuple[int, ...]] = {
+TIME_WINDOWS: dict[str, tuple[int, ...]] = {
     "morning": tuple(range(5, 12)),
     "afternoon": tuple(range(12, 17)),
     "evening": tuple(range(17, 21)),
@@ -42,8 +42,8 @@ CATEGORICAL_COLUMNS = ["roadType", "weather", "timeOfDay"]
 FEATURE_COLUMNS = NUMERICAL_COLUMNS + CATEGORICAL_COLUMNS
 
 # Groups of inputs that can be measured (``input_value.py``) and switched off
-# (``SAFEZONES_DISABLED_INPUTS``) together.
-INPUT_GROUPS: Dict[str, List[str]] = {
+# (``ServerConfig.disabled_inputs``) together.
+INPUT_GROUPS: dict[str, list[str]] = {
     "weather": ["weather"],
     "calendar": ["is_public_holiday", "is_umuganda"],
     "road_features": ["speedCameraDistance", "junctionDistance", "crossingDistance", "trafficSignalDistance"],
@@ -72,7 +72,7 @@ def time_of_day(hour: int) -> str:
 
 
 def get_grid_index(lat: float, lon: float, grid_size: float = 0.02,
-                   min_lat: float = GRID_MIN_LAT, min_lon: float = GRID_MIN_LON) -> Tuple[int, int]:
+                   min_lat: float = GRID_MIN_LAT, min_lon: float = GRID_MIN_LON) -> tuple[int, int]:
     """Floor, so points south or west of the origin get negative indices."""
     lat_idx = math.floor((lat - min_lat) / grid_size)
     lon_idx = math.floor((lon - min_lon) / grid_size)
@@ -80,7 +80,7 @@ def get_grid_index(lat: float, lon: float, grid_size: float = 0.02,
 
 
 def grid_indices(lat: np.ndarray, lon: np.ndarray, grid_size: float,
-                 min_lat: float = GRID_MIN_LAT, min_lon: float = GRID_MIN_LON) -> Tuple[np.ndarray, np.ndarray]:
+                 min_lat: float = GRID_MIN_LAT, min_lon: float = GRID_MIN_LON) -> tuple[np.ndarray, np.ndarray]:
     lat_idx = np.floor((np.asarray(lat, dtype=float) - min_lat) / grid_size).astype(int)
     lon_idx = np.floor((np.asarray(lon, dtype=float) - min_lon) / grid_size).astype(int)
     return lat_idx, lon_idx
@@ -91,11 +91,12 @@ def make_grid_id(lat_idx: int, lon_idx: int) -> str:
 
 
 def grid_ids(lat: np.ndarray, lon: np.ndarray, grid_size: float) -> np.ndarray:
-    return np.array([make_grid_id(*get_grid_index(a, b, grid_size)) for a, b in zip(lat, lon)], dtype=object)
+    ids = [make_grid_id(*get_grid_index(a, b, grid_size)) for a, b in zip(lat, lon, strict=True)]
+    return np.array(ids, dtype=object)
 
 
 def get_grid_center(grid_id: str, grid_size: float = 0.02,
-                    min_lat: float = GRID_MIN_LAT, min_lon: float = GRID_MIN_LON) -> Tuple[float, float]:
+                    min_lat: float = GRID_MIN_LAT, min_lon: float = GRID_MIN_LON) -> tuple[float, float]:
     lat_idx, lon_idx = map(int, grid_id.split("_"))
     center_lat = min_lat + (lat_idx + 0.5) * grid_size
     center_lon = min_lon + (lon_idx + 0.5) * grid_size
@@ -118,7 +119,7 @@ def haversine_m(lat1, lon1, lat2, lon2) -> np.ndarray:
     return 2 * EARTH_RADIUS_M * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0)))
 
 
-def distance_to_nearest(lat, lon, places: Sequence[Tuple[float, float]]) -> np.ndarray:
+def distance_to_nearest(lat, lon, places: Sequence[tuple[float, float]]) -> np.ndarray:
     lat = np.atleast_1d(np.asarray(lat, dtype=float))
     lon = np.atleast_1d(np.asarray(lon, dtype=float))
     anchors = np.asarray(places, dtype=float)
@@ -175,7 +176,7 @@ def determine_urban_status(row) -> int:
 
 
 def tag_history(times: np.ndarray, tags: Iterable[str], cutoff: pd.Timestamp,
-                lookback_days: float, half_life_days: float) -> Tuple[float, Dict[str, float]]:
+                lookback_days: float, half_life_days: float) -> tuple[float, dict[str, float]]:
     """(weighted flag mass, share of each tag) of the flags in the look-back window before ``cutoff``."""
     times = pd.to_datetime(pd.Series(times), utc=True)
     age_days = (cutoff - times).dt.total_seconds().to_numpy() / 86400.0
@@ -185,12 +186,12 @@ def tag_history(times: np.ndarray, tags: Iterable[str], cutoff: pd.Timestamp,
     mass = float(weights.sum())
     shares = {tag: 0.0 for tag in DANGER_TAGS}
     if mass > 0:
-        for tag, w in zip(tags, weights):
+        for tag, w in zip(tags, weights, strict=True):
             shares[tag] = shares.get(tag, 0.0) + w / mass
     return mass, shares
 
 
-def history_features(mass: float, shares: Dict[str, float]) -> Dict[str, float]:
+def history_features(mass: float, shares: dict[str, float]) -> dict[str, float]:
     values = {"hist_mass": float(np.log1p(mass))}
     for tag in DANGER_TAGS:
         values[history_column(tag)] = float(shares.get(tag, 0.0))
@@ -204,7 +205,7 @@ def add_zone_history(df: pd.DataFrame, grid_size: float, lookback_days: float, h
     df["grid_id"] = grid_ids(df["latitude"].to_numpy(), df["longitude"].to_numpy(), grid_size)
     created = pd.to_datetime(df["createdAt"], utc=True)
     cutoffs = created.dt.tz_convert(timezone).dt.normalize().dt.tz_convert("UTC")
-    rows: List[Dict[str, float]] = [{}] * len(df)
+    rows: list[dict[str, float]] = [{}] * len(df)
     positions = {idx: pos for pos, idx in enumerate(df.index)}
     for _, group in df.groupby("grid_id"):
         group_times = created.loc[group.index]
@@ -218,8 +219,8 @@ def add_zone_history(df: pd.DataFrame, grid_size: float, lookback_days: float, h
     return df
 
 
-def prepare_data(df: pd.DataFrame, timezone: str = "Africa/Kigali", road_places: Optional[RoadPlaces] = None,
-                 grid_layers: Optional[GridLayers] = None) -> Tuple[pd.DataFrame, pd.Series]:
+def prepare_data(df: pd.DataFrame, timezone: str = "Africa/Kigali", road_places: RoadPlaces | None = None,
+                 grid_layers: GridLayers | None = None) -> tuple[pd.DataFrame, pd.Series]:
     """(X, y) from canonical flags with zone history added; y is None without ``dangerTag``.
 
     Distances and population are log-scaled; road and grid-layer columns are missing without their data.

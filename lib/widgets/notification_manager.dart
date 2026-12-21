@@ -1,18 +1,13 @@
-import 'dart:async';
-
 import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:safezones/providers/settings_provider.dart';
-import 'package:safezones/theme/app_colors.dart';
 
 /// Plays the alert sound, remembers snoozed zones and tells the alert cards
 /// which zone to light up.
 class NotificationManager {
   static final ValueNotifier<String?> alertingZone = ValueNotifier(null);
   static VoidCallback? _snooze;
-  static Timer? _snoozeTimer;
-  static final Map<String, DateTime> _snoozedNotifications = {};
-  static const int _snoozeMinutes = 3;
+  static final Map<String, DateTime> _snoozedUntil = {};
+  static const Duration _snoozeFor = Duration(minutes: 3);
   static final AudioPlayer _audioPlayer = AudioPlayer();
 
   static bool get isShowing => alertingZone.value != null;
@@ -21,60 +16,32 @@ class NotificationManager {
     _snooze?.call();
   }
 
-  static void show(
-    BuildContext context, {
-    required String message,
-    Color color = AppColors.danger,
+  static void show({
     required String zoneId,
+    required bool sound,
     VoidCallback? onSnooze,
   }) {
-    if (_snoozedNotifications.containsKey(zoneId)) {
-      DateTime snoozeEndTime = _snoozedNotifications[zoneId]!;
-      if (DateTime.now().isBefore(snoozeEndTime)) {
-        return;
-      } else {
-        _snoozedNotifications.remove(zoneId);
-      }
-    }
+    final until = _snoozedUntil[zoneId];
+    if (until != null && DateTime.now().isBefore(until)) return;
+    _snoozedUntil.remove(zoneId);
 
-    _audioPlayer.stop();
     alertingZone.value = zoneId;
-
-    if (SettingsProvider().soundAlertsEnabled) {
-      _audioPlayer.play(AssetSource('sounds/beep.mp3'));
+    if (sound) {
       _audioPlayer.setReleaseMode(ReleaseMode.loop);
+      _audioPlayer.play(AssetSource('sounds/beep.mp3'));
     }
 
-    void snoozeAction() {
-      _audioPlayer.stop();
+    _snooze = () {
       hide();
-
-      _snoozedNotifications[zoneId] = DateTime.now().add(
-        const Duration(minutes: _snoozeMinutes),
-      );
-
-      _snoozeTimer?.cancel();
-      _snoozeTimer = Timer(const Duration(minutes: _snoozeMinutes), () {
-        if (_snoozedNotifications.containsKey(zoneId)) {
-          _snoozedNotifications.remove(zoneId);
-        }
-      });
-
+      _snoozedUntil[zoneId] = DateTime.now().add(_snoozeFor);
       onSnooze?.call();
-    }
-
-    _snooze = snoozeAction;
+    };
   }
+
+  static void stopSound() => _audioPlayer.stop();
 
   static void hide() {
-    _audioPlayer.stop();
+    stopSound();
     alertingZone.value = null;
-  }
-
-  static void dispose() {
-    hide();
-    _snoozeTimer?.cancel();
-    _snoozedNotifications.clear();
-    _audioPlayer.dispose();
   }
 }

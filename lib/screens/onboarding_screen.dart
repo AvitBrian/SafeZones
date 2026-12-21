@@ -32,171 +32,163 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _Step {
+/// Also the rows of the website's landing page, which show [example]
+/// without the box behind it.
+class OnboardingStep {
   final String title;
   final String body;
   final Widget example;
-  const _Step(this.title, this.body, this.example);
+  const OnboardingStep(this.title, this.body, this.example);
 }
 
 const _muted = TextStyle(color: AppColors.onPrimaryMuted);
 
-final _steps = <_Step>[
-  _Step(
+final onboardingSteps = <OnboardingStep>[
+  OnboardingStep(
     'See danger before you reach it',
     'SafeZones shows what people around you have reported, and warns you '
         'when you come close to a place that isn\'t safe.',
-    _example(
-      Row(
-        children: [
-          _avatar('theft_near', 44),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Theft reported nearby',
-                  style: AppTextStyles.title.copyWith(
-                    color: AppColors.onPrimary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '120 m away, near Nyabugogo bus park\nPlaced 3 days ago at 21:40',
-                  style: AppTextStyles.bodySmall.merge(_muted),
-                ),
-              ],
-            ),
+    Row(
+      children: [
+        _avatar('theft_near', AppSizes.cardPicture),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Theft reported nearby',
+                style: AppTextStyles.title.copyWith(color: AppColors.onPrimary),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '120 m away, near Nyabugogo bus park\nPlaced 3 days ago at 21:40',
+                style: AppTextStyles.bodySmall.merge(_muted),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   ),
-  _Step(
+  OnboardingStep(
     'Flag what you see',
     'Long-press the map within 1 km of you and choose what happened. '
         'Everyone nearby sees your flag. Tap one of your own flags to remove it.',
-    _example(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'What did you see?',
-            style: AppTextStyles.label.copyWith(color: AppColors.onPrimary),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final (tag, asset) in const [
-                ('Theft', 'theft'),
-                ('Assault', 'assault'),
-                ('Accident', 'accident'),
-                ('Natural hazard', 'hazard'),
-                ('Other', 'other'),
-              ])
-                _pill(_avatar(asset, 24), tag),
-            ],
-          ),
-        ],
-      ),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'What did you see?',
+          style: AppTextStyles.label.copyWith(color: AppColors.onPrimary),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final (tag, asset) in const [
+              ('Theft', 'theft'),
+              ('Assault', 'assault'),
+              ('Accident', 'accident'),
+              ('Natural hazard', 'hazard'),
+              ('Other', 'other'),
+            ])
+              _pill(_avatar(asset, 24), tag),
+          ],
+        ),
+      ],
     ),
   ),
-  _Step(
+  OnboardingStep(
     'Predictions fill in the gaps',
     'Where a place has been flagged more than once, SafeZones predicts what '
         'is likely there at each time of day. Agree or disagree to make it '
         'better.',
-    _example(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _avatar('prediction', 44),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Predicted danger',
-                      style: AppTextStyles.title.copyWith(
-                        color: AppColors.onPrimary,
-                      ),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _avatar('prediction', AppSizes.cardPicture),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Predicted danger',
+                    style: AppTextStyles.title.copyWith(
+                      color: AppColors.onPrimary,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      '62% likely tonight, most often theft',
-                      style: AppTextStyles.bodySmall.merge(_muted),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    '62% likely tonight, most often theft',
+                    style: AppTextStyles.bodySmall.merge(_muted),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              _pill(
-                const Icon(
-                  AppIcons.thumbsUp,
-                  size: 18,
-                  color: AppColors.successOnDark,
-                ),
-                'Agree',
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            _pill(
+              const Icon(
+                AppIcons.thumbsUp,
+                size: AppSizes.iconSmall,
+                color: AppColors.successOnDark,
               ),
-              _pill(
-                const Icon(
-                  AppIcons.thumbsDown,
-                  size: 18,
-                  color: AppColors.dangerOnDark,
-                ),
-                'Disagree',
+              'Agree',
+            ),
+            _pill(
+              const Icon(
+                AppIcons.thumbsDown,
+                size: AppSizes.iconSmall,
+                color: AppColors.dangerOnDark,
               ),
-            ],
-          ),
-        ],
-      ),
+              'Disagree',
+            ),
+          ],
+        ),
+      ],
     ),
   ),
-  _Step(
+  OnboardingStep(
     'Help is two taps away',
     'The red SOS button calls your emergency contact, sends them your '
         'location on WhatsApp, or calls 112. Set the contact in Settings '
         'before you need it.',
-    _example(
-      Row(
-        children: [
-          Container(
-            width: 60,
-            height: 60,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.danger,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              'SOS',
-              style: AppTextStyles.label.copyWith(
-                color: AppColors.onPrimary,
-                fontWeight: FontWeight.w800,
-              ),
+    Row(
+      children: [
+        Container(
+          width: 60,
+          height: 60,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.danger,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            'SOS',
+            style: AppTextStyles.label.copyWith(
+              color: AppColors.onPrimary,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              'Tap it, then choose how to reach help.',
-              style: AppTextStyles.body.copyWith(color: AppColors.onPrimary),
-            ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Text(
+            'Tap it, then choose how to reach help.',
+            style: AppTextStyles.body.copyWith(color: AppColors.onPrimary),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   ),
 ];
@@ -245,7 +237,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pages = PageController();
   int _index = 0;
 
-  bool get _last => _index == _steps.length - 1;
+  bool get _last => _index == onboardingSteps.length - 1;
 
   @override
   void dispose() {
@@ -278,7 +270,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
+              constraints: const BoxConstraints(
+                maxWidth: AppSizes.onboardingWidth,
+              ),
               child: Column(
                 children: [
                   Padding(
@@ -291,7 +285,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: Row(
                       children: [
                         Text(
-                          '${_index + 1} of ${_steps.length}',
+                          '${_index + 1} of ${onboardingSteps.length}',
                           style: AppTextStyles.label.copyWith(
                             color: AppColors.linkOnDark,
                           ),
@@ -313,7 +307,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   Expanded(
                     child: PageView.builder(
                       controller: _pages,
-                      itemCount: _steps.length,
+                      itemCount: onboardingSteps.length,
                       onPageChanged: (i) => setState(() => _index = i),
                       itemBuilder: (context, i) => SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(
@@ -328,7 +322,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             Semantics(
                               header: true,
                               child: Text(
-                                _steps[i].title,
+                                onboardingSteps[i].title,
                                 style: AppTextStyles.display.copyWith(
                                   color: AppColors.onPrimary,
                                 ),
@@ -336,11 +330,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                             const SizedBox(height: AppSpacing.md),
                             Text(
-                              _steps[i].body,
+                              onboardingSteps[i].body,
                               style: AppTextStyles.body.merge(_muted),
                             ),
                             const SizedBox(height: AppSpacing.xl),
-                            _steps[i].example,
+                            _example(onboardingSteps[i].example),
                           ],
                         ),
                       ),
@@ -358,21 +352,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ExcludeSemantics(
                           child: Row(
                             children: [
-                              for (var i = 0; i < _steps.length; i++)
+                              for (var i = 0; i < onboardingSteps.length; i++)
                                 AnimatedContainer(
                                   duration: still
                                       ? Duration.zero
                                       : AppMotion.medium,
-                                  margin: const EdgeInsets.only(right: 6),
-                                  width: i == _index ? 24 : 8,
-                                  height: 8,
+                                  margin: const EdgeInsets.only(
+                                    right: AppSpacing.sm,
+                                  ),
+                                  width: i == _index
+                                      ? AppSpacing.xl
+                                      : AppSpacing.sm,
+                                  height: AppSpacing.sm,
                                   decoration: BoxDecoration(
                                     color: i == _index
                                         ? AppColors.linkOnDark
                                         : Colors.white24,
-                                    borderRadius: const BorderRadius.all(
-                                      Radius.circular(4),
-                                    ),
+                                    borderRadius: AppRadius.tag,
                                   ),
                                 ),
                             ],

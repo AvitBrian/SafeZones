@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../Components/terms_sheet.dart';
+import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -153,6 +155,33 @@ class GoogleSignInButton extends StatelessWidget {
                 ),
         ),
       ),
+    );
+  }
+}
+
+/// Switches between the sign-in and sign-up forms.
+class AuthSwitch extends StatelessWidget {
+  const AuthSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
+    final auth = context.watch<AuthService>();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          auth.showSignIn ? "Not a member?" : "Already a member?",
+          style: TextStyle(color: AppColors.subtext(dark)),
+        ),
+        TextButton(
+          onPressed: auth.toggleAuthState,
+          child: Text(
+            auth.showSignIn ? "Register" : "Log in",
+            style: TextStyle(color: AppColors.link(dark)),
+          ),
+        ),
+      ],
     );
   }
 }

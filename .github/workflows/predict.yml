@@ -45,8 +45,8 @@ jobs:
         if: steps.geodata.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
-          python scripts/fetch_road_features.py
-          python scripts/fetch_grid_layers.py
+          python -m scripts.fetch_road_features
+          python -m scripts.fetch_grid_layers
 
       - uses: google-github-actions/auth@v3
         with:
@@ -58,6 +58,15 @@ jobs:
           OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
         run: python -m safezones_server run ${{ inputs.dry_run && '--dry-run' || '' }}
 
+      # Needs Firebase Authentication read access; without it this step fails
+      # and deletes nothing, while the predictions above stay published.
+      - name: Delete flags of deleted accounts
+        if: ${{ !inputs.dry_run }}
+        continue-on-error: true
+        env:
+          FIRESTORE_PROJECT: ${{ vars.FIRESTORE_PROJECT }}
+        run: python -m safezones_server purge
+
       - name: Status
         if: always()
         continue-on-error: true
@@ -65,5 +74,5 @@ jobs:
           FIRESTORE_PROJECT: ${{ vars.FIRESTORE_PROJECT }}
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          python scripts/firestore_status.py >> "$GITHUB_STEP_SUMMARY"
+          python -m scripts.firestore_status >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"

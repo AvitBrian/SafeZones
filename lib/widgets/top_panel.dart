@@ -11,8 +11,7 @@ import 'glass.dart';
 import 'map_buttons.dart';
 
 /// The app's badge on the left and Settings on the right, floating over the
-/// map like the other map buttons, with [center] between them. The website
-/// puts its search box in [leading] and the profile button in [trailing].
+/// map like the other map buttons.
 class TopBar extends StatelessWidget {
   final bool busy;
   final VoidCallback? onLogoTap;
@@ -52,23 +51,14 @@ class TopBar extends StatelessWidget {
                 Glass(
                   dark: dark,
                   oval: true,
-                  child: Tooltip(
-                    message: 'Zoom in or out',
-                    child: Semantics(
-                      button: true,
-                      label: 'SafeZones. Zoom in or out',
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onLogoTap,
-                        child: Center(
-                          child: Image.asset(
-                            'assets/images/mark_${dark ? 'dark' : 'light'}.png',
-                            height: 26,
-                          ),
-                        ),
-                      ),
+                  child: IconButton(
+                    tooltip: 'Zoom in or out',
+                    icon: Image.asset(
+                      'assets/images/mark_${dark ? 'dark' : 'light'}.png',
+                      height: AppSizes.icon,
+                      semanticLabel: 'SafeZones',
                     ),
+                    onPressed: onLogoTap,
                   ),
                 ),
                 if (busy)

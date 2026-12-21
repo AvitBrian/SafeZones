@@ -16,7 +16,6 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from functools import lru_cache
-from typing import FrozenSet
 
 import numpy as np
 import pandas as pd
@@ -37,7 +36,7 @@ def easter_sunday(year: int) -> date:
 
 
 @lru_cache(maxsize=64)
-def public_holidays(year: int) -> FrozenSet[date]:
+def public_holidays(year: int) -> frozenset[date]:
     days = {date(year, month, day) for month, day in FIXED_HOLIDAYS}
     easter_day = easter_sunday(year)
     days |= {easter_day - timedelta(days=2), easter_day + timedelta(days=1)}  # Good Friday, Easter Monday

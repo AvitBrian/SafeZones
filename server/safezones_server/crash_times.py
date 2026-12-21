@@ -13,24 +13,22 @@ These are shares of crashes, not risk per trip: more people travel in the day.
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
-
 import numpy as np
 
 # Share of crashes by light condition (2,580 records with a value).
-LIGHT_SHARES: Dict[str, float] = {"day": 0.4915, "twilight": 0.1481, "night": 0.3605}
+LIGHT_SHARES: dict[str, float] = {"day": 0.4915, "twilight": 0.1481, "night": 0.3605}
 
 # Local hours of each light condition, as [start, end) intervals.
-LIGHT_HOURS: Dict[str, List[Tuple[float, float]]] = {
+LIGHT_HOURS: dict[str, list[tuple[float, float]]] = {
     "day": [(6.5, 17.5)],
     "twilight": [(5.5, 6.5), (17.5, 18.5)],
     "night": [(18.5, 24.0), (0.0, 5.5)],
 }
 
 # Share of crashes by weekday, Monday first (2,577 records with a value).
-WEEKDAY_SHARES: Tuple[float, ...] = (0.1591, 0.1506, 0.1366, 0.1374, 0.1529, 0.1362, 0.1273)
+WEEKDAY_SHARES: tuple[float, ...] = (0.1591, 0.1506, 0.1366, 0.1374, 0.1529, 0.1362, 0.1273)
 
-LIGHT_PERIODS: Tuple[str, ...] = tuple(LIGHT_SHARES)
+LIGHT_PERIODS: tuple[str, ...] = tuple(LIGHT_SHARES)
 
 
 def light_period(hour: np.ndarray) -> np.ndarray:

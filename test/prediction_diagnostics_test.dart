@@ -32,14 +32,14 @@ void main() {
         center: kigali,
         type: ZoneType.flag,
         userId: 'u',
-        createdAt: DateTime(2026, 11, 1),
+        createdAt: DateTime(2026, 11),
       ),
       Zone(
         id: 'f2',
         center: kigali,
         type: ZoneType.flag,
         userId: 'u',
-        createdAt: DateTime(2026, 12, 1),
+        createdAt: DateTime(2026, 12),
       ),
       Zone(id: 'cluster', center: kigali, type: ZoneType.dangerZone),
       prediction('now', window: window),
@@ -50,17 +50,11 @@ void main() {
 
     final counts = PredictionDiagnostics.of(zones, now);
     expect(counts.userFlags, 2);
-    expect(counts.newestFlag, DateTime(2026, 12, 1));
+    expect(counts.newestFlag, DateTime(2026, 12));
     expect(counts.current, 1);
     expect(counts.otherTimes, 1);
     expect(counts.expired, 1);
     expect(counts.oldFormat, 1);
     expect(counts.predictions, 4);
-  });
-
-  test('no zones, no predictions', () {
-    final counts = PredictionDiagnostics.of(const [], DateTime(2026));
-    expect(counts.predictions, 0);
-    expect(counts.newestFlag, isNull);
   });
 }

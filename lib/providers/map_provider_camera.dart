@@ -19,24 +19,24 @@ extension MapProviderCamera on MapProvider {
     double zoom, {
     double? bearing,
   }) async {
-    final controller = _mapController;
-    if (controller == null) return;
-    try {
-      await controller.moveTo(target, zoom, bearing: bearing);
-    } catch (e) {
-      // The map may be rebuilding after a provider switch.
-      debugPrint('Could not move the map: $e');
-    }
+    await _mapController?.moveTo(target, zoom, bearing: bearing);
   }
 
-  Future<void> centerOnUser() async {
+  /// [bearing] null keeps the current one.
+  Future<void> centerOnUser({double? bearing}) async {
     final position = _currentPosition;
     if (position == null) return;
     await _moveCamera(
       LatLng(position.latitude, position.longitude),
       SafeMap.userZoom,
+      bearing: bearing,
     );
   }
+
+  /// The website's landing page calls it on every frame to turn the map
+  /// slowly round [center].
+  Future<void> orbit(LatLng center, double bearing) =>
+      _moveCamera(center, SafeMap.areaZoom, bearing: bearing);
 
   /// The logo: in close on the user, then out to see the area around.
   Future<void> toggleZoom() async {
@@ -59,13 +59,13 @@ extension MapProviderCamera on MapProvider {
       _moveCamera(point, SafeMap.dangerZoneZoom);
 
   /// False when no prediction is visible.
-  bool centerOnClosestPrediction(SettingsProvider settings) {
+  bool centerOnClosestPrediction() {
     final position = _currentPosition;
     if (position == null) return false;
 
     final aiZones = ZoneQueries.visibleZones(
       _zones,
-      showAiPredictions: settings.showAiPredictions,
+      showAiPredictions: _settings.showAiPredictions,
     ).where((z) => z.isAiPrediction).toList();
     if (aiZones.isEmpty) return false;
 

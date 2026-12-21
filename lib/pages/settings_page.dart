@@ -63,9 +63,7 @@ class SettingsPage extends StatelessWidget {
                       style: settingsSubtextStyle(darkMode),
                     ),
                     value: settings.locationTracking,
-                    onChanged: (value) async {
-                      await settings.setLocationTracking(value);
-                    },
+                    onChanged: settings.setLocationTracking,
                     activeThumbColor: AppColors.accent(darkMode),
                   ),
                 ),
@@ -76,9 +74,7 @@ class SettingsPage extends StatelessWidget {
                   SwitchListTile.adaptive(
                     title: Text('Show AI predictions', style: style),
                     value: settings.showAiPredictions,
-                    onChanged: (value) async {
-                      await settings.setShowAiPredictions(value);
-                    },
+                    onChanged: settings.setShowAiPredictions,
                     activeThumbColor: AppColors.accent(darkMode),
                   ),
                 ),

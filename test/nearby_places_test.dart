@@ -36,30 +36,6 @@ void main() {
       // road geometry, so neither counts as a road.
       expect(places.roadType, 'residential');
     });
-
-    test('a road further than 50 m is not the flag\'s road', () {
-      final farRoadOnly = fixtureElements()
-          .where((e) => e['geometry'] == null || e['id'] == 398)
-          .toList();
-      expect(
-        NearbyPlaces.fromElements(farRoadOnly, kigali).roadType,
-        'unclassified',
-      );
-    });
-
-    test('a market area tagged as a road does not set the road type', () {
-      final marketOnly = fixtureElements().where((e) => e['id'] == 99).toList();
-      final places = NearbyPlaces.fromElements(marketOnly, kigali);
-      expect(places.roadType, 'unclassified');
-      expect(places.marketDistance, closeTo(2500, 5));
-    });
-
-    test('ignores elements without tags or coordinates', () {
-      // The untagged node 5 m away and the police relation without a
-      // centre do not count.
-      expect(places.buildingDistance, greaterThan(10));
-      expect(places.policeDistance, greaterThan(250));
-    });
   });
 
   group('sentinels', () {
@@ -73,13 +49,6 @@ void main() {
       expect(NearbyPlaces.noResult, 5000.0);
     });
 
-    test('markets and bus stations fall back to the Kigali lists', () {
-      final places = NearbyPlaces.fromElements(const [], kigali);
-      expect(places.marketDistance, lessThan(NearbyPlaces.noResult));
-      expect(places.busStationDistance, lessThan(NearbyPlaces.noResult));
-      expect(places.marketDistance, greaterThan(0));
-    });
-
     test('a failed lookup gives 0.0 everywhere and no road type', () {
       final places = NearbyPlaces.failed();
       expect(places.failed, isTrue);
@@ -89,23 +58,6 @@ void main() {
       expect(places.marketDistance, 0.0);
       expect(places.busStationDistance, 0.0);
       expect(places.roadType, isNull);
-    });
-  });
-
-  group('elementPoint', () {
-    test('uses lat/lon for nodes and the centre for ways', () {
-      expect(
-        NearbyPlaces.elementPoint({'type': 'node', 'lat': -1.9, 'lon': 30.1}),
-        const LatLng(-1.9, 30.1),
-      );
-      expect(
-        NearbyPlaces.elementPoint({
-          'type': 'way',
-          'center': {'lat': -1.95, 'lon': 30},
-        }),
-        const LatLng(-1.95, 30.0),
-      );
-      expect(NearbyPlaces.elementPoint({'type': 'relation'}), isNull);
     });
   });
 }

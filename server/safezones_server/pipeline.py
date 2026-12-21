@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -41,7 +40,7 @@ def recent_weather(flags: pd.DataFrame, now: pd.Timestamp, hours: float = 24.0) 
 
 
 def infer_dangers(zones: pd.DataFrame, classifier: DangerClassifier, weather: str, now: pd.Timestamp,
-                  config: ServerConfig, forecast: Optional[Forecast] = None) -> pd.DataFrame:
+                  config: ServerConfig, forecast: Forecast | None = None) -> pd.DataFrame:
     """Score each zone once per hour of its window's next occurrence, with that hour's forecast (or
     ``weather``), and average the hourly probabilities."""
     rows = []
@@ -66,8 +65,8 @@ def infer_dangers(zones: pd.DataFrame, classifier: DangerClassifier, weather: st
 
 
 def predict_dangers_pipeline(flags: pd.DataFrame, now: pd.Timestamp, config: ServerConfig,
-                             feedback: Optional[Dict[Tuple[str, str], int]] = None,
-                             forecast: Optional[Forecast] = None) -> Prediction:
+                             feedback: dict[tuple[str, str], int] | None = None,
+                             forecast: Forecast | None = None) -> Prediction:
     """``confidence`` = zoneProbability x tagProbability, treating the two stages as independent."""
     config = adapt_lookback(flags, now, config)
     zones = HotspotPredictor(config).fit(flags, now, feedback).zones()
@@ -93,5 +92,5 @@ def predict_dangers_pipeline(flags: pd.DataFrame, now: pd.Timestamp, config: Ser
     return Prediction(zones, method)
 
 
-def split_counts(zones: pd.DataFrame) -> Tuple[int, ...]:
+def split_counts(zones: pd.DataFrame) -> tuple[int, ...]:
     return tuple(int((zones["timeOfDay"] == w).sum()) for w in TIME_WINDOWS)

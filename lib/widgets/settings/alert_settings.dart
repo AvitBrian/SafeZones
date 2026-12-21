@@ -43,9 +43,7 @@ class AlertSettings extends StatelessWidget {
               min: 5,
               max: 1000,
               divisions: 18,
-              onChanged: (value) {
-                settings.setAlertRadius(value);
-              },
+              onChanged: settings.setAlertRadius,
             ),
           ),
         ),
@@ -53,9 +51,7 @@ class AlertSettings extends StatelessWidget {
         SwitchListTile.adaptive(
           title: Text("Alerts", style: style),
           value: settings.soundAlertsEnabled,
-          onChanged: (value) {
-            settings.setSoundAlertsEnabled(value);
-          },
+          onChanged: settings.setSoundAlertsEnabled,
           activeThumbColor: accent,
         ),
         SettingsDivider(darkMode: settings.darkMode),

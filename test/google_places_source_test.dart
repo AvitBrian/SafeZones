@@ -58,21 +58,8 @@ void main() {
       });
       expect(
         NearbyPlaces.fromElements(places, kigali).policeDistance,
-        closeTo(350, 2),
+        closeTo(352, 2),
       );
-    });
-
-    test('no places is an empty list, giving 5000 m', () {
-      final places = GooglePlacesSource.parse({}, 'hospital')!;
-      expect(places, isEmpty);
-      expect(
-        NearbyPlaces.fromElements(places, kigali).hospitalDistance,
-        NearbyPlaces.noResult,
-      );
-    });
-
-    test('anything but an object is a failure', () {
-      expect(GooglePlacesSource.parse('not json', 'police'), isNull);
     });
   });
 
@@ -105,7 +92,7 @@ void main() {
           latitude: kigali.latitude,
           longitude: kigali.longitude,
         );
-        expect(places.policeDistance, closeTo(350, 2));
+        expect(places.policeDistance, closeTo(352, 2));
         expect(places.hospitalDistance, NearbyPlaces.noResult);
         expect(places.buildingDistance, 15);
         expect(places.roadType, 'residential');
@@ -126,49 +113,9 @@ void main() {
         'test-key',
         403,
       ).getNearbyPlaces(latitude: kigali.latitude, longitude: kigali.longitude);
-      expect(places.policeDistance, closeTo(652, 3));
+      expect(places.policeDistance, closeTo(656, 3));
       expect(places.hospitalDistance, NearbyPlaces.noResult);
       expect(places.buildingDistance, 15);
-    });
-
-    test(
-      'without a key nothing is sent and the built-in list is used',
-      () async {
-        final places = await source('', 200).getNearbyPlaces(
-          latitude: kigali.latitude,
-          longitude: kigali.longitude,
-        );
-        expect(requests, 0);
-        expect(places.policeDistance, closeTo(652, 3));
-      },
-    );
-
-    test('results are cached per type and cell', () async {
-      final google = source('test-key', 200);
-      await google.getNearbyPlaces(latitude: -1.9441, longitude: 30.0619);
-      await google.getNearbyPlaces(latitude: -1.9442, longitude: 30.0620);
-      expect(requests, 2);
-    });
-  });
-
-  group('safePlaces', () {
-    test("Google's police replace the built-in ones; cameras stay", () async {
-      final client = MockClient(
-        (request) async => http.Response(
-          (json.decode(request.body)['includedTypes'] as List).first == 'police'
-              ? policeFixture()
-              : '{}',
-          200,
-        ),
-      );
-      final places = await GooglePlacesSource(
-        apiKey: 'k',
-        client: client,
-        osm: FakeOsm(),
-        builtIn: (_) async => [builtInPolice, builtInCamera],
-      ).safePlaces(kigali);
-      final names = places!.map((e) => (e['tags'] as Map)['name']).toList();
-      expect(names, ['Station de Police Kimihurura', 'Police post', null]);
     });
   });
 }

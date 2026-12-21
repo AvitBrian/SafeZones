@@ -5,7 +5,6 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import '../utils/app_config.dart';
 import 'map_items.dart';
 import 'safe_map_controller.dart';
-import 'hazard_badges.dart';
 import 'tile_colors.dart';
 
 class OsmSafeMap extends StatefulWidget {
@@ -42,7 +41,11 @@ class OsmSafeMap extends StatefulWidget {
   });
 
   static Marker toMarker(SafeMapMarker marker, {ValueChanged<String>? onTap}) {
-    final icon = MarkerImage(marker.iconAsset, size: marker.size);
+    final icon = Image.asset(
+      marker.iconAsset,
+      width: marker.size,
+      height: marker.size,
+    );
     return Marker(
       point: marker.point,
       width: marker.size,
@@ -138,8 +141,6 @@ class _OsmSafeMapState extends State<OsmSafeMap> {
                 points: line.points,
                 color: line.color,
                 strokeWidth: line.width,
-                strokeCap: StrokeCap.round,
-                strokeJoin: StrokeJoin.round,
               ),
           ],
         ),
@@ -170,7 +171,4 @@ class _OsmMapController implements SafeMapController {
       _controller.moveAndRotate(target, zoom, -bearing);
     }
   }
-
-  @override
-  LatLng? get center => _controller.camera.center;
 }

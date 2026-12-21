@@ -7,9 +7,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
-import 'glass.dart';
-import '../map/hazard_badges.dart';
-import 'map_item_sheet.dart' show distanceLabel;
+import '../utils/distance_text.dart';
+import 'map_panel.dart';
 
 /// Somewhere to go for help, rather than a camera.
 bool isHelpPlace(Hazard h) => const {
@@ -50,11 +49,9 @@ void showSafePlacesSheet(
   required void Function(Hazard place) onSelected,
   required void Function(Hazard place) onWalk,
 }) {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    useSafeArea: true,
+  showMapSheet(
+    context,
+    dark: dark,
     builder: (context) => ListenableBuilder(
       listenable: updates,
       builder: (context, _) {
@@ -64,38 +61,14 @@ void showSafePlacesSheet(
           action(place);
         }
 
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.screenEdge,
-            0,
-            AppSpacing.screenEdge,
-            AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-            ),
-            child: Glass(
-              dark: dark,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SheetGrabber(dark: dark),
-                  Flexible(
-                    child: SafePlacesList(
-                      places: sorted,
-                      busy: loading() && sorted.isEmpty,
-                      message: message(),
-                      from: from,
-                      dark: dark,
-                      onSelected: (place) => closeThen(onSelected, place),
-                      onWalk: (place) => closeThen(onWalk, place),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        return SafePlacesList(
+          places: sorted,
+          busy: loading() && sorted.isEmpty,
+          message: message(),
+          from: from,
+          dark: dark,
+          onSelected: (place) => closeThen(onSelected, place),
+          onWalk: (place) => closeThen(onWalk, place),
         );
       },
     ),
@@ -148,11 +121,10 @@ class SafePlacesList extends StatelessWidget {
             ? AppColors.route
             : AppColors.route.withValues(alpha: 0.14),
         foregroundColor: walking ? AppColors.onRoute : AppColors.route,
-        fixedSize: const Size(128, 40),
+        minimumSize: const Size(AppSizes.labelledButton, AppSizes.minTapTarget),
         padding: EdgeInsets.zero,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
       ),
-      icon: const Icon(AppIcons.walk, size: 18),
+      icon: const Icon(AppIcons.walk, size: AppSizes.iconSmall),
       label: Text(walking ? 'Walking' : 'Walk there'),
     );
   }
@@ -212,17 +184,18 @@ class SafePlacesList extends StatelessWidget {
               itemCount: places.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,
-                indent: AppSpacing.md + 32 + AppSpacing.md,
+                indent: AppSpacing.md + AppSizes.iconLarge + AppSpacing.md,
                 color: AppColors.glassBorder(dark),
               ),
               itemBuilder: (context, index) {
                 final place = places[index];
                 return ListTile(
-                  leading: MarkerImage(
-                    HazardBadges.asset(place.kind),
-                    size: 32,
+                  leading: Image.asset(
+                    place.kind.asset,
+                    width: AppSizes.iconLarge,
+                    height: AppSizes.iconLarge,
                   ),
-                  minLeadingWidth: 32,
+                  minLeadingWidth: AppSizes.iconLarge,
                   title: Text(
                     place.title,
                     style: AppTextStyles.body.copyWith(
@@ -230,7 +203,7 @@ class SafePlacesList extends StatelessWidget {
                     ),
                   ),
                   subtitle: Text(
-                    '${distanceLabel(Zone.calculateDistance(from, place.center))}'
+                    '${distanceText(Zone.calculateDistance(from, place.center))}'
                     ' · ${safePlaceLabel(place.kind)}',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.glassMuted(dark),

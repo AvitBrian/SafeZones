@@ -106,9 +106,8 @@ class AppConfig {
   /// Sent to tile and Overpass servers, as their usage policies ask.
   static const String userAgentPackageName = 'com.alu.safezones';
 
-  /// Names the app to the free OpenStreetMap services. Browsers send their own
-  /// User-Agent, and setting one makes them ask the server for permission
-  /// first, which those servers don't answer, so the website sends none.
+  /// Names the app to the free OpenStreetMap services. Browsers send their own:
+  /// setting one adds a CORS preflight those servers don't answer.
   static Map<String, String> get identifyHeaders => kIsWeb
       ? const {}
       : const {'User-Agent': 'SafeZones ($userAgentPackageName)'};

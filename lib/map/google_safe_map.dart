@@ -1,14 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../utils/app_config.dart';
-import '../utils/map_config.dart';
 import 'map_items.dart';
 import 'safe_map.dart';
 import 'safe_map_controller.dart';
-import 'hazard_badges.dart';
 import 'zone_map_items.dart';
 
 /// With [locked3d] the camera stays at [maxTilt], so it can't zoom out past
@@ -38,6 +39,7 @@ class GoogleSafeMap extends StatefulWidget {
   final List<SafeMapPolyline> polylines;
   final bool darkMode;
   final bool locked3d;
+  final bool interactive;
   final ValueChanged<SafeMapController> onMapReady;
   final ValueChanged<LatLng> onLongPress;
   final void Function(LatLng center, double zoom)? onCameraMove;
@@ -53,6 +55,7 @@ class GoogleSafeMap extends StatefulWidget {
     this.polylines = const [],
     required this.darkMode,
     this.locked3d = false,
+    this.interactive = true,
     required this.onMapReady,
     required this.onLongPress,
     this.onCameraMove,
@@ -75,7 +78,6 @@ class GoogleSafeMap extends StatefulWidget {
       markerId: gm.MarkerId(marker.id),
       position: toGoogleLatLng(marker.point),
       icon: icon,
-      anchor: const Offset(0.5, 1.0),
       consumeTapEvents: opensDetails,
       onTap: opensDetails ? () => onTap(marker.id) : null,
       infoWindow: opensDetails
@@ -126,6 +128,13 @@ class GoogleSafeMap extends StatefulWidget {
 }
 
 class _GoogleSafeMapState extends State<GoogleSafeMap> {
+  /// Light and dark. Only businesses are hidden, so police, hospitals and
+  /// bus stops keep their icons without crowding the app's markers.
+  static final Future<(String, String)> _styles = (
+    rootBundle.loadString('assets/map_styles/light.json'),
+    rootBundle.loadString('assets/map_styles/dark.json'),
+  ).wait;
+
   final Map<String, gm.BitmapDescriptor> _icons = {};
   _GoogleMapController? _controller;
 
@@ -140,9 +149,8 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
     super.didUpdateWidget(oldWidget);
     _loadIcons();
     final controller = _controller;
-    final center = controller?.lastCenter;
-    if (oldWidget.locked3d != widget.locked3d && center != null) {
-      controller!.moveTo(center, controller.lastZoom);
+    if (oldWidget.locked3d != widget.locked3d && controller != null) {
+      controller.moveTo(controller.lastCenter, controller.lastZoom);
     }
   }
 
@@ -153,16 +161,12 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
       final key = GoogleSafeMap.iconKey(marker);
       if (_icons.containsKey(key)) continue;
       final size = GoogleSafeMap.iconSize(marker);
-      final kind = HazardBadges.kindOf(marker.iconAsset);
-      final drawn = kind == null ? null : await HazardBadges.drawn(kind, size);
-      _icons[key] = drawn != null
-          ? gm.BitmapDescriptor.bytes(drawn, width: size, height: size)
-          : await gm.BitmapDescriptor.asset(
-              const ImageConfiguration(),
-              marker.iconAsset,
-              width: size,
-              height: size,
-            );
+      _icons[key] = await gm.BitmapDescriptor.asset(
+        const ImageConfiguration(),
+        marker.iconAsset,
+        width: size,
+        height: size,
+      );
       loaded = true;
     }
     if (loaded && mounted) setState(() {});
@@ -174,81 +178,71 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
     if (error != null) debugPrint('Google map style refused: $error');
   }
 
-  bool _tiltRestored = false;
-
-  /// The browser map can lose its tilt when zoomed out to the limit, leaving
-  /// a flat view; put it back once after each move.
-  void _keepTilt() {
-    final controller = _controller;
-    final center = controller?.lastCenter;
-    if (_tiltRestored || controller == null || center == null) {
-      _tiltRestored = false;
-      return;
-    }
-    if (widget.locked3d && controller.lastTilt < GoogleSafeMap.maxTilt - 1) {
-      _tiltRestored = true;
-      controller.moveTo(center, controller.lastZoom);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final mapId = kIsWeb && AppConfig.googleMapsWebMapId.isNotEmpty
         ? AppConfig.googleMapsWebMapId
         : null;
-    return gm.GoogleMap(
-      mapId: mapId,
-      style: mapId != null
-          ? null
-          : widget.darkMode
-          ? MapConfig.mapStyleDark
-          : MapConfig.mapStyle,
-      initialCameraPosition: gm.CameraPosition(
-        target: GoogleSafeMap.toGoogleLatLng(widget.initialCenter),
-        zoom: GoogleSafeMap.zoomFor(
-          widget.initialZoom,
-          locked3d: widget.locked3d,
-        ),
-        tilt: widget.locked3d ? GoogleSafeMap.maxTilt : GoogleSafeMap.tilt,
-        bearing: GoogleSafeMap.bearing,
-      ),
-      tiltGesturesEnabled: !widget.locked3d,
-      buildingsEnabled: true,
-      minMaxZoomPreference: widget.locked3d
-          ? const gm.MinMaxZoomPreference(GoogleSafeMap.zoom3d, null)
-          : gm.MinMaxZoomPreference.unbounded,
-      onMapCreated: (controller) {
-        _controller = _GoogleMapController(controller, () => widget.locked3d);
-        widget.onMapReady(_controller!);
-        _logStyleError(controller);
-      },
-      onCameraMove: (position) {
-        final center = GoogleSafeMap.fromGoogleLatLng(position.target);
-        _controller
-          ?..lastCenter = center
-          ..lastZoom = position.zoom
-          ..lastTilt = position.tilt
-          ..lastBearing = position.bearing;
-        widget.onCameraMove?.call(center, position.zoom);
-      },
-      onCameraIdle: _keepTilt,
-      markers: {
-        for (final marker in widget.markers)
-          GoogleSafeMap.toMarker(
-            marker,
-            _icons[GoogleSafeMap.iconKey(marker)] ??
-                gm.BitmapDescriptor.defaultMarker,
-            onTap: widget.onMarkerTap,
+    return FutureBuilder<(String, String)>(
+      future: _styles,
+      builder: (context, styles) {
+        if (!styles.hasData) return const SizedBox.expand();
+        final (light, dark) = styles.data!;
+        return gm.GoogleMap(
+          mapId: mapId,
+          style: mapId != null ? null : (widget.darkMode ? dark : light),
+          initialCameraPosition: gm.CameraPosition(
+            target: GoogleSafeMap.toGoogleLatLng(widget.initialCenter),
+            zoom: GoogleSafeMap.zoomFor(
+              widget.initialZoom,
+              locked3d: widget.locked3d,
+            ),
+            tilt: widget.locked3d ? GoogleSafeMap.maxTilt : GoogleSafeMap.tilt,
+            bearing: GoogleSafeMap.bearing,
           ),
+          tiltGesturesEnabled: !widget.locked3d,
+          scrollGesturesEnabled: widget.interactive,
+          zoomGesturesEnabled: widget.interactive,
+          webCameraControlEnabled: widget.interactive,
+          minMaxZoomPreference: widget.locked3d
+              ? const gm.MinMaxZoomPreference(GoogleSafeMap.zoom3d, null)
+              : gm.MinMaxZoomPreference.unbounded,
+          onMapCreated: (controller) {
+            _controller = _GoogleMapController(
+              controller,
+              widget.initialCenter,
+              () => widget.locked3d,
+            );
+            widget.onMapReady(_controller!);
+            _logStyleError(controller);
+          },
+          onCameraMove: (position) {
+            final center = GoogleSafeMap.fromGoogleLatLng(position.target);
+            _controller
+              ?..lastCenter = center
+              ..lastZoom = position.zoom
+              ..lastTilt = position.tilt
+              ..lastBearing = position.bearing;
+            widget.onCameraMove?.call(center, position.zoom);
+          },
+          markers: {
+            for (final marker in widget.markers)
+              GoogleSafeMap.toMarker(
+                marker,
+                _icons[GoogleSafeMap.iconKey(marker)] ??
+                    gm.BitmapDescriptor.defaultMarker,
+                onTap: widget.onMarkerTap,
+              ),
+          },
+          circles: widget.circles.map(GoogleSafeMap.toCircle).toSet(),
+          polygons: widget.polygons.map(GoogleSafeMap.toPolygon).toSet(),
+          polylines: widget.polylines.map(GoogleSafeMap.toPolyline).toSet(),
+          myLocationButtonEnabled: false,
+          zoomControlsEnabled: false,
+          onLongPress: (point) =>
+              widget.onLongPress(GoogleSafeMap.fromGoogleLatLng(point)),
+        );
       },
-      circles: widget.circles.map(GoogleSafeMap.toCircle).toSet(),
-      polygons: widget.polygons.map(GoogleSafeMap.toPolygon).toSet(),
-      polylines: widget.polylines.map(GoogleSafeMap.toPolyline).toSet(),
-      myLocationEnabled: false,
-      myLocationButtonEnabled: false,
-      zoomControlsEnabled: false,
-      onLongPress: (point) =>
-          widget.onLongPress(GoogleSafeMap.fromGoogleLatLng(point)),
     );
   }
 }
@@ -256,12 +250,12 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
 class _GoogleMapController implements SafeMapController {
   final gm.GoogleMapController _controller;
   final bool Function() _locked3d;
-  LatLng? lastCenter;
+  LatLng lastCenter;
   double lastZoom = SafeMap.userZoom;
   double lastTilt = GoogleSafeMap.tilt;
   double lastBearing = GoogleSafeMap.bearing;
 
-  _GoogleMapController(this._controller, this._locked3d);
+  _GoogleMapController(this._controller, this.lastCenter, this._locked3d);
 
   /// Keeps the current bearing, and the tilt unless the 3D view is on.
   @override
@@ -278,7 +272,4 @@ class _GoogleMapController implements SafeMapController {
       ),
     );
   }
-
-  @override
-  LatLng? get center => lastCenter;
 }

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart' show LatLng;
 
+import '../utils/geo.dart';
+
 class Place {
   final String name;
 
@@ -95,11 +97,12 @@ class Place {
   double get zoom {
     final cosLat = math.cos(center.latitude * math.pi / 180);
     final span = math.max(
-      (northEast.latitude - southWest.latitude) * 111195,
-      (northEast.longitude - southWest.longitude) * 111195 * cosLat,
+      (northEast.latitude - southWest.latitude) * metresPerDegree,
+      (northEast.longitude - southWest.longitude) * metresPerDegree * cosLat,
     );
     if (span < 50) return 17;
-    final zoom = math.log(156543.03 * cosLat * 320 / span) / math.ln2;
+    final zoom =
+        math.log(metresPerPixelAtZoom0 * cosLat * 320 / span) / math.ln2;
     return zoom.clamp(11, 17).toDouble();
   }
 }

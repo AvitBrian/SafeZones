@@ -17,54 +17,10 @@ import GoogleMaps
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
-  // iOS now starts the app through a scene, so plugins register here,
-  // once Flutter has created its engine.
+  // The app starts through a scene, so plugins register once Flutter has
+  // created its engine.
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SafeZonesBadges")
-    else { return }
-    FlutterMethodChannel(name: "safezones/badges", binaryMessenger: registrar.messenger())
-      .setMethodCallHandler { [weak self] call, result in
-        guard call.method == "badge", let args = call.arguments as? [String: Any] else {
-          result(FlutterMethodNotImplemented)
-          return
-        }
-        result(self?.badge(args))
-      }
-  }
-
-  /// A round map badge: an SF Symbol on a coloured disc with a white rim,
-  /// as PNG data. The first of `names` this iOS version has is used.
-  private func badge(_ args: [String: Any]) -> FlutterStandardTypedData? {
-    guard let names = args["names"] as? [String],
-          let size = args["size"] as? Double,
-          let background = args["background"] as? Int,
-          let foreground = args["foreground"] as? Int else { return nil }
-    let side = CGFloat(size)
-    let config = UIImage.SymbolConfiguration(pointSize: side * 0.4, weight: .semibold)
-    guard let symbol = names.lazy
-      .compactMap({ UIImage(systemName: $0, withConfiguration: config) }).first
-    else { return nil }
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 3
-    let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
-      .image { _ in
-        let rim = side / 16
-        UIColor.white.setFill()
-        UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: side, height: side)).fill()
-        color(background).setFill()
-        UIBezierPath(ovalIn: CGRect(x: rim, y: rim, width: side - 2 * rim, height: side - 2 * rim))
-          .fill()
-        let icon = symbol.withTintColor(color(foreground), renderingMode: .alwaysOriginal)
-        icon.draw(in: CGRect(x: (side - icon.size.width) / 2, y: (side - icon.size.height) / 2,
-                             width: icon.size.width, height: icon.size.height))
-      }
-    return image.pngData().map { FlutterStandardTypedData(bytes: $0) }
-  }
-
-  private func color(_ argb: Int) -> UIColor {
-    UIColor(red: CGFloat((argb >> 16) & 0xFF) / 255, green: CGFloat((argb >> 8) & 0xFF) / 255,
-            blue: CGFloat(argb & 0xFF) / 255, alpha: CGFloat((argb >> 24) & 0xFF) / 255)
   }
 
   /// GOOGLE_MAPS_IOS_API_KEY, else GOOGLE_MAPS_API_KEY, from config/keys.json,

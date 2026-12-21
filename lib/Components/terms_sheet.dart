@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../utils/constants.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/readable_width.dart';
 
@@ -27,7 +27,7 @@ class TermsSheet {
           builder: (context, scrollController) {
             return Container(
               decoration: BoxDecoration(
-                color: MyConstants.primaryColor.withValues(alpha: 0.95),
+                color: AppColors.primary.withValues(alpha: 0.95),
                 borderRadius: AppRadius.sheet,
               ),
               padding: const EdgeInsets.all(20),
@@ -45,9 +45,7 @@ class TermsSheet {
                   const SizedBox(height: 15),
                   Text(
                     'Terms & Conditions',
-                    style: AppTextStyles.titleLarge.copyWith(
-                      color: Colors.white,
-                    ),
+                    style: AppTextStyles.title.copyWith(color: Colors.white),
                   ),
                   const SizedBox(height: 15),
                   Expanded(

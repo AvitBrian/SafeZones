@@ -18,11 +18,7 @@ class OsmAttribution extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       link: true,
-      label: '$text. Opens the OpenStreetMap copyright page',
-      excludeSemantics: true,
-      onTap: _open,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: InkWell(
         onTap: _open,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
@@ -33,7 +29,7 @@ class OsmAttribution extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
-                vertical: AppSpacing.xs / 2,
+                vertical: AppSpacing.xs,
               ),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.8),

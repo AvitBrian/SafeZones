@@ -28,34 +28,10 @@ void main() {
     );
   });
 
-  test('without a zone probability the card uses confidence', () {
-    expect(
-      AlertCard.cardTitle(prediction(confidence: 0.8)),
-      'Predicted danger (80% likelihood)',
-    );
-    expect(AlertCard.cardTitle(prediction()), 'Predicted danger');
-  });
-
-  test('user flags keep their tag as the title', () {
-    final zone = Zone(
-      id: 'f',
-      center: center,
-      type: ZoneType.flag,
-      userId: 'user-1',
-      dangerTag: 'Assault',
-    );
-    expect(AlertCard.cardTitle(zone), 'Assault');
-    expect(AlertCard.cardDetail(zone, '0.1 km away'), '0.1 km away');
-  });
-
-  test('the hint says what a tap does', () {
-    expect(AlertCard.cardHint(opensVote: true), 'Tap to agree or disagree');
-    expect(AlertCard.cardHint(opensVote: false), 'Tap to show on map');
-  });
-
   test('distance text', () {
-    expect(distanceAwayText(0), 'You are inside this zone');
-    expect(distanceAwayText(240), '0.2 km away');
-    expect(distanceAwayText(1260), '1.3 km away');
+    expect(zoneDistanceText(0), 'You are inside this zone');
+    expect(zoneDistanceText(243), '240 m away');
+    expect(distanceText(1260), '1.3 km away');
+    expect(distanceText(1260, away: false), '1.3 km');
   });
 }

@@ -83,10 +83,7 @@ class LocationService {
     final test = testLocation;
     if (test != null) return Stream.value(_testPosition(test));
     return Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.best,
-        distanceFilter: 1,
-      ),
+      locationSettings: const LocationSettings(distanceFilter: 1),
     );
   }
 

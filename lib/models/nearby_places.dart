@@ -1,7 +1,8 @@
-import 'package:latlong2/latlong.dart' show LatLng, Distance, LengthUnit;
+import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../utils/line_distance.dart';
 import '../utils/locations.dart';
+import 'zone_model.dart';
 
 /// Metres. The prediction service reads [noResult] as "nothing in range"
 /// and [failedValue] as "lookup failed".
@@ -10,8 +11,6 @@ class NearbyPlaces {
   static const double failedValue = 0.0;
 
   static const double roadMaxDistance = 50;
-
-  static const Distance _distance = Distance(roundResult: false);
 
   final double policeDistance;
   final double hospitalDistance;
@@ -93,7 +92,7 @@ class NearbyPlaces {
 
       final point = elementPoint(element);
       if (point == null) continue;
-      final distance = _distance.as(LengthUnit.Meter, origin, point);
+      final distance = Zone.calculateDistance(origin, point);
 
       final amenity = tags['amenity'];
       final healthcare = tags['healthcare'];
@@ -136,8 +135,7 @@ class NearbyPlaces {
   static double fallbackDistance(List<List<double>> places, LatLng origin) {
     double? nearest;
     for (final coords in places) {
-      final distance = _distance.as(
-        LengthUnit.Meter,
+      final distance = Zone.calculateDistance(
         origin,
         LatLng(coords[0], coords[1]),
       );

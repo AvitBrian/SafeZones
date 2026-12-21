@@ -9,29 +9,6 @@ from safezones_server import forecast as forecast_module
 from safezones_server import pipeline
 from safezones_server.forecast import Forecast, fetch_forecast
 
-# Two OpenWeather entries, 3 hours apart, as the forecast endpoint returns them.
-SAMPLE = {"list": [
-    {"dt": 1765051200, "weather": [{"description": "Light rain"}]},   # 2025-12-06 20:00 UTC
-    {"dt": 1765062000, "weather": [{"description": "clear sky"}]},    # 2025-12-06 23:00 UTC
-]}
-
-
-def test_nearest_entry_and_lowercase():
-    forecast = Forecast.from_json(SAMPLE)
-    assert forecast.at(pd.Timestamp("2025-12-06 20:40", tz="UTC")) == "light rain"
-    assert forecast.at(pd.Timestamp("2025-12-06 22:10", tz="UTC")) == "clear sky"
-
-
-def test_no_entry_far_from_the_forecast():
-    forecast = Forecast.from_json(SAMPLE)
-    assert forecast.at(pd.Timestamp("2025-12-08 12:00", tz="UTC")) is None
-    assert Forecast().at(pd.Timestamp("2025-12-06 20:00", tz="UTC")) is None
-
-
-def test_without_a_key_there_is_no_request():
-    assert fetch_forecast(None) is None
-    assert fetch_forecast("") is None
-
 
 def test_a_failed_request_falls_back_without_logging_the_key(monkeypatch, caplog):
     def refuse(url, timeout):

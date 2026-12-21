@@ -74,7 +74,7 @@ class _LocationUnavailableState extends State<LocationUnavailable>
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
+              constraints: const BoxConstraints(maxWidth: AppSizes.wideCard),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -4,10 +4,9 @@ import 'package:lottie/lottie.dart' as lottie;
 import '../theme/app_colors.dart';
 
 class LoadingOverlay extends StatelessWidget {
-  static const String mapLoading =
-      'assets/animations/Animation - 1717779538633.json';
+  static const String mapLoading = 'assets/animations/map_loading.json';
   static const String predictionsLoading =
-      'assets/animations/Animation - 1743277175794.json';
+      'assets/animations/predictions_loading.json';
 
   final String animation;
   final double size;

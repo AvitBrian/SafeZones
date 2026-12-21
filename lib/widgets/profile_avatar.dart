@@ -1,10 +1,10 @@
-import 'package:flutter/painting.dart' show ImageProvider;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_spacing.dart';
 
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({super.key});
@@ -12,13 +12,9 @@ class ProfileAvatar extends StatelessWidget {
   /// The saved profile photo, else the sign-in account's photo; null when
   /// there is neither.
   static ImageProvider? photoOf(AuthService auth) {
-    final userData = auth.userData;
-    final photoUrl = auth.currentUser?.photoURL;
-    if (userData?.profileImageUrl != null) {
-      return NetworkImage(userData!.profileImageUrl);
-    }
-    if (photoUrl != null) return NetworkImage(photoUrl);
-    return null;
+    final saved = auth.userData?.profileImageUrl ?? '';
+    final url = saved.isNotEmpty ? saved : auth.currentUser?.photoURL;
+    return url == null ? null : NetworkImage(url);
   }
 
   @override
@@ -29,7 +25,11 @@ class ProfileAvatar extends StatelessWidget {
       backgroundColor: AppColors.primary,
       backgroundImage: photo,
       child: photo == null
-          ? const Icon(AppIcons.person, color: AppColors.onPrimary, size: 16)
+          ? const Icon(
+              AppIcons.person,
+              color: AppColors.onPrimary,
+              size: AppSizes.iconSmall,
+            )
           : null,
     );
   }

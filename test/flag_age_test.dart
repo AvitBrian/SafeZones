@@ -16,7 +16,7 @@ void main() {
 
   test('only flags from the chosen period are recent', () {
     expect(
-      ZoneQueries.isRecentFlag(flagFrom(DateTime(2026, 12, 1)), now, 7),
+      ZoneQueries.isRecentFlag(flagFrom(DateTime(2026, 12)), now, 7),
       isTrue,
     );
     expect(
@@ -28,7 +28,7 @@ void main() {
       isTrue,
     );
     expect(
-      ZoneQueries.isRecentFlag(flagFrom(DateTime(2026, 9, 1)), now, 30),
+      ZoneQueries.isRecentFlag(flagFrom(DateTime(2026, 9)), now, 30),
       isFalse,
     );
   });

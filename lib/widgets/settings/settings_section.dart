@@ -50,7 +50,6 @@ class SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Glass(
       dark: darkMode,
-      radius: AppRadius.panel,
       tint: color,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),

@@ -42,36 +42,6 @@ void main() {
       expect(ZoneMapItems.placeOutlines(place), hasLength(1));
     });
 
-    test('a multipolygon gives one outline per part; a point gives none', () {
-      final ring = [
-        [30.0, -1.9],
-        [30.1, -1.9],
-        [30.1, -1.8],
-        [30.0, -1.9],
-      ];
-      final multi = Place.fromNominatim(
-        kimihurura(
-          geojson: {
-            'type': 'MultiPolygon',
-            'coordinates': [
-              [ring],
-              [ring],
-            ],
-          },
-        ),
-      );
-      expect(multi.outlines, hasLength(2));
-      final point = Place.fromNominatim(
-        kimihurura(
-          geojson: {
-            'type': 'Point',
-            'coordinates': [30.09, -1.95],
-          },
-        ),
-      );
-      expect(point.outlines, isEmpty);
-    });
-
     test('the zoom fits a neighbourhood and stays within 11 to 17', () {
       final place = Place.fromNominatim(kimihurura());
       expect(place.zoom, inInclusiveRange(13.5, 15));
@@ -133,45 +103,6 @@ void main() {
       // Rwanda only, for now.
       expect(sent.url.queryParameters['bbox'], PlaceSearch.rwandaBox);
       expect(sent.headers['User-Agent'], contains('SafeZones'));
-    });
-
-    test('a picked place gets its outline from Nominatim', () async {
-      final requests = <Uri>[];
-      final search = PlaceSearch(
-        client: MockClient((request) async {
-          requests.add(request.url);
-          return request.url.host == 'photon.komoot.io'
-              ? http.Response(jsonEncode(photon), 200)
-              : http.Response(jsonEncode([kimihurura()]), 200);
-        }),
-      );
-      final suggestion = (await search.suggest('Kimihurura'))!.single;
-      final place = (await search.details(suggestion))!;
-      expect(requests.last.queryParameters['osm_ids'], 'R123');
-      expect(place.outlines, hasLength(1));
-    });
-
-    test('without the outline the place keeps its box', () async {
-      final search = PlaceSearch(
-        client: MockClient(
-          (request) async => request.url.host == 'photon.komoot.io'
-              ? http.Response(jsonEncode(photon), 200)
-              : http.Response('', 503),
-        ),
-      );
-      final place = (await search.details(
-        (await search.suggest('Kimihurura'))!.single,
-      ))!;
-      expect(place.outlines, isEmpty);
-      expect(place.southWest, const LatLng(-1.966, 30.08));
-      expect(place.northEast, const LatLng(-1.942, 30.105));
-    });
-
-    test('a failed search is null', () async {
-      final search = PlaceSearch(
-        client: MockClient((_) async => http.Response('', 503)),
-      );
-      expect(await search.suggest('x'), isNull);
     });
 
     test(

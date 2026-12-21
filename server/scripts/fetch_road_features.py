@@ -1,6 +1,6 @@
 """Download Kigali's road features and places from OpenStreetMap.
 
-    python scripts/fetch_road_features.py
+    python -m scripts.fetch_road_features
 
 Writes ``geodata/kigali_road_features.json``, which the classifier reads (see
 ``safezones_server/road_features.py``). Uses the public Overpass API; run it again
@@ -17,12 +17,8 @@ import urllib.request
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from safezones_server.road_features import DEFAULT_PATH  # noqa: E402
+from safezones_server.road_features import DEFAULT_PATH
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 # south, west, north, east: Kigali and its edges.
@@ -59,7 +55,7 @@ out skel qt;
 """
 
 
-def junction_ids(ways: List[dict]) -> List[int]:
+def junction_ids(ways: list[dict]) -> list[int]:
     """Nodes where three or more road segments meet (a way's end counts 1, its middle 2)."""
     degree: Counter = Counter()
     for way in ways:
@@ -69,9 +65,9 @@ def junction_ids(ways: List[dict]) -> List[int]:
     return [node for node, count in degree.items() if count >= 3]
 
 
-def road_features(elements: List[dict]) -> Dict[str, List[List[float]]]:
+def road_features(elements: list[dict]) -> dict[str, list[list[float]]]:
     coords = {e["id"]: (e["lat"], e["lon"]) for e in elements if e["type"] == "node" and "lat" in e}
-    result: Dict[str, List[List[float]]] = {kind: [] for kind in POINT_KINDS + PLACE_KINDS + ("lit_road",)}
+    result: dict[str, list[list[float]]] = {kind: [] for kind in POINT_KINDS + PLACE_KINDS + ("lit_road",)}
     for element in elements:
         tags = element.get("tags", {})
         if "geometry" in element:  # a lit road, with its points

@@ -34,7 +34,7 @@ extension MapProviderZones on MapProvider {
       _isLoadingZones = false;
     }
 
-    await _reclusterZones(_activeSettings);
+    await _reclusterZones();
     debugPrint('Zones loaded: ${_flaggedZones.length}');
     return success;
   }
@@ -61,10 +61,9 @@ extension MapProviderZones on MapProvider {
     }
   }
 
-  Future<void> applyFlagAge(SettingsProvider settings) =>
-      _reclusterZones(settings);
+  Future<void> applyFlagAge() => _reclusterZones();
 
-  Future<void> _reclusterZones(SettingsProvider settings) async {
+  Future<void> _reclusterZones() async {
     // Only flags from the chosen period are shown, clustered and used for
     // alerts; older ones stay in Firestore for the prediction model.
     final now = DateTime.now();
@@ -77,7 +76,7 @@ extension MapProviderZones on MapProvider {
     final userFlags = allFlags
         .where(
           (zone) =>
-              ZoneQueries.isRecentFlag(zone, now, settings.flagMaxAgeDays),
+              ZoneQueries.isRecentFlag(zone, now, _settings.flagMaxAgeDays),
         )
         .toList();
     _hiddenOldFlags = allFlags.length - userFlags.length;
@@ -86,10 +85,10 @@ extension MapProviderZones on MapProvider {
     // several reports, so counting it again would inflate the danger zone.
     final clusters = await compute(ZoneClustering.perform, userFlags);
     _zones = [...predictions, ...userFlags, ...clusters];
-    await updateMap(settings);
+    await updateMap();
   }
 
-  Future<void> updateMap(SettingsProvider settings) async {
+  Future<void> updateMap() async {
     final markers = <SafeMapMarker>[];
     final circles = <SafeMapCircle>[];
     final position = _currentPosition;
@@ -100,8 +99,8 @@ extension MapProviderZones on MapProvider {
         (position == null
             ? null
             : LatLng(position.latitude, position.longitude));
-    _refreshHazards(settings, here);
-    if (settings.showHazards) {
+    _refreshHazards(here);
+    if (_settings.showHazards) {
       for (final hazard in _hazards) {
         markers.add(ZoneMapItems.hazardMarker(hazard));
         circles.addAll(ZoneMapItems.hazardCircles(hazard));
@@ -110,19 +109,17 @@ extension MapProviderZones on MapProvider {
 
     for (var zone in ZoneQueries.visibleZones(
       _zones,
-      showAiPredictions: settings.showAiPredictions,
+      showAiPredictions: _settings.showAiPredictions,
     )) {
       if (zone.type == ZoneType.flag) {
         final double distance = position == null
             ? double.infinity
-            : Geolocator.distanceBetween(
-                position.latitude,
-                position.longitude,
-                zone.center.latitude,
-                zone.center.longitude,
+            : Zone.calculateDistance(
+                LatLng(position.latitude, position.longitude),
+                zone.center,
               );
         markers.add(
-          ZoneMapItems.markerFor(zone, near: distance < settings.alertRadius),
+          ZoneMapItems.markerFor(zone, near: distance < _settings.alertRadius),
         );
       } else {
         circles.addAll(ZoneMapItems.circlesFor(zone));

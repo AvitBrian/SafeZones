@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -23,17 +22,9 @@ class OsmService {
     if (_overpassUrl != AppConfig.defaultOverpassUrl) {
       return _query(_overpassUrl, query);
     }
-    final first = Completer<List<Map<String, dynamic>>?>();
-    var waiting = mirrors.length + 1;
-    for (final url in [_overpassUrl, ...mirrors]) {
-      _query(url, query).then((found) {
-        waiting--;
-        if (!first.isCompleted && (found != null || waiting == 0)) {
-          first.complete(found);
-        }
-      });
-    }
-    return first.future;
+    return Stream.fromFutures([
+      for (final url in [_overpassUrl, ...mirrors]) _query(url, query),
+    ]).firstWhere((found) => found != null, orElse: () => null);
   }
 
   static const List<String> mirrors = [
@@ -62,7 +53,7 @@ class OsmService {
       }
       return List<Map<String, dynamic>>.from(
         (data['elements'] as List).whereType<Map>().map(
-          (e) => Map<String, dynamic>.from(e),
+          Map<String, dynamic>.from,
         ),
       );
     } catch (e) {

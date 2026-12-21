@@ -9,7 +9,7 @@ trained before the test period and scored on every flag inside it.
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 import numpy as np
 import pandas as pd
@@ -60,7 +60,7 @@ def _warned(test: pd.DataFrame, centres: np.ndarray, reach_m: float) -> np.ndarr
 
 
 def _bootstrap_ci(numerators: np.ndarray, denominators: np.ndarray, rng: np.random.Generator,
-                  reps: int = 1000) -> List[float]:
+                  reps: int = 1000) -> list[float]:
     """95% interval of sum(num)/sum(den) when whole days are resampled."""
     if len(numerators) == 0 or denominators.sum() == 0:
         return [float("nan"), float("nan")]
@@ -70,18 +70,18 @@ def _bootstrap_ci(numerators: np.ndarray, denominators: np.ndarray, rng: np.rand
 
 
 def backtest_where(flags: pd.DataFrame, config: ServerConfig, test_start: pd.Timestamp, test_end: pd.Timestamp,
-                   n_values: Sequence[int] = (5, 10, 20, 40), classifier: Optional[DangerClassifier] = None,
-                   uniform_draws: int = 20) -> Dict[str, object]:
+                   n_values: Sequence[int] = (5, 10, 20, 40), classifier: DangerClassifier | None = None,
+                   uniform_draws: int = 20) -> dict[str, object]:
     """Rates per method and top-N, plus the deployed thresholds, calibration and (with a classifier)
     how often the nearest deployed zone's tag matched the flag's."""
     rng = np.random.default_rng(config.seed)
     reach = cell_radius_m(config.grid_size) + config.alert_radius_m
     flags = add_time_features(flags, config.timezone)
     days = pd.date_range(test_start, test_end, freq="D", inclusive="left")
-    per_day: List[Dict[str, float]] = []
-    calibration: List[Dict[str, float]] = []
-    zone_tag_rows: List[Dict[str, object]] = []
-    confidences: List[float] = []
+    per_day: list[dict[str, float]] = []
+    calibration: list[dict[str, float]] = []
+    zone_tag_rows: list[dict[str, object]] = []
+    confidences: list[float] = []
 
     for origin in days:
         history = flags[flags["createdAt"] < origin]
@@ -94,7 +94,7 @@ def backtest_where(flags: pd.DataFrame, config: ServerConfig, test_start: pd.Tim
         all_day = HotspotPredictor(config, time_aware=False).fit(history, origin)
         frequency = frequency_ranking(history, config.grid_size)
         candidates = frequency["grid_id"].to_numpy()
-        row: Dict[str, float] = {"day": str(origin.date()), "flags": float(len(test))}
+        row: dict[str, float] = {"day": str(origin.date()), "flags": float(len(test))}
 
         for window in WINDOWS:
             in_window = test[test["timeOfDay"] == window]
@@ -140,7 +140,7 @@ def backtest_where(flags: pd.DataFrame, config: ServerConfig, test_start: pd.Tim
                     d = haversine_m(hits["latitude"].to_numpy()[:, None], hits["longitude"].to_numpy()[:, None],
                                     centres[None, :, 0], centres[None, :, 1])
                     nearest = window_zones.iloc[d.argmin(axis=1)]
-                    for true_tag, (_, zone) in zip(hits["dangerTag"], nearest.iterrows()):
+                    for true_tag, (_, zone) in zip(hits["dangerTag"], nearest.iterrows(), strict=True):
                         zone_tag_rows.append({"true": true_tag, "zone_history": zone["historyTag"],
                                               "classifier": zone.get("dangerTag", zone["historyTag"])})
                 # Calibration: did the zone's cell get at least one flag in this window?
@@ -155,7 +155,7 @@ def backtest_where(flags: pd.DataFrame, config: ServerConfig, test_start: pd.Tim
 
     table = pd.DataFrame(per_day).fillna(0.0)
     total = table["flags"].to_numpy()
-    results: Dict[str, object] = {"days": len(table), "test_flags": int(total.sum()), "reach_m": round(reach, 1)}
+    results: dict[str, object] = {"days": len(table), "test_flags": int(total.sum()), "reach_m": round(reach, 1)}
     for metric in ("warned", "hit"):
         block = {}
         for method in METHODS:
@@ -187,7 +187,7 @@ def backtest_where(flags: pd.DataFrame, config: ServerConfig, test_start: pd.Tim
     return results
 
 
-def calibration_table(calibration: pd.DataFrame, bins: Sequence[float] = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)) -> List[Dict]:
+def calibration_table(calibration: pd.DataFrame, bins: Sequence[float] = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)) -> list[dict]:
     """Mean predicted zone probability vs observed share of zones that got a flag, per bin."""
     if calibration.empty:
         return []
@@ -199,20 +199,20 @@ def calibration_table(calibration: pd.DataFrame, bins: Sequence[float] = (0.0, 0
     return rows
 
 
-def _tag_report(y_true: pd.Series, y_pred: np.ndarray) -> Dict[str, object]:
+def _tag_report(y_true: pd.Series, y_pred: np.ndarray) -> dict[str, object]:
     labels = list(DANGER_TAGS)
     precision, recall, f1, support = precision_recall_fscore_support(y_true, y_pred, labels=labels, zero_division=0)
     return {
         "accuracy": float(accuracy_score(y_true, y_pred)),
         "macro_f1": float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)),
         "per_class": {tag: {"precision": float(p), "recall": float(r), "f1": float(f), "support": int(s)}
-                      for tag, p, r, f, s in zip(labels, precision, recall, f1, support)},
+                      for tag, p, r, f, s in zip(labels, precision, recall, f1, support, strict=True)},
         "confusion_matrix": confusion_matrix(y_true, y_pred, labels=labels).tolist(),
     }
 
 
 def evaluate_what(flags: pd.DataFrame, config: ServerConfig, test_start: pd.Timestamp,
-                  test_end: pd.Timestamp) -> Tuple[Dict[str, object], DangerClassifier]:
+                  test_end: pd.Timestamp) -> tuple[dict[str, object], DangerClassifier]:
     """Train the classifier before ``test_start``; score it and both baselines on the test period."""
     flags = flags.sort_values("createdAt").reset_index(drop=True)
     X, y = training_frame(flags, config)

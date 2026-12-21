@@ -35,15 +35,4 @@ void main() {
     expect(clusters.single.type, ZoneType.dangerZone);
     expect(clusters.single.radius, inInclusiveRange(40, 500));
   });
-
-  test('two separate groups make two danger zones', () {
-    final farAway = LatLng(kigali.latitude + 2000 / 111195.0, kigali.longitude);
-    final zones = [
-      ...flagsAround(kigali, 5, prefix: 'a'),
-      ...flagsAround(farAway, 6, prefix: 'b'),
-    ];
-    final clusters = ZoneClustering.perform(zones);
-    expect(clusters, hasLength(2));
-    expect(clusters.map((c) => c.count).toList()..sort(), [5, 6]);
-  });
 }

@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import hashlib
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -38,22 +38,22 @@ MAJOR_ROADS = {"primary", "trunk", "secondary"}
 class Source:
     name: str
     share: float
-    centre: Optional[Tuple[float, float]]  # None = whole city
+    centre: tuple[float, float] | None  # None = whole city
     sigma_m: float
-    hours: Sequence[Tuple[float, float, float]]  # (peak hour, spread, weight)
-    roads: Dict[str, float]
+    hours: Sequence[tuple[float, float, float]]  # (peak hour, spread, weight)
+    roads: dict[str, float]
     building_m: float
     weekend: float = 1.0
-    active: Tuple[int, int] = (0, 10_000)
-    weather_boost: Dict[str, float] = field(default_factory=dict)
-    line_to: Optional[Tuple[float, float]] = None
+    active: tuple[int, int] = (0, 10_000)
+    weather_boost: dict[str, float] = field(default_factory=dict)
+    line_to: tuple[float, float] | None = None
     # Hours from the police crash records instead of ``hours``.
     crash_times: bool = False
     # Relative activity Monday..Sunday; replaces ``weekend`` when set.
-    weekday_weights: Optional[Sequence[float]] = None
+    weekday_weights: Sequence[float] | None = None
 
 
-SOURCES: List[Source] = [
+SOURCES: list[Source] = [
     Source("market", 0.14, MARKETS[4], 180, [(11, 2.5, 0.5), (18, 1.5, 0.5)],
            {"residential": 0.5, "service": 0.3, "tertiary": 0.2}, 15, weekend=1.2),
     Source("bus_park", 0.12, BUS_STATIONS[6], 200, [(7.5, 1.2, 0.45), (18, 1.5, 0.45), (13, 3, 0.1)],
@@ -100,7 +100,7 @@ def _sample_hours(rng: np.random.Generator, profile, n: int) -> np.ndarray:
     return np.mod(rng.normal(peaks, spreads), 24.0)
 
 
-def _offset(lat, lon, north_m: np.ndarray, east_m: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _offset(lat, lon, north_m: np.ndarray, east_m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     dlat = north_m / 111_195.0
     dlon = east_m / (111_195.0 * np.cos(np.radians(lat)))
     return lat + dlat, lon + dlon
@@ -168,7 +168,8 @@ def make_synthetic_data(n_rows: int = 6849, days: int = 90, start: str = "2025-0
 
     df = pd.concat(parts, ignore_index=True)
 
-    df["timestamp"] = [start_ts + pd.Timedelta(days=int(d), hours=float(h)) for d, h in zip(df["day"], df["hour"])]
+    df["timestamp"] = [start_ts + pd.Timedelta(days=int(d), hours=float(h))
+                       for d, h in zip(df["day"], df["hour"], strict=True)]
     df["timestamp"] = pd.to_datetime(df["timestamp"]).dt.floor("s")
     hour = df["timestamp"].dt.hour.to_numpy()
     weekday = df["timestamp"].dt.dayofweek.to_numpy()

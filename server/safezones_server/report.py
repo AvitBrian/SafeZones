@@ -5,7 +5,7 @@ Each write saves a run record in ``predictionRuns`` (Admin SDK only; clients hav
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -17,7 +17,7 @@ RUNS_COLLECTION = "predictionRuns"
 RUN_ZONE_FIELDS = ("gridId", "timeOfDay", "latitude", "longitude", "radius", "dangerTag", "zoneProbability")
 
 
-def run_record(documents: Dict[str, Dict[str, Any]], now: pd.Timestamp, config: ServerConfig) -> Dict[str, Any]:
+def run_record(documents: dict[str, dict[str, Any]], now: pd.Timestamp, config: ServerConfig) -> dict[str, Any]:
     expires = now + pd.Timedelta(hours=config.prediction_lifetime_hours)
     return {
         "createdAt": now.tz_convert("UTC").to_pydatetime(),
@@ -26,7 +26,7 @@ def run_record(documents: Dict[str, Dict[str, Any]], now: pd.Timestamp, config: 
     }
 
 
-def score_run(run: Dict[str, Any], flags: pd.DataFrame, config: ServerConfig) -> Dict[str, Any]:
+def score_run(run: dict[str, Any], flags: pd.DataFrame, config: ServerConfig) -> dict[str, Any]:
     """Counts for one run: its zones, the flags raised while it was live, how many were warned and typed right."""
     start = pd.Timestamp(run["createdAt"]).tz_convert("UTC")
     end = pd.Timestamp(run["expiresAt"]).tz_convert("UTC")
@@ -50,7 +50,7 @@ def score_run(run: Dict[str, Any], flags: pd.DataFrame, config: ServerConfig) ->
             "warned": warned, "rightType": right}
 
 
-def score_runs(runs: List[Dict[str, Any]], flags: pd.DataFrame, config: ServerConfig) -> pd.DataFrame:
+def score_runs(runs: list[dict[str, Any]], flags: pd.DataFrame, config: ServerConfig) -> pd.DataFrame:
     rows = [score_run(run, flags, config) for run in sorted(runs, key=lambda r: pd.Timestamp(r["createdAt"]))]
     return pd.DataFrame(rows, columns=["run", "zones", "flags", "warned", "rightType"])
 

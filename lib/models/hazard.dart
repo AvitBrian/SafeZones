@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart' show LatLng;
 
+import '../utils/geo.dart';
 import 'zone_model.dart';
 
 /// Hazards first, then safety places; [isSafetyPlace] relies on this order.
@@ -19,6 +20,9 @@ enum HazardKind {
   fire;
 
   bool get isSafetyPlace => index >= camera.index;
+
+  /// The badge, from Material Symbols.
+  String get asset => 'assets/hazards/$name.png';
 }
 
 /// Worked out from map data rather than user reports.
@@ -149,7 +153,7 @@ class HazardRules {
           if (points.isNotEmpty) {
             found.add(
               features.spot(
-                _mean(points),
+                Zone.calculateCenter(points),
                 50,
                 2.0,
                 name == null ? 'Roundabout' : 'Roundabout: $name',
@@ -336,7 +340,7 @@ class HazardRules {
   /// Row by row from south to north, each row west to east.
   static List<LatLng> grid(LatLng at) {
     final n = (searchRadius / gridSpacing).ceil();
-    const dLat = gridSpacing / 111195.0;
+    const dLat = gridSpacing / metresPerDegree;
     final dLon = dLat / math.cos(at.latitude * math.pi / 180);
     return [
       for (var i = -n; i <= n; i++)
@@ -436,11 +440,6 @@ class HazardRules {
     return kept;
   }
 
-  static LatLng _mean(List<LatLng> points) => LatLng(
-    points.map((p) => p.latitude).reduce((a, b) => a + b) / points.length,
-    points.map((p) => p.longitude).reduce((a, b) => a + b) / points.length,
-  );
-
   static LatLng? _point(Map<String, dynamic> e) {
     final center = e['center'];
     if (e['lat'] is num && e['lon'] is num) {
@@ -453,7 +452,7 @@ class HazardRules {
       );
     }
     final b = _bounds(e);
-    if (b != null) return _mean(b);
+    if (b != null) return Zone.calculateCenter(b);
     final line = _geometry(e);
     return line.isEmpty ? null : line.first;
   }

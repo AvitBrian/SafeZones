@@ -2,7 +2,7 @@
 
 Population (WorldPop 2020, CC BY 4.0) matters because more people means more flags whatever the danger.
 ``relativeElevation`` (Copernicus DEM GLO-30) is negative in valleys, where water collects. The file
-carries its own grid, so it works with any ``SAFEZONES_GRID_SIZE``.
+carries its own grid, so it works with any ``ServerConfig.grid_size``.
 """
 
 from __future__ import annotations
@@ -12,7 +12,6 @@ import logging
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -30,7 +29,7 @@ class GridLayers:
     grid_size: float = 0.0
     min_lat: float = 0.0
     min_lon: float = 0.0
-    cells: Dict[str, Dict[str, float]] = field(default_factory=dict)
+    cells: dict[str, dict[str, float]] = field(default_factory=dict)
 
     @classmethod
     def from_json(cls, data: dict) -> GridLayers:
@@ -48,17 +47,17 @@ class GridLayers:
             return df
         lat_idx = np.floor((df["latitude"].to_numpy(dtype=float) - self.min_lat) / self.grid_size).astype(int)
         lon_idx = np.floor((df["longitude"].to_numpy(dtype=float) - self.min_lon) / self.grid_size).astype(int)
-        rows = [self.cells.get(f"{a}_{b}", {}) for a, b in zip(lat_idx, lon_idx)]
+        rows = [self.cells.get(f"{a}_{b}", {}) for a, b in zip(lat_idx, lon_idx, strict=True)]
         for column in GRID_LAYER_COLUMNS:
             df[column] = [row.get(column, np.nan) for row in rows]
         return df
 
 
 @lru_cache(maxsize=4)
-def load_grid_layers(path: Optional[str] = None) -> GridLayers:
+def load_grid_layers(path: str | None = None) -> GridLayers:
     file = Path(path) if path else DEFAULT_PATH
     if not file.exists():
-        log.warning("No grid layers at %s; run scripts/fetch_grid_layers.py", file)
+        log.warning("No grid layers at %s; run python -m scripts.fetch_grid_layers", file)
         return GridLayers()
     layers = GridLayers.from_json(json.loads(file.read_text()))
     log.info("Grid layers from %s: %d cells", file, len(layers.cells))

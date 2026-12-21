@@ -14,8 +14,7 @@ class MyFlagsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final darkMode = context.watch<SettingsProvider>().darkMode;
-    // Nullable: pages built without sign-in (such as tests) have no AuthService.
-    final userId = context.watch<AuthService?>()?.currentUser?.uid;
+    final userId = context.watch<AuthService>().currentUser?.uid;
     return ListTile(
       title: Text('Remove all my flags', style: settingsTextStyle(darkMode)),
       subtitle: Text(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -8,13 +10,16 @@ import 'auth_errors.dart';
 
 part 'auth_service_profile.dart';
 
+/// Follows Firebase's sign-in state, so signing in, out or deleting the
+/// account switches the app's first page by itself.
 class AuthService extends ChangeNotifier {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  late final StreamSubscription<User?> _userChanges;
 
   bool _isLoading = false;
-  bool _isSignedIn = false;
+  late bool _known;
   bool _showSignIn = true;
   String? _errorMessage;
   User? _currentUser;
@@ -22,7 +27,10 @@ class AuthService extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
 
-  bool get isSignedIn => _isSignedIn;
+  bool get isSignedIn => _currentUser != null;
+
+  /// False on the website until Firebase has restored the saved session.
+  bool get known => _known;
 
   bool get showSignIn => _showSignIn;
 
@@ -33,16 +41,23 @@ class AuthService extends ChangeNotifier {
   UserModel? get userData => _userData;
 
   AuthService() {
-    _checkCurrentUser();
+    _currentUser = _auth.currentUser;
+    _known = !kIsWeb || _currentUser != null;
+    _userChanges = _auth.authStateChanges().listen(_onUserChanged);
   }
 
-  Future<void> _checkCurrentUser() async {
-    _currentUser = _auth.currentUser;
-    if (_currentUser != null) {
-      _isSignedIn = true;
-      await _fetchUserData();
-      notifyListeners();
-    }
+  Future<void> _onUserChanged(User? user) async {
+    _currentUser = user;
+    _known = true;
+    _userData = null;
+    notifyListeners();
+    await _fetchUserData();
+  }
+
+  @override
+  void dispose() {
+    _userChanges.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchUserData() async {
@@ -53,7 +68,7 @@ class AuthService extends ChangeNotifier {
         .doc(_currentUser!.uid)
         .get();
     if (doc.exists) {
-      _userData = UserModel.fromMap(doc.data()!);
+      _userData = UserModel.fromMap(doc.data()!, firebaseUser: _currentUser);
       notifyListeners();
     }
   }
@@ -65,10 +80,7 @@ class AuthService extends ChangeNotifier {
         email: email,
         password: password,
       );
-      _currentUser = userCredential.user;
-      _isSignedIn = true;
-      await _fetchUserData();
-      return _currentUser;
+      return userCredential.user;
     } on FirebaseAuthException catch (e) {
       _setError(authErrorMessage(e));
       return null;
@@ -97,28 +109,24 @@ class AuthService extends ChangeNotifier {
         );
         userCredential = await _auth.signInWithCredential(credential);
       }
-      _currentUser = userCredential.user;
-      _isSignedIn = true;
-
-      if (userCredential.additionalUserInfo!.isNewUser) {
-        await _saveNewGoogleUser();
-      } else {
-        final userDoc = await _firestore
-            .collection('users')
-            .doc(_currentUser!.uid)
-            .get();
-        if (userDoc.exists) {
-          _userData = UserModel.fromMap(
-            userDoc.data()!,
-            firebaseUser: _currentUser,
-          );
-        } else {
-          await _saveNewGoogleUser();
-        }
+      final user = userCredential.user!;
+      final saved = await _firestore.collection('users').doc(user.uid).get();
+      if (!saved.exists) {
+        await saveUserData(
+          UserModel(
+            uid: user.uid,
+            email: user.email!,
+            username: user.displayName ?? 'User',
+            location: '',
+            profileImageUrl: user.photoURL ?? '',
+            emailVerified: user.emailVerified,
+            flags: [],
+            createdAt: Timestamp.now(),
+            firebaseUser: user,
+          ),
+        );
       }
-
-      await _fetchUserData();
-      return _currentUser;
+      return user;
     } on FirebaseAuthException catch (e) {
       _setError(authErrorMessage(e));
       return null;
@@ -127,43 +135,39 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<UserModel?> signUpWithEmail(String email, String password) async {
+  /// Saves the profile and sends the verification email. False when either
+  /// the account or the profile could not be created.
+  Future<bool> signUpWithEmail(
+    String email,
+    String password, {
+    required String username,
+    required String location,
+  }) async {
     try {
       _setLoading(true);
-
       final userCredential = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
-
-      _currentUser = userCredential.user;
-      _isSignedIn = true;
-
-      if (_currentUser != null) {
-        UserModel userModel = UserModel(
-          uid: _currentUser!.uid,
-          email: _currentUser!.email ?? '',
-          username: _currentUser!.displayName ?? 'User',
-          location: '',
-          profileImageUrl: _currentUser!.photoURL ?? '',
-          emailVerified: _currentUser!.emailVerified,
+      final user = userCredential.user!;
+      final saved = await saveUserData(
+        UserModel(
+          uid: user.uid,
+          email: user.email ?? '',
+          username: username,
+          location: location,
+          profileImageUrl: user.photoURL ?? '',
+          emailVerified: user.emailVerified,
           flags: [],
           createdAt: Timestamp.now(),
-          firebaseUser: _currentUser,
-        );
-
-        final success = await saveUserData(
-          userModel,
-          userModel.location,
-          userModel.profileImageUrl,
-          createdAt: userModel.createdAt,
-        );
-        return success ? userModel : null;
-      }
-      return null;
+          firebaseUser: user,
+        ),
+      );
+      if (saved) await user.sendEmailVerification();
+      return saved;
     } on FirebaseAuthException catch (e) {
       _setError(authErrorMessage(e));
-      return null;
+      return false;
     } finally {
       _setLoading(false);
     }
@@ -172,10 +176,6 @@ class AuthService extends ChangeNotifier {
   Future<void> signOut() async {
     await _auth.signOut();
     if (!kIsWeb) await _googleSignIn.signOut();
-    _currentUser = null;
-    _isSignedIn = false;
-    _userData = null;
-    notifyListeners();
   }
 
   void toggleAuthState() {
@@ -192,9 +192,6 @@ class AuthService extends ChangeNotifier {
     _errorMessage = message;
     notifyListeners();
   }
-
-  /// Lets the part file notify listeners.
-  void _notify() => notifyListeners();
 
   void clearError() {
     _errorMessage = null;

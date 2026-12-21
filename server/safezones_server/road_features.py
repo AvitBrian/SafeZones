@@ -11,7 +11,6 @@ import math
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -22,7 +21,7 @@ log = logging.getLogger(__name__)
 DEFAULT_PATH = Path(__file__).resolve().parents[1] / "geodata" / "kigali_road_features.json"
 
 # Feature column -> key of the place list in the JSON file.
-ROAD_COLUMNS: Dict[str, str] = {
+ROAD_COLUMNS: dict[str, str] = {
     "speedCameraDistance": "speed_camera",
     "junctionDistance": "junction",
     "crossingDistance": "crossing",
@@ -51,9 +50,9 @@ def _project(lat, lon) -> np.ndarray:
 class RoadPlaces:
     """Road features by kind, as (lat, lon) arrays."""
 
-    places: Dict[str, np.ndarray] = field(default_factory=dict)
-    fetched: Optional[str] = None
-    _trees: Dict[str, KDTree] = field(default_factory=dict, repr=False, compare=False)
+    places: dict[str, np.ndarray] = field(default_factory=dict)
+    fetched: str | None = None
+    _trees: dict[str, KDTree] = field(default_factory=dict, repr=False, compare=False)
 
     @classmethod
     def from_json(cls, data: dict) -> RoadPlaces:
@@ -65,7 +64,7 @@ class RoadPlaces:
     def available(self) -> bool:
         return any(len(points) for points in self.places.values())
 
-    def counts(self) -> Dict[str, int]:
+    def counts(self) -> dict[str, int]:
         return {key: int(len(points)) for key, points in self.places.items()}
 
     def add_distances(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -85,10 +84,10 @@ class RoadPlaces:
 
 
 @lru_cache(maxsize=4)
-def load_road_places(path: Optional[str] = None) -> RoadPlaces:
+def load_road_places(path: str | None = None) -> RoadPlaces:
     file = Path(path) if path else DEFAULT_PATH
     if not file.exists():
-        log.warning("No road features at %s; run scripts/fetch_road_features.py", file)
+        log.warning("No road features at %s; run python -m scripts.fetch_road_features", file)
         return RoadPlaces()
     places = RoadPlaces.from_json(json.loads(file.read_text()))
     log.info("Road features from %s (fetched %s): %s", file, places.fetched, places.counts())

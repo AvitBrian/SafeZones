@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../models/hazard.dart';
+import '../utils/geo.dart';
 import 'osm_service.dart';
 import 'overpass_places_source.dart' show OverpassFetch;
 
@@ -63,7 +64,7 @@ class HazardSource {
                 Map<String, dynamic>.from(e as Map),
             ],
           ));
-      final b = box(at).split(',').map(double.parse).toList();
+      final b = bounds(at);
       bool inside(Object? lat, Object? lon) =>
           lat is num &&
           lon is num &&
@@ -86,18 +87,22 @@ class HazardSource {
     }
   }
 
-  /// South,west,north,east. Much cheaper for Overpass than `around`,
-  /// especially for large parks and forests.
-  static String box(LatLng at) {
-    const dLat = HazardRules.searchRadius / 111195.0;
+  /// South, west, north and east, [HazardRules.searchRadius] around [at].
+  static List<double> bounds(LatLng at) {
+    const dLat = HazardRules.searchRadius / metresPerDegree;
     final dLon = dLat / math.cos(at.latitude * math.pi / 180);
     return [
       at.latitude - dLat,
       at.longitude - dLon,
       at.latitude + dLat,
       at.longitude + dLon,
-    ].map((v) => v.toStringAsFixed(5)).join(',');
+    ];
   }
+
+  /// South,west,north,east. Much cheaper for Overpass than `around`,
+  /// especially for large parks and forests.
+  static String box(LatLng at) =>
+      bounds(at).map((v) => v.toStringAsFixed(5)).join(',');
 
   /// Road nodes are fetched for junctions, crossings and traffic lights.
   static String roadsQuery(LatLng at) =>

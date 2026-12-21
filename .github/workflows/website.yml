@@ -30,39 +30,32 @@ jobs:
           cache: true
 
       # Only settings that end up readable in the page anyway: the Firebase web
-      # settings and, if set, a Google Maps browser key and map ID. Places and
-      # routes stay on the free services.
+      # settings, the Google Maps browser key and the map ID. Places and routes
+      # stay on the free services.
       - name: Create config/keys.json
         env:
-          API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
-          APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
-          SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_WEB_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+          FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
           PROJECT_ID: ${{ vars.FIRESTORE_PROJECT }}
-          MAPS_KEY: ${{ vars.GOOGLE_MAPS_WEB_KEY || secrets.GOOGLE_MAPS_WEB_KEY || vars.GOOGLE_MAPS_API_KEY || secrets.GOOGLE_MAPS_API_KEY }}
-          MAP_ID: ${{ vars.GOOGLE_MAPS_MAP_ID || secrets.GOOGLE_MAPS_MAP_ID || vars.GOOGLE_MAP_ID || vars.MAP_ID }}
+          GOOGLE_MAPS_WEB_KEY: ${{ vars.GOOGLE_MAPS_WEB_KEY }}
+          MAP_ID: ${{ vars.GOOGLE_MAPS_MAP_ID }}
         run: |
           ok=1
-          [[ "$API_KEY" =~ ^AIza[0-9A-Za-z_-]{30,}$ ]] || { echo "::error::FIREBASE_WEB_API_KEY is missing or not a web API key (it starts with AIza, no quotes)"; ok=0; }
-          [[ "$APP_ID" =~ ^1:[0-9]+:web:[0-9a-f]+$ ]] || { echo "::error::FIREBASE_WEB_APP_ID is missing or not a web app ID (1:...:web:...)"; ok=0; }
-          [[ "$SENDER_ID" =~ ^[0-9]+$ ]] || { echo "::error::FIREBASE_MESSAGING_SENDER_ID is missing or not a number"; ok=0; }
-          if [ -n "$MAPS_KEY" ]; then
-            [[ "$MAPS_KEY" =~ ^AIza[0-9A-Za-z_-]{30,}$ ]] || { echo "::error::The Google Maps key is not an API key (it starts with AIza, no quotes)"; ok=0; }
-            [[ -z "$MAP_ID" || "$MAP_ID" =~ ^[0-9A-Za-z_-]+$ ]] || { echo "::error::GOOGLE_MAPS_MAP_ID has characters a map ID can't have"; ok=0; }
-          fi
+          for name in FIREBASE_WEB_API_KEY FIREBASE_WEB_APP_ID FIREBASE_MESSAGING_SENDER_ID GOOGLE_MAPS_WEB_KEY; do
+            [ -n "${!name}" ] || { echo "::error::The repo variable $name is not set (see README, Website)"; ok=0; }
+          done
           [ "$ok" = 1 ] || exit 1
-          jq -n --arg key "$API_KEY" --arg app "$APP_ID" --arg sender "$SENDER_ID" --arg project "$PROJECT_ID" \
-            --arg maps "$MAPS_KEY" --arg mapId "$MAP_ID" \
+          jq -n --arg key "$FIREBASE_WEB_API_KEY" --arg app "$FIREBASE_WEB_APP_ID" \
+            --arg sender "$FIREBASE_MESSAGING_SENDER_ID" --arg project "$PROJECT_ID" \
+            --arg maps "$GOOGLE_MAPS_WEB_KEY" --arg mapId "$MAP_ID" \
             '{FIREBASE_WEB_API_KEY: $key, FIREBASE_WEB_APP_ID: $app,
               FIREBASE_MESSAGING_SENDER_ID: $sender, FIREBASE_PROJECT_ID: $project,
               GOOGLE_MAPS_API_KEY: $maps, GOOGLE_MAPS_MAP_ID: $mapId}' \
             > config/keys.json
-          if [ -z "$MAPS_KEY" ]; then
-            echo "::notice::No Google Maps key found (GOOGLE_MAPS_WEB_KEY), so the website only offers OpenStreetMap"
-          else
-            # The Maps JavaScript API has to load before the app starts.
-            sed -i "s|</head>|  <script src=\"https://maps.googleapis.com/maps/api/js?key=$MAPS_KEY\&libraries=marker\"></script>\n</head>|" web/index.html
-            echo "::notice::Google Maps key found$([ -n "$MAP_ID" ] && echo ', with a map ID for 3D' || echo ', but no map ID (GOOGLE_MAPS_MAP_ID), so no 3D buildings')"
-          fi
+          # The Maps JavaScript API has to load before the app starts.
+          sed -i "s|</head>|  <script src=\"https://maps.googleapis.com/maps/api/js?key=$GOOGLE_MAPS_WEB_KEY\&libraries=marker\"></script>\n</head>|" web/index.html
+          [ -n "$MAP_ID" ] || echo "::warning::GOOGLE_MAPS_MAP_ID is not set, so the website has no 3D buildings"
 
       - run: flutter pub get
       - run: flutter build web --release --base-href /SafeZones/ --dart-define-from-file=config/keys.json

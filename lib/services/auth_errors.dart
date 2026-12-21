@@ -14,6 +14,11 @@ String authErrorMessage(FirebaseAuthException e) {
       return 'This email is already registered';
     case 'weak-password':
       return 'Password is too weak';
+    case 'network-request-failed':
+      return 'No internet connection';
+    case 'requires-recent-login':
+      return 'For your security, sign out and sign in again, then delete '
+          'your account. Your flags are already removed from the map.';
     default:
       return 'Authentication failed: ${e.message}';
   }

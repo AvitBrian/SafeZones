@@ -14,26 +14,22 @@ import 'glass.dart';
 
 class PlaceSearchPanel extends StatefulWidget {
   final LatLng? near;
-  final PlaceSearch? search;
   final bool dark;
   final ValueChanged<Place> onPicked;
   final VoidCallback onClose;
 
-  /// On the website the panel opens over the search box as a dropdown
-  /// instead of covering the top of the screen.
+  /// Over the website's search box, instead of across the top of the screen.
   final bool dropdown;
 
   const PlaceSearchPanel({
     super.key,
     this.near,
-    this.search,
     required this.dark,
     required this.onPicked,
     required this.onClose,
     this.dropdown = false,
   });
 
-  /// Debounce, so a fast typist sends one request rather than one per letter.
   static const Duration typingPause = Duration(milliseconds: 300);
 
   @override
@@ -41,7 +37,7 @@ class PlaceSearchPanel extends StatefulWidget {
 }
 
 class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
-  late final PlaceSearch _search = widget.search ?? PlaceSearch.shared;
+  final PlaceSearch _search = PlaceSearch.shared;
   final TextEditingController _query = TextEditingController();
   Timer? _pause;
   List<PlaceSuggestion> _results = const [];
@@ -107,8 +103,9 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
 
   String get _message {
     if (_pressSearch) return 'Press search on the keyboard to look it up.';
-    if (_failed)
+    if (_failed) {
       return "Search isn't available right now. Check your connection.";
+    }
     if (_query.text.trim().length < 2) {
       return 'Type a neighbourhood, street or landmark.';
     }
@@ -127,7 +124,7 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
     );
     final dropdown = widget.dropdown;
     final room = dropdown
-        ? 480.0
+        ? AppSizes.searchResultsHeight
         : MediaQuery.sizeOf(context).height -
               MediaQuery.viewInsetsOf(context).bottom -
               AppSpacing.md;

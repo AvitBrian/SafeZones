@@ -5,7 +5,8 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'glass.dart';
 
-/// Shared by alert and hazard cards so they keep the same height.
+/// Shared by alert and hazard cards so they keep the same height. Screen
+/// readers hear the card as one button named [semanticLabel].
 class MapCard extends StatelessWidget {
   final bool dark;
   final Widget picture;
@@ -14,6 +15,8 @@ class MapCard extends StatelessWidget {
   final List<Widget> lines;
 
   final bool glow;
+  final String semanticLabel;
+  final VoidCallback? onTap;
 
   const MapCard({
     super.key,
@@ -21,6 +24,8 @@ class MapCard extends StatelessWidget {
     required this.picture,
     required this.title,
     required this.lines,
+    required this.semanticLabel,
+    required this.onTap,
     this.glow = false,
   });
 
@@ -61,33 +66,47 @@ class MapCard extends StatelessWidget {
         child: Glass(
           dark: dark,
           radius: AppRadius.card,
-          padding: padding,
           tint: glow ? AppColors.danger.withValues(alpha: 0.12) : null,
-          child: Row(
-            children: [
-              SizedBox.square(dimension: 44, child: picture),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: Semantics(
+            button: true,
+            label: semanticLabel,
+            onTap: onTap,
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: padding,
+                child: Row(
                   children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.label.copyWith(
-                        color: AppColors.glassText(dark),
+                    SizedBox.square(
+                      dimension: AppSizes.cardPicture,
+                      child: picture,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.label.copyWith(
+                              color: AppColors.glassText(dark),
+                            ),
+                          ),
+                          for (final line in lines) ...[
+                            const SizedBox(height: lineGap),
+                            line,
+                          ],
+                        ],
                       ),
                     ),
-                    for (final line in lines) ...[
-                      const SizedBox(height: lineGap),
-                      line,
-                    ],
                   ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

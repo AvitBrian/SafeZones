@@ -1,125 +1,86 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:toastification/toastification.dart';
 
-import '../screens/map_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
-import '../theme/app_text_styles.dart';
-import '../widgets/top_panel.dart';
 
-OverlayEntry? _shown;
+export 'package:toastification/toastification.dart' show ToastificationType;
 
-/// Shows [message] at a fixed place under the top bar, whatever its height:
-/// on the website it sits in the top bar, in the column of the route bar.
-void openSnackBar(BuildContext context, String message, Color color) {
-  void hide(OverlayEntry? entry) {
-    if (entry == null || _shown != entry) return;
-    _shown = null;
-    entry.remove();
-    entry.dispose();
+/// On the map's chip row: messages from the map, and from the sheets and
+/// dialogs over it, start just below the chips, centred over them.
+final GlobalKey messageAnchor = GlobalKey();
+
+/// Each message places itself (see [openSnackBar]), so the stack spans the
+/// screen with no margin of its own.
+const ToastificationConfig messageConfig = ToastificationConfig(
+  alignment: Alignment.topCenter,
+  itemWidth: double.infinity,
+  marginBuilder: _noMargin,
+);
+
+EdgeInsetsGeometry _noMargin(BuildContext context, AlignmentGeometry _) =>
+    EdgeInsets.zero;
+
+/// The screen's safe area, as the overlay that shows the messages sees it:
+/// sheets and dialogs remove it from their own context.
+EdgeInsets _safeArea(BuildContext context) =>
+    MediaQuery.viewPaddingOf(Overlay.of(context).context);
+
+/// Below [messageAnchor] on the map, else below the page bar, on the page.
+Rect _messageArea(BuildContext context) {
+  final anchor = messageAnchor.currentContext;
+  final route = ModalRoute.of(context);
+  if (anchor != null &&
+      (route == ModalRoute.of(anchor) || route is PopupRoute)) {
+    final box = anchor.findRenderObject()! as RenderBox;
+    return box.localToGlobal(Offset.zero) & box.size;
   }
-
-  hide(_shown);
-  late final OverlayEntry entry;
-  void close() => hide(entry);
-
-  entry = OverlayEntry(
-    builder: (context) =>
-        _Message(message: message, color: color, onClose: close),
+  return Rect.fromLTWH(
+    0,
+    0,
+    MediaQuery.sizeOf(context).width,
+    _safeArea(context).top + AppSizes.topBar,
   );
-  _shown = entry;
-  Overlay.of(context, rootOverlay: true).insert(entry);
 }
 
-class _Message extends StatefulWidget {
-  final String message;
-  final Color color;
-  final VoidCallback onClose;
-
-  const _Message({
-    required this.message,
-    required this.color,
-    required this.onClose,
-  });
-
-  @override
-  State<_Message> createState() => _MessageState();
-}
-
-class _MessageState extends State<_Message> {
-  late final Timer _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(const Duration(seconds: 4), widget.onClose);
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final m = MediaQuery.of(context);
-    var top = m.padding.top + TopBar.contentHeight + AppSpacing.sm;
-    var left = AppSpacing.screenEdge;
-    var width = m.size.width - 2 * AppSpacing.screenEdge;
-    if (MapScreen.wideLayout(m.size)) {
-      const column = MapScreen.wideCardWidth + 2 * AppSpacing.screenEdge;
-      const buttons = 2 * AppSizes.minTapTarget + AppSpacing.sm + AppSpacing.md;
-      final center = (column + m.size.width) / 2;
-      final half = [
-        260.0,
-        center - column,
-        m.size.width - AppSpacing.screenEdge - buttons - center,
-      ].reduce(math.min);
-      top = m.padding.top + AppSpacing.sm;
-      left = center - half;
-      width = 2 * half;
-    }
-    final background = AppColors.snackBackground(widget.color);
-    final foreground = AppColors.onColor(background);
-    return Positioned(
-      top: top,
-      left: left,
-      width: width,
-      child: Material(
-        color: background,
-        elevation: 4,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.panel),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-          child: Padding(
-            padding: const EdgeInsets.only(left: AppSpacing.md),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Text(
-                      widget.message,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: foreground,
-                      ),
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: widget.onClose,
-                  child: Text('OK', style: TextStyle(color: foreground)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+/// A new message replaces the one showing.
+void openSnackBar(
+  BuildContext context,
+  String message,
+  ToastificationType type,
+) {
+  final color = switch (type) {
+    ToastificationType.success => AppColors.success,
+    ToastificationType.warning => AppColors.warning,
+    _ => AppColors.danger,
+  };
+  final area = _messageArea(context);
+  final screen = MediaQuery.sizeOf(context);
+  // toastification adds the safe area to every margin.
+  final safe = _safeArea(context);
+  final width = math.min(
+    area.width - 2 * AppSpacing.screenEdge,
+    AppSizes.wideCard,
+  );
+  final left = area.left + (area.width - width) / 2;
+  toastification.dismissAll(delayForAnimation: false);
+  toastification.show(
+    context: context,
+    type: type,
+    style: ToastificationStyle.fillColored,
+    primaryColor: color,
+    backgroundColor: color,
+    foregroundColor: AppColors.onPrimary,
+    margin: EdgeInsets.fromLTRB(
+      left - safe.left,
+      area.bottom + AppSpacing.sm - safe.top,
+      screen.width - left - width - safe.right,
+      0,
+    ),
+    title: Text(message),
+    autoCloseDuration: const Duration(seconds: 4),
+    showProgressBar: false,
+  );
 }

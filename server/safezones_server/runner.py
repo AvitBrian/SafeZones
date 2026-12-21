@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import sys
-from typing import Any, Dict, List, Optional, TextIO
+from typing import Any, TextIO
 
 import pandas as pd
 
@@ -18,7 +18,7 @@ from .report import run_record, score_runs, summary
 log = logging.getLogger(__name__)
 
 
-def parse_now(value: Optional[str], flags: Optional[pd.DataFrame] = None) -> pd.Timestamp:
+def parse_now(value: str | None, flags: pd.DataFrame | None = None) -> pd.Timestamp:
     """UTC time from None/"now", "latest" (one second after the newest flag) or ISO 8601 (UTC if no offset)."""
     if value is None or value == "now":
         return pd.Timestamp.now(tz="UTC")
@@ -47,9 +47,9 @@ def check_writable(reference: pd.Timestamp, config: ServerConfig, wall_now: pd.T
         raise RunRefused(f"--now {reference.isoformat()} is in the future; not writing.")
 
 
-def run(config: ServerConfig, dry_run: bool = False, from_csv: Optional[str] = None, now: Optional[str] = None,
+def run(config: ServerConfig, dry_run: bool = False, from_csv: str | None = None, now: str | None = None,
         write: bool = False, client: Any = None, out: TextIO = sys.stdout,
-        wall_now: Optional[pd.Timestamp] = None) -> Dict[str, Dict[str, Any]]:
+        wall_now: pd.Timestamp | None = None) -> dict[str, dict[str, Any]]:
     """CSV predictions are written only with ``write``; ``wall_now`` is the real time (for tests)."""
     if from_csv and not dry_run and not write:
         raise RunRefused("--from-csv only prints predictions with --dry-run; add --write to publish them to Firestore.")
@@ -96,7 +96,7 @@ def report(config: ServerConfig, days: float = 14, client: Any = None, out: Text
 
 
 def delete_legacy_ai(config: ServerConfig, dry_run: bool = False, client: Any = None,
-                     out: TextIO = sys.stdout) -> List[str]:
+                     out: TextIO = sys.stdout) -> list[str]:
     """List (``dry_run``) or delete AI documents without ``source == "model"``."""
     store = _flag_store(config, client)
     legacy = store.legacy_predictions()
@@ -109,7 +109,12 @@ def delete_legacy_ai(config: ServerConfig, dry_run: bool = False, client: Any = 
     return ids
 
 
-def input_value(config: ServerConfig, from_csv: Optional[str] = None, client: Any = None,
+def purge(config: ServerConfig, client: Any = None) -> int:
+    """Delete the flags of deleted accounts hidden for 30 days (see ``FlagStore``)."""
+    return _flag_store(config, client).delete_flags_of_deleted_accounts(pd.Timestamp.now(tz="UTC"))
+
+
+def input_value(config: ServerConfig, from_csv: str | None = None, client: Any = None,
                 out: TextIO = sys.stdout) -> pd.DataFrame:
     if from_csv:
         flags = load_flags_csv(from_csv, config.timezone)

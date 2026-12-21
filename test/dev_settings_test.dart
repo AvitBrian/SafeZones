@@ -10,7 +10,7 @@ void main() {
 
   test('a test location replaces the GPS and is remembered', () async {
     SharedPreferences.setMockInitialValues({});
-    final dev = DevSettings(enabled: true);
+    final dev = DevSettings();
     await dev.loaded;
     expect(dev.testLocation, isNull);
 
@@ -22,22 +22,11 @@ void main() {
     expect(position?.latitude, nyabugogo.latitude);
     expect(position?.isMocked, isTrue);
 
-    final reopened = DevSettings(enabled: true);
+    final reopened = DevSettings();
     await reopened.loaded;
     expect(reopened.testLocation, nyabugogo);
 
     await reopened.setTestLocation(null);
-    expect(LocationService.testLocation, isNull);
-  });
-
-  test('ignored when developer settings are off', () async {
-    SharedPreferences.setMockInitialValues({
-      'dev_test_latitude': -1.9,
-      'dev_test_longitude': 30.0,
-    });
-    final dev = DevSettings(enabled: false);
-    await dev.loaded;
-    expect(dev.testLocation, isNull);
     expect(LocationService.testLocation, isNull);
   });
 }

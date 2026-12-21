@@ -45,17 +45,43 @@ class AppSizes {
   /// 48 dp on Android (Material), above the 44 pt of iOS.
   static const double minTapTarget = 48;
 
-  static const double mapButton = 56;
+  /// Fits "Walk there", so a button keeps its width as its label changes.
+  static const double labelledButton = 128;
+
+  /// The SOS button, the widest in the column of map buttons on the right.
+  static const double sosButton = 60;
+
+  /// The glass bar at the top of the pages other than the map.
+  static const double topBar = 64;
 
   /// About 70 characters of body text, for tablets and landscape.
   static const double readableWidth = 600;
 
+  /// The cards and panels of the website's wide layout.
+  static const double wideCard = 400;
+
+  static const double authCardWidth = 480;
+
+  /// The website's landing page: two [authCardWidth] columns with room
+  /// between them.
+  static const double landingWidth = 1200;
+
+  /// Of the website's search results.
+  static const double searchResultsHeight = 480;
+
+  static const double routeChipWidth = 520;
+
+  static const double onboardingWidth = 520;
+
+  /// The picture of an alert card and of the map item sheet.
+  static const double cardPicture = 44;
+
+  /// From this width the website floats its panels over a full map.
+  static const double wideLayoutWidth = 960;
+
   static const double iconSmall = 16;
   static const double icon = 24;
   static const double iconLarge = 32;
-
-  /// Border of navy surfaces.
-  static const double hairline = 0.9;
 }
 
 class AppMotion {

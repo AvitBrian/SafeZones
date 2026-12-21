@@ -12,6 +12,9 @@ class MapButton extends StatelessWidget {
   final bool dark;
   final bool selected;
 
+  /// Lets the screen show the tooltip without a hover.
+  final GlobalKey<TooltipState>? tooltipKey;
+
   const MapButton({
     super.key,
     required this.icon,
@@ -19,22 +22,28 @@ class MapButton extends StatelessWidget {
     required this.onPressed,
     required this.dark,
     this.selected = false,
+    this.tooltipKey,
   });
 
   @override
   Widget build(BuildContext context) => Glass(
     dark: dark,
     oval: true,
-    child: IconButton(
-      tooltip: tooltip,
-      iconSize: AppSizes.icon,
-      constraints: const BoxConstraints.tightFor(
-        width: AppSizes.minTapTarget,
-        height: AppSizes.minTapTarget,
+    child: Tooltip(
+      key: tooltipKey,
+      message: tooltip,
+      child: IconButton(
+        iconSize: AppSizes.icon,
+        constraints: const BoxConstraints.tightFor(
+          width: AppSizes.minTapTarget,
+          height: AppSizes.minTapTarget,
+        ),
+        color: selected
+            ? AppColors.glassAccent(dark)
+            : AppColors.glassText(dark),
+        icon: Icon(icon),
+        onPressed: onPressed,
       ),
-      color: selected ? AppColors.glassAccent(dark) : AppColors.glassText(dark),
-      icon: Icon(icon),
-      onPressed: onPressed,
     ),
   );
 }

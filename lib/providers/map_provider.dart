@@ -40,6 +40,7 @@ part 'map_provider_zones.dart';
 /// Zones around the user, their map items and alerts; the rest is in the
 /// part files, as extensions.
 class MapProvider with ChangeNotifier {
+  final SettingsProvider _settings;
   final GooglePlacesSource _places = GooglePlacesSource();
   final Map<String, Zone> _flaggedZones = {};
   final FirestoreService _firestoreService = FirestoreService();
@@ -69,7 +70,6 @@ class MapProvider with ChangeNotifier {
   final Set<String> _notifiedZones = {};
   Position? _currentPosition;
   StreamSubscription<Position>? _positionSubscription;
-  String _notifiedZoneId = "";
   bool _isLoading = true;
   bool _checkingLocation = false;
   LocationProblem? _locationProblem;
@@ -79,7 +79,8 @@ class MapProvider with ChangeNotifier {
   bool _firebaseDataLoaded = false;
   bool _isLoadingZones = false;
   LatLng? _lastZoneLoadPosition;
-  SettingsProvider? _settings;
+
+  MapProvider(this._settings);
 
   static const double zoneLoadRadiusKm = 5;
   static const double zoneRefreshDistanceMeters = 1000;
@@ -125,8 +126,6 @@ class MapProvider with ChangeNotifier {
 
   double? get currentCameraZoom => _cameraZoom;
 
-  String get notifiedZoneId => _notifiedZoneId;
-
   bool get isLoading => _isLoading;
 
   /// Loaded flags older than the "show flags from" setting.
@@ -134,15 +133,7 @@ class MapProvider with ChangeNotifier {
 
   LocationProblem? get locationProblem => _locationProblem;
 
-  bool get isWarningActive => _isWarningActive;
-
   bool get isInDangerZone => _isInDangerZone;
-
-  bool get notifiedZoneIsPrediction =>
-      _flaggedZones[_notifiedZoneId]?.isAiPrediction ?? false;
-
-  /// Defaults only if the map is used before [checkLocationPermissions].
-  SettingsProvider get _activeSettings => _settings ??= SettingsProvider();
 
   List<String> dangerTypes = [
     'Theft',
@@ -158,7 +149,6 @@ class MapProvider with ChangeNotifier {
   void snoozeAlert() {
     _isWarningActive = false;
     _notifiedZones.clear();
-    _notifiedZoneId = "";
     notifyListeners();
   }
 }

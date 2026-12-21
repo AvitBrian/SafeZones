@@ -13,7 +13,7 @@ class AlertCard extends StatelessWidget {
   final Zone zone;
   final String? userId;
 
-  /// e.g. "0.2 km away".
+  /// e.g. "240 m away".
   final String distance;
   final void Function(Zone zone)? onSelected;
 
@@ -78,8 +78,8 @@ class AlertCard extends StatelessWidget {
     final voteData = (zone.voteIds ?? <String, dynamic>{});
     final hasVoted = voteData.containsKey(userId);
     final opensVote = isAi && !hasVoted && userId != null;
-    final upVotes = zone.voteIds?.values.where((v) => v == 'yes').length ?? 0;
-    final downVotes = zone.voteIds?.values.where((v) => v == 'no').length ?? 0;
+    final upVotes = zone.upVotes ?? 0;
+    final downVotes = zone.downVotes ?? 0;
     final isFlag = zone.type == ZoneType.flag;
 
     void onTap() {
@@ -108,59 +108,52 @@ class AlertCard extends StatelessWidget {
       ],
     );
 
-    return Semantics(
-      button: true,
-      label: [
+    return MapCard(
+      dark: dark,
+      glow: alerting,
+      semanticLabel: [
         cardTitle(zone),
         cardDetail(zone, distance),
         if (isAi) '$upVotes agree, $downVotes disagree',
         cardHint(opensVote: opensVote, alerting: alerting),
       ].join('. '),
       onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: MapCard(
-          dark: dark,
-          glow: alerting,
-          picture: Container(
-            decoration: BoxDecoration(
-              color: isFlag
-                  ? AppColors.secondary.withAlpha(100)
-                  : AppColors.zoneFill.withAlpha(100),
-              borderRadius: AppRadius.small,
-            ),
-            padding: const EdgeInsets.all(AppSpacing.xs),
-            child: Image.asset(_getAvatarPath(zone), fit: BoxFit.contain),
-          ),
-          title: cardTitle(zone),
-          lines: [
-            MapCard.line(cardDetail(zone, distance), small, dark),
-            MapCard.line(
-              cardHint(opensVote: opensVote, alerting: alerting),
-              AppTextStyles.caption,
-              dark,
-              icon: alerting ? AppIcons.alertsOff : AppIcons.place,
-            ),
-            if (isAi)
-              Row(
-                children: [
-                  votes(
-                    AppIcons.thumbsUpFill,
-                    dark ? AppColors.successOnDark : AppColors.success,
-                    upVotes,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  votes(
-                    AppIcons.thumbsDownFill,
-                    AppColors.dangerText(dark),
-                    downVotes,
-                  ),
-                ],
-              ),
-          ],
+      picture: Container(
+        decoration: BoxDecoration(
+          color: isFlag
+              ? AppColors.secondary.withAlpha(100)
+              : AppColors.zoneFill.withAlpha(100),
+          borderRadius: AppRadius.small,
         ),
+        padding: const EdgeInsets.all(AppSpacing.xs),
+        child: Image.asset(_getAvatarPath(zone), fit: BoxFit.contain),
       ),
+      title: cardTitle(zone),
+      lines: [
+        MapCard.line(cardDetail(zone, distance), small, dark),
+        MapCard.line(
+          cardHint(opensVote: opensVote, alerting: alerting),
+          AppTextStyles.caption,
+          dark,
+          icon: alerting ? AppIcons.alertsOff : AppIcons.place,
+        ),
+        if (isAi)
+          Row(
+            children: [
+              votes(
+                AppIcons.thumbsUpFill,
+                dark ? AppColors.successOnDark : AppColors.success,
+                upVotes,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              votes(
+                AppIcons.thumbsDownFill,
+                AppColors.dangerText(dark),
+                downVotes,
+              ),
+            ],
+          ),
+      ],
     );
   }
 
