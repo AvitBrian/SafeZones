@@ -31,14 +31,18 @@ class Glass extends StatelessWidget {
     if (kIsWeb) {
       // Browsers redraw the blur on every frame the map moves, which made the
       // website lag, so it gets a plain see-through surface instead.
-      final border = Border.all(color: AppColors.glassBorder(dark));
       final fill = tint ?? AppColors.glass(dark);
+      const shadow = [
+        BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))
+      ];
       return Container(
         padding: padding,
         clipBehavior: Clip.antiAlias,
         decoration: oval
-            ? BoxDecoration(shape: BoxShape.circle, color: fill, border: border)
-            : BoxDecoration(borderRadius: radius, color: fill, border: border),
+            ? BoxDecoration(
+                shape: BoxShape.circle, color: fill, boxShadow: shadow)
+            : BoxDecoration(
+                borderRadius: radius, color: fill, boxShadow: shadow),
         child: Material(type: MaterialType.transparency, child: child),
       );
     }

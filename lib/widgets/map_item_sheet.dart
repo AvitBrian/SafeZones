@@ -19,15 +19,15 @@ final ButtonStyle _actionStyle = ButtonStyle(
       RoundedRectangleBorder(borderRadius: AppRadius.small)),
 );
 
-/// On the website, [panelLeft] places it as a panel growing out of the card
-/// that was clicked instead of a sheet from the bottom.
+/// On the website, [panelFrom] is the card the panel grows out of, in place
+/// of a sheet from the bottom.
 Future<void> showMapItemSheet(
   BuildContext context, {
   required SafeMapMarker marker,
   LatLng? from,
   String? extra,
   List<Widget> actions = const [],
-  double? panelLeft,
+  Rect? panelFrom,
 }) {
   final details = [
     if (marker.snippet != null && marker.snippet!.isNotEmpty) marker.snippet!,
@@ -83,11 +83,12 @@ Future<void> showMapItemSheet(
         ],
       );
 
-  if (panelLeft != null) {
+  if (panelFrom != null) {
     return showMapPanel<void>(
       context,
-      left: panelLeft,
-      width: 440,
+      left: panelFrom.left,
+      bottom: MediaQuery.sizeOf(context).height - panelFrom.bottom,
+      width: panelFrom.width,
       builder: (context) => Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: content(context,
