@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_theme.dart';
 import '../utils/wide_layout.dart';
 import 'glass.dart';
 
@@ -27,31 +30,40 @@ Future<T?> showMapPanel<T>(
         parent: animation,
         curve: Curves.easeOutCubic,
       );
-      return Stack(
-        children: [
-          Positioned(
-            left: left,
-            right: left == null ? right ?? AppSpacing.screenEdge : null,
-            bottom: bottom,
-            width: width,
-            child: FadeTransition(
-              opacity: grow,
-              child: SizeTransition(
-                sizeFactor: grow,
-                alignment: AlignmentDirectional.bottomStart,
-                child: Material(
-                  color: AppColors.chrome,
-                  elevation: 8,
-                  clipBehavior: Clip.antiAlias,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadius.panel,
+      // Covers the screen, so the map under the scrim takes no clicks either;
+      // the clear barrier takes the clicks outside the panel.
+      return PointerInterceptor(
+        child: Stack(
+          children: [
+            ModalBarrier(dismissible: dismissible),
+            Positioned(
+              left: left,
+              right: left == null ? right ?? AppSpacing.screenEdge : null,
+              bottom: bottom,
+              width: width,
+              child: FadeTransition(
+                opacity: grow,
+                child: SizeTransition(
+                  sizeFactor: grow,
+                  alignment: AlignmentDirectional.bottomStart,
+                  // Dark like the panel, whatever the app's theme.
+                  child: Theme(
+                    data: AppTheme.chrome(Theme.of(context)),
+                    child: Material(
+                      color: AppColors.chrome,
+                      elevation: 8,
+                      clipBehavior: Clip.antiAlias,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadius.panel,
+                      ),
+                      child: Builder(builder: builder),
+                    ),
                   ),
-                  child: builder(context),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     },
     transitionBuilder: (_, __, ___, child) => child,
@@ -69,7 +81,8 @@ Future<T?> showMapSheet<T>(
   if (wideLayout(MediaQuery.sizeOf(context))) {
     return showMapPanel<T>(
       context,
-      right: AppSpacing.screenEdge + AppSizes.sosButton + AppSpacing.md,
+      right: AppSpacing.screenEdge + AppSizes.minTapTarget + AppSpacing.md,
+      bottom: AppSpacing.xxl,
       dismissible: dismissible,
       builder: builder,
     );
@@ -92,7 +105,15 @@ Future<T?> showMapSheet<T>(
         AppSpacing.screenEdge,
         AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
       ),
-      child: Glass(dark: dark, child: builder(context)),
+      child: PointerInterceptor(
+        intercepting: kIsWeb,
+        // Solid on the website, where the glass would be see-through.
+        child: Glass(
+          dark: dark,
+          tint: kIsWeb ? AppColors.surface(dark) : null,
+          child: builder(context),
+        ),
+      ),
     ),
   );
 }

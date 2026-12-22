@@ -7,6 +7,7 @@ import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:lottie/lottie.dart' as lottie;
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:provider/provider.dart';
 
 import '../map/google_safe_map.dart';
@@ -34,7 +35,6 @@ import '../utils/snack_bar.dart';
 import '../utils/time_of_day.dart';
 import '../utils/wide_layout.dart';
 import '../widgets/alert_carousel.dart';
-import '../widgets/glass.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/loading_overlay.dart';
 import '../widgets/location_unavailable.dart';
@@ -48,7 +48,10 @@ import '../widgets/remove_flag_dialogs.dart';
 import '../widgets/safe_places_sheet.dart';
 import '../widgets/sos_button.dart';
 import '../pages/profile_page.dart';
+import '../pages/settings_page.dart';
 import '../widgets/map_buttons.dart';
+import '../widgets/map_surface.dart';
+import '../widgets/places_card.dart';
 import '../widgets/profile_avatar.dart';
 import '../utils/next_screen.dart';
 import '../widgets/top_panel.dart';
@@ -89,9 +92,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
   double _cardsHeight = 0;
   int _fingers = 0;
   bool _searching = false;
-  bool _placesOpen = true;
-  final _flagTip = GlobalKey<TooltipState>();
-  Timer? _flagTipTimer;
+  final _sosOpen = ValueNotifier(false);
 
   bool get _wide => wideLayout(MediaQuery.sizeOf(context));
 
@@ -139,13 +140,14 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
       ..clearMapController();
     NotificationManager.alertingZone.removeListener(_onAlert);
     _barTimer?.cancel();
-    _flagTipTimer?.cancel();
     _bar.dispose();
+    _sosOpen.dispose();
     super.dispose();
   }
 
-  void _onTestLocationChanged() =>
-      _mapProvider.checkLocationPermissions(context);
+  void _onTestLocationChanged() {
+    if (_auth.isSignedIn) _mapProvider.checkLocationPermissions(context);
+  }
 
   /// The website keeps this screen while signed out, with the landing page
   /// over the map, and asks for the location only after sign-in.
@@ -179,13 +181,12 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     _mapProvider.centerOnUser(
       bearing: _backend == MapBackend.google ? GoogleSafeMap.bearing : 0,
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showFlagTip());
   }
 
   void _onSettingsChanged() {
     if (_tracking != _settings.locationTracking) {
       _tracking = _settings.locationTracking;
-      _mapProvider.checkLocationPermissions(context);
+      if (_auth.isSignedIn) _mapProvider.checkLocationPermissions(context);
     }
     if (_flagAge != _settings.flagMaxAgeDays) {
       _flagAge = _settings.flagMaxAgeDays;
@@ -193,18 +194,6 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
       return;
     }
     _mapProvider.updateMap();
-  }
-
-  /// Shows the + button's tooltip for a while on each visit; after that it
-  /// shows on hover.
-  void _showFlagTip() {
-    final tip = _flagTip.currentState;
-    if (tip == null || _flagTipTimer != null) return;
-    tip.ensureTooltipVisible();
-    _flagTipTimer = Timer(
-      const Duration(seconds: 8),
-      Tooltip.dismissAllToolTips,
-    );
   }
 
   /// Firestore gets only the search area's latitude band, never the user's
@@ -320,10 +309,17 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     }
   }
 
-  Widget _routeChip(MapProvider map) {
-    const ink = AppColors.onRoute;
+  String _routeText(MapProvider map) {
     final route = map.route;
     final to = map.routeTarget!.title;
+    return route == null
+        ? 'Finding a route to $to…'
+        : '${distanceText(route.metres, away: false)}, '
+              '${route.minutes} min walk to $to';
+  }
+
+  Widget _routeChip(MapProvider map) {
+    const ink = AppColors.onRoute;
     return Material(
       color: AppColors.route,
       elevation: 3,
@@ -336,10 +332,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
-                route == null
-                    ? 'Finding a route to $to…'
-                    : '${distanceText(route.metres, away: false)}, '
-                          '${route.minutes} min walk to $to',
+                _routeText(map),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.bodySmall.copyWith(
@@ -435,101 +428,74 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     );
   }
 
-  Widget _safePlacesCard(
-    MapProvider map,
-    SettingsProvider settings,
-    LatLng user,
-    String? userId,
-  ) {
-    final dark = settings.darkMode;
-    final from = map.exploring?.center ?? user;
-    final places = safePlacesInOrder(
-      settings.showHazards ? map.hazards : const [],
-      from,
-    );
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.55,
-      ),
-      child: Glass(
-        dark: dark,
-        child: SafePlacesList(
-          places: places,
-          busy: map.loadingHazards && places.isEmpty,
-          message: _noSafePlaces(map, settings),
-          from: from,
-          dark: dark,
-          collapsed: !_placesOpen,
-          labelledWalk: true,
-          walkingTo: map.routeTarget?.id,
-          action: IconButton(
-            tooltip: _placesOpen ? 'Hide safe places' : 'Show safe places',
-            color: AppColors.glassMuted(dark),
-            icon: AnimatedRotation(
-              turns: _placesOpen ? -0.25 : 0.25,
-              duration: AppMotion.short,
-              child: const Icon(AppIcons.chevronRight),
+  static const double _cardTop =
+      AppSpacing.screenEdge + AppSizes.minTapTarget + AppSpacing.sm;
+
+  Widget _searchBar(MapProvider map) {
+    final muted = AppColors.glassMuted(true);
+    return MapSurface(
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.sm),
+            child: LogoButton(
+              busy: map.isLoading || map.loadingHazards,
+              onPressed: map.toggleZoom,
+              dark: true,
+              onGlass: false,
             ),
-            onPressed: () => setState(() => _placesOpen = !_placesOpen),
           ),
-          onSelected: (place) {
-            map.centerOnPoint(place.center);
-            _showMarker(place.id, map, user, userId);
-          },
-          onWalk: (place) => _walkTo(map, place),
-        ),
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: 'Search a place',
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: () => _setSearching(true),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Row(
+                    spacing: AppSpacing.md,
+                    children: [
+                      Icon(AppIcons.search, color: muted),
+                      Text(
+                        'Search a place',
+                        style: AppTextStyles.body.copyWith(color: muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  /// The logo and the search box together are as wide as the cards below.
-  static const double _searchWidth =
-      AppSizes.wideCard - AppSizes.minTapTarget - AppSpacing.sm;
-
-  Widget _searchBox(bool dark) => SizedBox(
-    width: _searchWidth,
-    height: AppSizes.minTapTarget,
-    child: Glass(
-      dark: dark,
-      child: Semantics(
-        button: true,
-        label: 'Search a place',
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: () => _setSearching(true),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(
-              children: [
-                Icon(AppIcons.search, color: AppColors.glassMuted(dark)),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  'Search a place',
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.glassMuted(dark),
-                  ),
-                ),
-              ],
-            ),
-          ),
+  /// The website's map buttons on one surface, with a line between them.
+  Widget _group(List<Widget> buttons, {Axis direction = Axis.vertical}) {
+    final line = direction == Axis.vertical
+        ? Divider(height: 1, color: AppColors.divider(true))
+        : VerticalDivider(width: 1, color: AppColors.divider(true));
+    return MapSurface(
+      radius: AppRadius.card,
+      child: SizedBox(
+        width: direction == Axis.vertical ? AppSizes.minTapTarget : null,
+        height: direction == Axis.horizontal ? AppSizes.minTapTarget : null,
+        child: Flex(
+          direction: direction,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, button) in buttons.indexed) ...[
+              if (i > 0) line,
+              button,
+            ],
+          ],
         ),
       ),
-    ),
-  );
-
-  Widget _profileButton(bool dark) => Glass(
-    dark: dark,
-    oval: true,
-    child: IconButton(
-      tooltip: 'Profile',
-      constraints: const BoxConstraints.tightFor(
-        width: AppSizes.minTapTarget,
-        height: AppSizes.minTapTarget,
-      ),
-      icon: const ProfileAvatar(),
-      onPressed: () => nextScreen(context, const ProfilePage()),
-    ),
-  );
+    );
+  }
 
   void _showBarUnlessBusy() {
     if (_wide || !_ready) return;
@@ -590,12 +556,12 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
   }
 
   /// Marks the map while Settings → Developer replaces the GPS.
-  Widget? _testLocationChip(SettingsProvider settings) {
+  Widget? _testLocationChip(bool dark) {
     if (context.watch<DevSettings>().testLocation == null) return null;
-    final text = AppColors.glassText(settings.darkMode);
+    final text = AppColors.glassText(dark);
     return Chip(
-      backgroundColor: AppColors.glass(settings.darkMode),
-      side: BorderSide(color: AppColors.glassBorder(settings.darkMode)),
+      backgroundColor: AppColors.glass(dark),
+      side: BorderSide(color: AppColors.glassBorder(dark)),
       avatar: Icon(AppIcons.flask, size: AppSizes.iconSmall, color: text),
       label: Text('Test location', style: TextStyle(color: text)),
     );
@@ -700,6 +666,9 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
     void selectZone(custom.Zone zone) =>
         mapProvider.centerOnZone(zone, zone.type);
     final wide = _wide;
+    // The dim area around a sheet or dialog isn't kept from the website's
+    // map, so the map takes no drags or scrolls while one is open.
+    final covered = kIsWeb && !(ModalRoute.isCurrentOf(context) ?? true);
     final hazardsShown = settings.showHazards
         ? mapProvider.hazards
         : const <Hazard>[];
@@ -708,32 +677,53 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
       _showMarker(hazard.id, mapProvider, user, userId);
     }
 
-    final controls = <Widget>[
+    // The website's buttons sit in groups on the dark surface.
+    List<Widget> controls({bool grouped = false}) => [
       PredictionsButton(
         predictionsShown: settings.showAiPredictions,
         onPressed: _showNearbyPredictions,
-        dark: settings.darkMode,
+        dark: grouped || settings.darkMode,
+        grouped: grouped,
       ),
       RecenterButton(
         onPressed: mapProvider.exploring == null
             ? mapProvider.centerOnUser
             : mapProvider.stopExploring,
-        dark: settings.darkMode,
+        dark: grouped || settings.darkMode,
+        grouped: grouped,
       ),
     ];
-    final sos = SosButton(userLocation: user);
-    Widget alerts({Key? key, double inset = AppSpacing.screenEdge}) =>
-        AlertsCarousel(
-          key: key,
-          inset: inset,
-          userLocation: user,
-          dangerZones: filteredDangerZones,
-          onZoneSelected: selectZone,
-          userId: userId,
-          hazards: hazardsShown,
-          hazardsFrom: mapProvider.exploring?.center ?? user,
-          onHazardSelected: showHazard,
-        );
+    final sos = SosButton(userLocation: user, open: kIsWeb ? _sosOpen : null);
+    // The website dims the map itself while the SOS choices are open.
+    final sosScrim = ValueListenableBuilder(
+      valueListenable: _sosOpen,
+      builder: (context, open, _) => open
+          ? Positioned.fill(
+              child: PointerInterceptor(
+                child: ModalBarrier(
+                  color: AppColors.scrim,
+                  onDismiss: () => _sosOpen.value = false,
+                ),
+              ),
+            )
+          : const SizedBox.shrink(),
+    );
+    final placesFrom = mapProvider.exploring?.center ?? user;
+    void flag() => mapProvider.handleMapLongPress(user, context);
+    final chips = [
+      ?_testLocationChip(true),
+      if (mapProvider.exploring != null) _exploreChip(mapProvider, settings),
+    ];
+    Widget alerts({Key? key}) => AlertsCarousel(
+      key: key,
+      userLocation: user,
+      dangerZones: filteredDangerZones,
+      onZoneSelected: selectZone,
+      userId: userId,
+      hazards: hazardsShown,
+      hazardsFrom: placesFrom,
+      onHazardSelected: showHazard,
+    );
     final below =
         MediaQuery.paddingOf(context).top +
         TopBar.contentHeight +
@@ -753,6 +743,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
               SafeMap(
                 backend: backend,
                 initialCenter: user,
+                interactive: !covered,
                 markers: [
                   for (final marker in mapProvider.markers)
                     marker.withDetailsTap(),
@@ -780,103 +771,169 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                 animation: LoadingOverlay.predictionsLoading,
                 size: 200,
               ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: TopBar(
-                busy: mapProvider.isLoading || mapProvider.loadingHazards,
-                onLogoTap: mapProvider.toggleZoom,
-                center: _testLocationChip(settings),
-                leading: wide ? _searchBox(settings.darkMode) : null,
-                trailing: wide ? _profileButton(settings.darkMode) : null,
-              ),
-            ),
-            Positioned(
-              top: below,
-              left: wide ? AppSizes.wideCard + 2 * AppSpacing.screenEdge : 0,
-              right: 0,
-              child: Padding(
-                key: messageAnchor,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: ChipTheme(
-                  data: ChipTheme.of(context).copyWith(
-                    backgroundColor: AppColors.glass(settings.darkMode),
-                    side: BorderSide(
-                      color: AppColors.glassBorder(settings.darkMode),
-                    ),
-                    labelStyle: TextStyle(
-                      color: AppColors.glassText(settings.darkMode),
-                    ),
-                    iconTheme: IconThemeData(
-                      color: AppColors.glassText(settings.darkMode),
-                    ),
-                    deleteIconColor: AppColors.glassMuted(settings.darkMode),
-                  ),
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      if (mapProvider.exploring != null)
-                        _exploreChip(mapProvider, settings),
-                      if (mapProvider.routeTarget != null)
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: wide
-                                ? AppSizes.routeChipWidth
-                                : double.infinity,
-                          ),
-                          child: _routeChip(mapProvider),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
             if (wide) ...[
-              if (!_searching)
-                Positioned(
-                  top: below,
-                  left: AppSpacing.screenEdge,
-                  width: AppSizes.wideCard,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: AppSpacing.md,
-                    children: [
-                      _safePlacesCard(mapProvider, settings, user, userId),
-                      SizedBox(key: _wideCardsKey, child: alerts(inset: 0)),
-                    ],
+              Positioned(
+                top: AppSpacing.screenEdge,
+                left: AppSpacing.screenEdge,
+                width: AppSizes.wideCard,
+                child: _searchBar(mapProvider),
+              ),
+              Positioned(
+                top: _cardTop,
+                left: AppSpacing.screenEdge,
+                width: AppSizes.wideCard,
+                // Kept while searching, so the tab and the collapse stay.
+                child: Visibility(
+                  visible: !_searching,
+                  maintainState: true,
+                  child: ConstrainedBox(
+                    // Clear of the map's logo and terms at the bottom.
+                    constraints: BoxConstraints(
+                      maxHeight:
+                          MediaQuery.sizeOf(context).height -
+                          _cardTop -
+                          AppSpacing.xxl,
+                    ),
+                    child: PlacesCard(
+                      key: _wideCardsKey,
+                      banners: [
+                        if (chips.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
+                            ),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Wrap(
+                                spacing: AppSpacing.sm,
+                                runSpacing: AppSpacing.sm,
+                                children: chips,
+                              ),
+                            ),
+                          ),
+                        if (mapProvider.routeTarget != null)
+                          RouteStrip(
+                            text: _routeText(mapProvider),
+                            onStop: mapProvider.clearRoute,
+                          ),
+                      ],
+                      places: safePlacesInOrder(hazardsShown, placesFrom),
+                      loadingPlaces: mapProvider.loadingHazards,
+                      noPlaces: _noSafePlaces(mapProvider, settings),
+                      placesFrom: placesFrom,
+                      walkingTo: mapProvider.routeTarget?.id,
+                      onPlaceSelected: showHazard,
+                      onWalk: (place) => _walkTo(mapProvider, place),
+                      zones: filteredDangerZones,
+                      user: user,
+                      userId: userId,
+                      hazards: hazardsShown,
+                      onZoneSelected: selectZone,
+                      onHazardSelected: showHazard,
+                      onFlag: flag,
+                    ),
                   ),
                 ),
+              ),
+              // Messages land level with the search bar, beside the card and
+              // as wide as it (see messageAnchor).
+              Positioned(
+                top: AppSpacing.screenEdge - AppSpacing.sm,
+                left: AppSpacing.screenEdge + AppSizes.wideCard,
+                width: AppSizes.wideCard + 2 * AppSpacing.screenEdge,
+                child: SizedBox(key: messageAnchor),
+              ),
+              Positioned(
+                top: AppSpacing.screenEdge,
+                right: AppSpacing.screenEdge,
+                child: _group(direction: Axis.horizontal, [
+                  IconButton(
+                    tooltip: 'Profile',
+                    constraints: const BoxConstraints.tightFor(
+                      width: AppSizes.minTapTarget,
+                      height: AppSizes.minTapTarget,
+                    ),
+                    icon: const ProfileAvatar(),
+                    onPressed: () => nextScreen(context, const ProfilePage()),
+                  ),
+                  MapButton(
+                    icon: AppIcons.settings,
+                    tooltip: 'Settings',
+                    dark: true,
+                    grouped: true,
+                    onPressed: () => nextScreen(context, const SettingsPage()),
+                  ),
+                ]),
+              ),
               if (attribution != null)
                 Positioned(
-                  right: 2 * AppSpacing.screenEdge + AppSizes.sosButton,
+                  right: 2 * AppSpacing.screenEdge + AppSizes.minTapTarget,
                   bottom: 0,
                   child: attribution,
                 ),
               Positioned(
                 right: AppSpacing.screenEdge,
-                bottom: AppSpacing.screenEdge,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  spacing: AppSpacing.sm,
-                  children: [
-                    MapButton(
-                      icon: AppIcons.add,
-                      tooltip: 'Click + to flag where you are',
-                      tooltipKey: _flagTip,
-                      dark: settings.darkMode,
-                      onPressed: () =>
-                          mapProvider.handleMapLongPress(user, context),
-                    ),
-                    ...controls,
-                    sos,
-                  ],
-                ),
+                bottom: AppSpacing.xxl + AppSizes.minTapTarget + AppSpacing.md,
+                child: _group(controls(grouped: true)),
+              ),
+              sosScrim,
+              Positioned(
+                right: AppSpacing.screenEdge,
+                bottom: AppSpacing.xxl,
+                child: PointerInterceptor(child: sos),
               ),
             ] else ...[
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: TopBar(
+                  busy: mapProvider.isLoading || mapProvider.loadingHazards,
+                  onLogoTap: mapProvider.toggleZoom,
+                  center: _testLocationChip(settings.darkMode),
+                ),
+              ),
+              Positioned(
+                top: below,
+                left: 0,
+                right: 0,
+                child: Padding(
+                  key: messageAnchor,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: ChipTheme(
+                    data: ChipTheme.of(context).copyWith(
+                      backgroundColor: AppColors.glass(settings.darkMode),
+                      side: BorderSide(
+                        color: AppColors.glassBorder(settings.darkMode),
+                      ),
+                      labelStyle: TextStyle(
+                        color: AppColors.glassText(settings.darkMode),
+                      ),
+                      iconTheme: IconThemeData(
+                        color: AppColors.glassText(settings.darkMode),
+                      ),
+                      deleteIconColor: AppColors.glassMuted(settings.darkMode),
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final chip in [
+                          if (mapProvider.exploring != null)
+                            _exploreChip(mapProvider, settings),
+                          if (mapProvider.routeTarget != null)
+                            _routeChip(mapProvider),
+                        ])
+                          PointerInterceptor(intercepting: kIsWeb, child: chip),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               BottomBarBodyPadding(
                 // Builder: the bar's scope is below this widget.
                 child: Builder(
@@ -901,8 +958,8 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                     ),
                     child: MapControls(
                       attribution: attribution,
-                      controls: controls,
-                      sos: sos,
+                      controls: controls(),
+                      sos: PointerInterceptor(intercepting: kIsWeb, child: sos),
                     ),
                   ),
                 ),
@@ -920,7 +977,11 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
                     child: AnimatedOpacity(
                       opacity: _barShown ? 0 : 1,
                       duration: _swap,
-                      child: alerts(key: _cardsKey),
+                      // Hidden cards would still block the map.
+                      child: PointerInterceptor(
+                        intercepting: kIsWeb && !_barShown,
+                        child: alerts(key: _cardsKey),
+                      ),
                     ),
                   ),
                 ),
@@ -928,25 +989,22 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
             ],
             if (_searching)
               Positioned(
-                top: wide
-                    ? MediaQuery.paddingOf(context).top + AppSpacing.sm
-                    : 0,
-                left: wide
-                    ? AppSpacing.screenEdge +
-                          AppSizes.minTapTarget +
-                          AppSpacing.sm
-                    : 0,
+                top: wide ? AppSpacing.screenEdge : 0,
+                left: wide ? AppSpacing.screenEdge : 0,
                 right: wide ? null : 0,
-                width: wide ? _searchWidth : null,
-                child: PlaceSearchPanel(
-                  near: user,
-                  dark: settings.darkMode,
-                  dropdown: wide,
-                  onClose: () => _setSearching(false),
-                  onPicked: (place) {
-                    _setSearching(false);
-                    mapProvider.explore(place);
-                  },
+                width: wide ? AppSizes.wideCard : null,
+                child: PointerInterceptor(
+                  intercepting: kIsWeb,
+                  child: PlaceSearchPanel(
+                    near: user,
+                    dark: wide || settings.darkMode,
+                    dropdown: wide,
+                    onClose: () => _setSearching(false),
+                    onPicked: (place) {
+                      _setSearching(false);
+                      mapProvider.explore(place);
+                    },
+                  ),
                 ),
               ),
           ],
@@ -972,23 +1030,30 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
           data: AppTheme.chrome(Theme.of(context)),
           child: wide
               ? screen
-              : MapBottomBar(
-                  controller: _bar,
-                  onVisibilityChanged: (shown) =>
-                      setState(() => _barShown = shown),
-                  userLocation: user,
-                  dangerZones: filteredDangerZones,
-                  onZoneSelected: selectZone,
-                  onSearch: () => _setSearching(true),
-                  onFlag: () => mapProvider.handleMapLongPress(user, context),
-                  onSafePlaces: () =>
-                      _showSafePlaces(mapProvider, settings, user, userId),
-                  onProfile: () => nextScreen(context, const ProfilePage()),
-                  profileIcon: const ProfileAvatar(),
-                  hazards: hazardsShown,
-                  hazardsFrom: mapProvider.exploring?.center ?? user,
-                  onHazardSelected: showHazard,
-                  body: screen,
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    MapBottomBar(
+                      controller: _bar,
+                      onVisibilityChanged: (shown) =>
+                          setState(() => _barShown = shown),
+                      userLocation: user,
+                      dangerZones: filteredDangerZones,
+                      onZoneSelected: selectZone,
+                      onSearch: () => _setSearching(true),
+                      onFlag: flag,
+                      onSafePlaces: () =>
+                          _showSafePlaces(mapProvider, settings, user, userId),
+                      onProfile: () => nextScreen(context, const ProfilePage()),
+                      profileIcon: const ProfileAvatar(),
+                      hazards: hazardsShown,
+                      hazardsFrom: mapProvider.exploring?.center ?? user,
+                      onHazardSelected: showHazard,
+                      body: screen,
+                    ),
+                    // Over the bottom bar too, like the app's own scrim.
+                    if (kIsWeb) sosScrim,
+                  ],
                 ),
         ),
       ),

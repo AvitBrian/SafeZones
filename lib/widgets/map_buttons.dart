@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
@@ -12,8 +14,8 @@ class MapButton extends StatelessWidget {
   final bool dark;
   final bool selected;
 
-  /// Lets the screen show the tooltip without a hover.
-  final GlobalKey<TooltipState>? tooltipKey;
+  /// In a group of buttons that draws the background itself.
+  final bool grouped;
 
   const MapButton({
     super.key,
@@ -22,30 +24,28 @@ class MapButton extends StatelessWidget {
     required this.onPressed,
     required this.dark,
     this.selected = false,
-    this.tooltipKey,
+    this.grouped = false,
   });
 
   @override
-  Widget build(BuildContext context) => Glass(
-    dark: dark,
-    oval: true,
-    child: Tooltip(
-      key: tooltipKey,
-      message: tooltip,
-      child: IconButton(
-        iconSize: AppSizes.icon,
-        constraints: const BoxConstraints.tightFor(
-          width: AppSizes.minTapTarget,
-          height: AppSizes.minTapTarget,
-        ),
-        color: selected
-            ? AppColors.glassAccent(dark)
-            : AppColors.glassText(dark),
-        icon: Icon(icon),
-        onPressed: onPressed,
+  Widget build(BuildContext context) {
+    final button = IconButton(
+      tooltip: tooltip,
+      iconSize: AppSizes.icon,
+      constraints: const BoxConstraints.tightFor(
+        width: AppSizes.minTapTarget,
+        height: AppSizes.minTapTarget,
       ),
-    ),
-  );
+      color: selected ? AppColors.glassAccent(dark) : AppColors.glassText(dark),
+      icon: Icon(icon),
+      onPressed: onPressed,
+    );
+    if (grouped) return button;
+    return PointerInterceptor(
+      intercepting: kIsWeb,
+      child: Glass(dark: dark, oval: true, child: button),
+    );
+  }
 }
 
 class PredictionsButton extends StatelessWidget {
@@ -54,12 +54,14 @@ class PredictionsButton extends StatelessWidget {
   final bool predictionsShown;
   final VoidCallback onPressed;
   final bool dark;
+  final bool grouped;
 
   const PredictionsButton({
     super.key,
     required this.predictionsShown,
     required this.onPressed,
     required this.dark,
+    this.grouped = false,
   });
 
   @override
@@ -69,6 +71,7 @@ class PredictionsButton extends StatelessWidget {
     onPressed: onPressed,
     dark: dark,
     selected: predictionsShown,
+    grouped: grouped,
   );
 }
 
@@ -77,11 +80,13 @@ class RecenterButton extends StatelessWidget {
 
   final VoidCallback onPressed;
   final bool dark;
+  final bool grouped;
 
   const RecenterButton({
     super.key,
     required this.onPressed,
     required this.dark,
+    this.grouped = false,
   });
 
   @override
@@ -90,5 +95,6 @@ class RecenterButton extends StatelessWidget {
     tooltip: label,
     onPressed: onPressed,
     dark: dark,
+    grouped: grouped,
   );
 }

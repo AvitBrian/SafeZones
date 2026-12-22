@@ -25,6 +25,34 @@ List<Hazard> nearbyHazards(List<Hazard> hazards, LatLng from) {
     ..sort((a, b) => away(a).compareTo(away(b)));
 }
 
+/// A reported zone or a hazard from the map data, [metres] from the user.
+typedef Danger = ({double metres, Zone? zone, Hazard? hazard});
+
+/// Every zone and nearby hazard, nearest first, with the alerting zone at
+/// the top.
+List<Danger> dangersInOrder({
+  required List<Zone> zones,
+  required LatLng user,
+  required List<Hazard> hazards,
+  required LatLng hazardsFrom,
+  String? alerting,
+}) {
+  int rank(Danger d) => d.zone != null && d.zone!.id == alerting ? 0 : 1;
+  return [
+    for (final zone in zones)
+      (metres: zone.edgeDistanceFrom(user), zone: zone, hazard: null),
+    for (final hazard in nearbyHazards(hazards, hazardsFrom))
+      (
+        metres: Zone.calculateDistance(hazardsFrom, hazard.center),
+        zone: null,
+        hazard: hazard,
+      ),
+  ]..sort(
+    (a, b) =>
+        rank(a) != rank(b) ? rank(a) - rank(b) : a.metres.compareTo(b.metres),
+  );
+}
+
 void showAlertsSheet(
   BuildContext context, {
   required List<Zone> nearbyZones,

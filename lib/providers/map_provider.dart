@@ -72,6 +72,9 @@ class MapProvider with ChangeNotifier {
   StreamSubscription<Position>? _positionSubscription;
   bool _isLoading = true;
   bool _checkingLocation = false;
+
+  /// Counts sign-outs, so a location check that started before one stops.
+  int _session = 0;
   LocationProblem? _locationProblem;
   int _hiddenOldFlags = 0;
   bool _isWarningActive = false;

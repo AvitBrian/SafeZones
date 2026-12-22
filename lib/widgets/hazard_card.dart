@@ -31,6 +31,10 @@ class HazardCard extends StatelessWidget {
     _ => 'Safety place',
   };
 
+  /// "350 m away, busy bus park".
+  static String detail(HazardKind kind, String distance) =>
+      '$distance, ${kindLabel(kind).toLowerCase()}';
+
   @override
   Widget build(BuildContext context) {
     return MapCard(
@@ -43,7 +47,7 @@ class HazardCard extends StatelessWidget {
       title: hazard.title,
       lines: [
         MapCard.line(
-          '$distance, ${kindLabel(hazard.kind).toLowerCase()}',
+          detail(hazard.kind, distance),
           AppTextStyles.bodySmall,
           dark,
         ),

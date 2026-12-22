@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:safezones/theme/app_colors.dart';
 import 'package:safezones/theme/app_spacing.dart';
@@ -31,8 +32,10 @@ class MyTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Outline at 3:1 or more so the field stands out from the page.
-    final dark = AppColors.isDark(context);
+    // Outline at 3:1 or more so the field stands out from the page. On the
+    // website the fields are light on the dark panel (14.7:1), which sets
+    // them apart without one.
+    final dark = !kIsWeb && AppColors.isDark(context);
     final radius = roundness ?? AppRadius.card;
     OutlineInputBorder outline(Color color, [double width = 1]) =>
         OutlineInputBorder(
@@ -49,7 +52,12 @@ class MyTextField extends StatelessWidget {
         suffixIcon: suffixIcon,
         hintText: hintText,
         hintStyle: TextStyle(color: AppColors.fieldHint(dark)),
-        enabledBorder: outline(AppColors.fieldOutline(dark)),
+        enabledBorder: kIsWeb
+            ? OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide.none,
+              )
+            : outline(AppColors.fieldOutline(dark)),
         focusedBorder: outline(AppColors.accent(dark), 2),
         errorBorder: outline(AppColors.dangerText(dark)),
         focusedErrorBorder: outline(AppColors.dangerText(dark), 2),

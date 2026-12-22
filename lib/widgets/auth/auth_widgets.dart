@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -109,20 +110,23 @@ class GoogleSignInButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = AppColors.isDark(context);
+    // Light and unoutlined on the website, like its fields.
+    final dark = !kIsWeb && AppColors.isDark(context);
     return Semantics(
       button: true,
       label: 'Sign in with Google',
       excludeSemantics: true,
       onTap: isLoading ? null : onTap,
       child: SizedBox(
-        height: 52,
+        height: kIsWeb ? AppSizes.minTapTarget : AppSizes.authButton,
         child: OutlinedButton(
           onPressed: isLoading ? null : onTap,
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.heading(dark),
             backgroundColor: AppColors.background(dark),
-            side: BorderSide(color: AppColors.fieldOutline(dark)),
+            side: kIsWeb
+                ? BorderSide.none
+                : BorderSide(color: AppColors.fieldOutline(dark)),
             shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
           ),
           child: isLoading

@@ -26,7 +26,6 @@ class AlertsCarousel extends StatefulWidget {
   final List<Hazard> hazards;
   final LatLng hazardsFrom;
   final void Function(Hazard hazard)? onHazardSelected;
-  final double inset;
 
   const AlertsCarousel({
     super.key,
@@ -37,7 +36,6 @@ class AlertsCarousel extends StatefulWidget {
     this.hazards = const [],
     required this.hazardsFrom,
     this.onHazardSelected,
-    this.inset = AppSpacing.screenEdge,
   });
 
   @override
@@ -119,7 +117,7 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
       for (final hazard in nearbyHazards(widget.hazards, from).take(3))
         HazardCard(
           hazard: hazard,
-          distance: away(hazard) < 30 ? 'Here' : distanceText(away(hazard)),
+          distance: hazardDistanceText(away(hazard)),
           onSelected: () => widget.onHazardSelected?.call(hazard),
           dark: settings.darkMode,
         ),
@@ -134,14 +132,18 @@ class _AlertsCarouselState extends State<AlertsCarousel> {
       height: height,
       child: _cards.length == 1
           ? Padding(
-              padding: EdgeInsets.symmetric(horizontal: widget.inset),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenEdge,
+              ),
               child: _cards.first,
             )
           : PageView.builder(
               controller: _pages,
               itemCount: _cards.length,
               itemBuilder: (context, index) => Padding(
-                padding: EdgeInsets.symmetric(horizontal: widget.inset),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.screenEdge,
+                ),
                 child: _cards[index],
               ),
             ),

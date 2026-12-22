@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -24,6 +25,18 @@ class _SignInFormState extends State<SignInForm> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
+  /// On the website, shown in the form in place of a message: the text, and
+  /// whether it is a problem.
+  (String, bool)? _note;
+
+  void _tell(String message, ToastificationType type) {
+    if (kIsWeb) {
+      setState(() => _note = (message, type != ToastificationType.success));
+    } else {
+      openSnackBar(context, message, type);
+    }
+  }
+
   @override
   void dispose() {
     emailController.dispose();
@@ -36,11 +49,7 @@ class _SignInFormState extends State<SignInForm> {
     authProvider.clearError();
 
     if (!_acceptedTerms) {
-      openSnackBar(
-        context,
-        "Please accept the Terms & Conditions",
-        ToastificationType.warning,
-      );
+      _tell("Please accept the Terms & Conditions", ToastificationType.warning);
       return;
     }
 
@@ -48,11 +57,7 @@ class _SignInFormState extends State<SignInForm> {
     final password = passwordController.text.trim();
 
     if (email.isEmpty || password.isEmpty) {
-      openSnackBar(
-        context,
-        "Please fill in all fields",
-        ToastificationType.warning,
-      );
+      _tell("Please fill in all fields", ToastificationType.warning);
       return;
     }
 
@@ -61,8 +66,7 @@ class _SignInFormState extends State<SignInForm> {
     try {
       final user = await authProvider.signInWithEmail(email, password);
       if (user == null && mounted) {
-        openSnackBar(
-          context,
+        _tell(
           authProvider.errorMessage ?? "Sign in failed",
           ToastificationType.error,
         );
@@ -79,11 +83,7 @@ class _SignInFormState extends State<SignInForm> {
     authProvider.clearError();
 
     if (!_acceptedTerms) {
-      openSnackBar(
-        context,
-        "Please accept the Terms & Conditions",
-        ToastificationType.warning,
-      );
+      _tell("Please accept the Terms & Conditions", ToastificationType.warning);
       return;
     }
 
@@ -93,7 +93,7 @@ class _SignInFormState extends State<SignInForm> {
       final user = await authProvider.signInWithGoogle();
       final error = authProvider.errorMessage;
       if (user == null && error != null && mounted) {
-        openSnackBar(context, error, ToastificationType.error);
+        _tell(error, ToastificationType.error);
       }
     } finally {
       if (mounted) {
@@ -105,8 +105,7 @@ class _SignInFormState extends State<SignInForm> {
   Future<void> handleForgotPassword() async {
     final email = emailController.text.trim();
     if (email.isEmpty) {
-      openSnackBar(
-        context,
+      _tell(
         "Enter your email, then tap Forgot password",
         ToastificationType.warning,
       );
@@ -114,8 +113,7 @@ class _SignInFormState extends State<SignInForm> {
     }
     final error = await context.read<AuthService>().sendPasswordReset(email);
     if (!mounted) return;
-    openSnackBar(
-      context,
+    _tell(
       error ?? "Password reset email sent to $email",
       error == null ? ToastificationType.success : ToastificationType.error,
     );
@@ -125,6 +123,8 @@ class _SignInFormState extends State<SignInForm> {
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
 
+    // The website's panel is tighter than the phone's page, with "Forgot
+    // password?" kept against its field.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -134,23 +134,40 @@ class _SignInFormState extends State<SignInForm> {
           controller: emailController,
           keyboardType: TextInputType.emailAddress,
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: kIsWeb ? AppSpacing.sm : AppSpacing.md),
         PasswordField(hintText: "Password", controller: passwordController),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: handleForgotPassword,
+            style: kIsWeb
+                ? TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xs,
+                    ),
+                    minimumSize: Size.zero,
+                    textStyle: Theme.of(context).textTheme.bodyMedium,
+                  )
+                : null,
             child: Text(
               "Forgot password?",
               style: TextStyle(color: AppColors.link(dark)),
             ),
           ),
         ),
+        if (kIsWeb) const SizedBox(height: AppSpacing.sm),
         TermsCheckbox(
           value: _acceptedTerms,
-          onChanged: (value) => setState(() => _acceptedTerms = value),
+          onChanged: (value) => setState(() {
+            _acceptedTerms = value;
+            _note = null;
+          }),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: kIsWeb ? AppSpacing.md : AppSpacing.sm),
+        if (_note case (final text, final problem)) ...[
+          FormNote(text, problem: problem),
+          const SizedBox(height: AppSpacing.md),
+        ],
         LoadingButton(
           label: "Sign In",
           onTap: handleEmailAndPasswordSignIn,

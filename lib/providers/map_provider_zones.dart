@@ -2,19 +2,23 @@ part of 'map_provider.dart';
 
 extension MapProviderZones on MapProvider {
   /// With [keepLoaded] (exploring a place) the zones already loaded stay, so
-  /// alerts near the user go on. False when Firestore could not be read.
+  /// alerts near the user go on. False when Firestore could not be read, or
+  /// the user signed out meanwhile.
   Future<bool> _loadZones(
     LatLng userLocation, {
     bool keepLoaded = false,
   }) async {
     if (_isLoadingZones) return true;
     _isLoadingZones = true;
+    final session = _session;
     bool success = true;
     try {
       final fetchedZones = await _firestoreService.fetchAllFlaggedZones(
         userLocation,
         MapProvider.zoneLoadRadiusKm,
       );
+      // Signed out meanwhile: the zones belong to no one now.
+      if (session != _session) return false;
       final now = DateTime.now();
 
       if (!keepLoaded) _flaggedZones.clear();
@@ -26,12 +30,14 @@ extension MapProviderZones on MapProvider {
       debugPrint('Error loading zones: $e');
       success = false;
     } finally {
-      // Set even after a failure, so the next attempt waits for the user to
-      // move instead of retrying on every GPS update.
-      _lastZoneLoadPosition = userLocation;
-      // Always leave the loading screen, even when Firestore failed.
-      _firebaseDataLoaded = true;
       _isLoadingZones = false;
+      if (session == _session) {
+        // Set even after a failure, so the next attempt waits for the user
+        // to move instead of retrying on every GPS update.
+        _lastZoneLoadPosition = userLocation;
+        // Always leave the loading screen, even when Firestore failed.
+        _firebaseDataLoaded = true;
+      }
     }
 
     await _reclusterZones();

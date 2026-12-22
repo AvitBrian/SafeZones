@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../map/map_items.dart';
@@ -116,15 +118,18 @@ Future<void> showMapItemSheet(
     context: context,
     backgroundColor: AppColors.chrome,
     showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          0,
-          AppSpacing.lg,
-          AppSpacing.md,
+    builder: (context) => PointerInterceptor(
+      intercepting: kIsWeb,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          child: content(context),
         ),
-        child: content(context),
       ),
     ),
   );
