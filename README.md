@@ -14,7 +14,7 @@ A Flutter app for Android, iOS and the web that warns you about dangerous places
   <img src="docs/screenshots/ios-sos.png" alt="iPhone: SOS options to call a contact, share location on WhatsApp or call 112" width="200"/>
 </p>
 
-Demo: [video of the prototype](https://drive.google.com/file/d/148bTnqBxP98kSioGt8Jdu51pBKAqMkOi/view?usp=drive_link) · [Android APK](https://drive.google.com/file/d/1kMU1M_m9CPdgExdhUHl5rOtPZJGmRFV4/view?usp=drive_link) · [Website](https://avitbrian.github.io/SafeZones/)
+<!-- Demo: [video of the prototype](https://drive.google.com/file/d/148bTnqBxP98kSioGt8Jdu51pBKAqMkOi/view?usp=drive_link) · -->[Android APK](https://drive.google.com/file/d/1kMU1M_m9CPdgExdhUHl5rOtPZJGmRFV4/view?usp=drive_link) · [Website](https://avitbrian.github.io/SafeZones/)
 
 ## Features
 
