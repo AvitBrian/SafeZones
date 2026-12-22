@@ -137,6 +137,7 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
         child: Glass(
           dark: dark,
           radius: dropdown ? AppRadius.panel : BorderRadius.zero,
+          tint: dropdown ? AppColors.chrome : null,
           padding: EdgeInsets.fromLTRB(
             AppSpacing.xs,
             dropdown ? 0 : MediaQuery.paddingOf(context).top,

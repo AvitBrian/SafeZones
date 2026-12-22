@@ -138,13 +138,13 @@ class _LandingScreenState extends State<LandingScreen>
           children: [first, second],
         );
 
-  Widget _panel(bool wide) {
+  Widget _panel() {
     final signIn = context.watch<AuthService>().showSignIn;
     return Material(
       color: AppColors.chrome,
       borderRadius: AppRadius.panel,
       child: Padding(
-        padding: EdgeInsets.all(wide ? AppSpacing.xxl : AppSpacing.xl),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -158,11 +158,116 @@ class _LandingScreenState extends State<LandingScreen>
               ],
               lineStyle: AppTextStyles.bodySmall,
             ),
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.lg),
             signIn ? const SignInForm() : const SignUpForm(),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
             const AuthSwitch(),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _showHowItWorks() => Scrollable.ensureVisible(
+    _how.currentContext!,
+    duration: AppMotion.long,
+    curve: Curves.easeInOut,
+  );
+
+  /// The logo, and the way to the rest of the page, on the content's edges.
+  Widget _header() => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          children: [
+            Image.asset(
+              'assets/images/logo_dark.png',
+              height: AppSizes.iconLarge,
+              semanticLabel: 'SafeZones',
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: _showHowItWorks,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.onPrimary,
+                padding: EdgeInsets.zero,
+                textStyle: AppTextStyles.label,
+              ),
+              child: const Text('How it works'),
+            ),
+          ],
+        ),
+      ),
+      Divider(height: 1, color: AppColors.divider(true)),
+    ],
+  );
+
+  /// The scrim's fade out at the bottom of the screen.
+  static const double _fade = 4 * AppSpacing.xxl;
+
+  /// The scroll cue's height above the bottom, inside the fade.
+  static const double _cueLift = 2 * AppSpacing.xxl;
+
+  /// Google's logo and terms, at the bottom of the map.
+  static const double _clear = AppSpacing.xl + AppSpacing.sm;
+
+  /// Dark behind the text and lighter where there is none, so the map's
+  /// labels never show through the text and the city still does. It fades
+  /// out at the bottom, over Google's logo and terms.
+  Widget _scrim(bool wide) {
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) {
+        final start = 1 - _fade / rect.height;
+        final end = 1 - _clear / rect.height;
+        // Eased, so the map comes through gradually and reads as no band;
+        // only the row of Google's logo and terms is fully clear.
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white,
+            Colors.white,
+            Colors.white.withValues(alpha: 0.6),
+            Colors.white.withValues(alpha: 0.15),
+            Colors.transparent,
+            Colors.transparent,
+          ],
+          stops: [
+            0,
+            start,
+            start + 0.4 * (end - start),
+            start + 0.8 * (end - start),
+            end,
+            1,
+          ],
+        ).createShader(rect);
+      },
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: wide
+              ? const LinearGradient(
+                  colors: [
+                    AppColors.mapScrim,
+                    AppColors.mapScrim,
+                    AppColors.mapScrimLight,
+                  ],
+                  stops: [0, 0.45, 1],
+                )
+              : null,
+          color: wide ? null : AppColors.mapScrim,
+        ),
+        // The header's link sits on the light side.
+        child: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment(0, -0.6),
+              colors: [AppColors.mapScrim, Colors.transparent],
+            ),
+          ),
+          child: SizedBox.expand(),
         ),
       ),
     );
@@ -248,6 +353,30 @@ class _LandingScreenState extends State<LandingScreen>
     final wide = wideLayout(MediaQuery.sizeOf(context));
     final section = wide ? 2 * AppSpacing.xxl : AppSpacing.xxl;
     final steps = onboardingSteps;
+    final hero = _pair(
+      wide,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: wide ? AppSpacing.xl : AppSpacing.md,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'See danger before you reach it',
+              style: (wide ? AppTextStyles.hero : AppTextStyles.display)
+                  .copyWith(color: AppColors.onPrimary),
+            ),
+          ),
+          Text(
+            'SafeZones shows what people around you in Kigali have reported, '
+            'predicts where danger is likely at each time of day, and warns '
+            'you when you come close to a place that isn\'t safe.',
+            style: AppTextStyles.body.copyWith(color: AppColors.onPrimary),
+          ),
+        ],
+      ),
+      _panel(),
+    );
     return Theme(
       data: AppTheme.chrome(Theme.of(context)),
       child: LayoutBuilder(
@@ -258,126 +387,117 @@ class _LandingScreenState extends State<LandingScreen>
               (viewport.maxWidth - AppSizes.landingWidth) / 2,
             ),
           );
-          return SingleChildScrollView(
-            controller: _scroll,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  constraints: BoxConstraints(
-                    minHeight: viewport.maxHeight - AppSizes.minTapTarget,
-                  ),
-                  color: AppColors.mapScrim,
-                  padding: margin.copyWith(bottom: section),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.xl,
-                        ),
-                        child: Row(
-                          children: [
-                            Image.asset(
-                              'assets/images/logo_dark.png',
-                              height: AppSizes.iconLarge,
-                              semanticLabel: 'SafeZones',
-                            ),
-                            const Spacer(),
-                            TextButton(
-                              onPressed: () => Scrollable.ensureVisible(
-                                _how.currentContext!,
-                                duration: AppMotion.long,
-                              ),
-                              child: const Text('How it works'),
-                            ),
-                          ],
-                        ),
+          // The scrim stays with the map while the page scrolls over both,
+          // so the text never meets bare map and "How it works" comes up
+          // over them on its own solid sheet.
+          return Stack(
+            children: [
+              Positioned.fill(child: _scrim(wide)),
+              SingleChildScrollView(
+                controller: _scroll,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: viewport.maxHeight,
                       ),
-                      _pair(
-                        wide,
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: wide ? AppSpacing.xl : AppSpacing.md,
+                      child: Stack(
+                        fit: StackFit.passthrough,
+                        children: [
+                          Padding(
+                            padding: margin,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _header(),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: AppSpacing.xl,
+                                  ),
+                                  child: hero,
+                                ),
+                                // A phone's first view runs past the screen.
+                                if (wide)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: _cueLift,
+                                    ),
+                                    child: Center(
+                                      child: TextButton.icon(
+                                        onPressed: _showHowItWorks,
+                                        // Solid, as it sits on the fade.
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: AppColors.onPrimary,
+                                          backgroundColor: AppColors.chrome,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.md,
+                                          ),
+                                        ),
+                                        icon: const Icon(AppIcons.chevronDown),
+                                        label: const Text(
+                                          'Scroll to see how it works',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (widget.attribution case final attribution?)
+                            Positioned(right: 0, bottom: 0, child: attribution),
+                        ],
+                      ),
+                    ),
+                    Material(
+                      color: AppColors.chrome,
+                      elevation: 8,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadius.sheet,
+                      ),
+                      child: Padding(
+                        padding: margin.copyWith(top: section, bottom: section),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: section,
                           children: [
                             Semantics(
                               header: true,
                               child: Text(
-                                'See danger before you reach it',
-                                style:
-                                    (wide
-                                            ? AppTextStyles.hero
-                                            : AppTextStyles.display)
-                                        .copyWith(color: AppColors.onPrimary),
+                                'How it works',
+                                key: _how,
+                                style: AppTextStyles.display.copyWith(
+                                  color: AppColors.onPrimary,
+                                ),
                               ),
                             ),
-                            Text(
-                              'SafeZones shows what people around you in '
-                              'Kigali have reported, predicts where danger '
-                              'is likely at each time of day, and warns you '
-                              'when you come close to a place that isn\'t '
-                              'safe.',
-                              style: AppTextStyles.body.copyWith(
-                                color: AppColors.onPrimary,
+                            _row(
+                              wide,
+                              OnboardingStep(
+                                'Get warned before you get close',
+                                steps[0].body,
+                                steps[0].example,
                               ),
                             ),
+                            _row(wide, steps[1]),
+                            _row(
+                              wide,
+                              steps[2],
+                              'The predictions are a research prototype, not '
+                              'a safety guarantee.',
+                            ),
+                            _row(wide, _safePlaces),
+                            _row(wide, steps[3]),
+                            _footer(wide),
                           ],
                         ),
-                        _panel(wide),
                       ),
-                      const SizedBox.shrink(),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                // Unscrimmed, so Google's logo and terms stay readable.
-                SizedBox(
-                  height: AppSizes.minTapTarget,
-                  child: Align(
-                    alignment: Alignment.bottomRight,
-                    child: widget.attribution,
-                  ),
-                ),
-                Container(
-                  color: AppColors.chrome,
-                  padding: margin.copyWith(top: section, bottom: section),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: section,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'How it works',
-                          key: _how,
-                          style: AppTextStyles.display.copyWith(
-                            color: AppColors.onPrimary,
-                          ),
-                        ),
-                      ),
-                      _row(
-                        wide,
-                        OnboardingStep(
-                          'Get warned before you get close',
-                          steps[0].body,
-                          steps[0].example,
-                        ),
-                      ),
-                      _row(wide, steps[1]),
-                      _row(
-                        wide,
-                        steps[2],
-                        'The predictions are a research prototype, not a '
-                        'safety guarantee.',
-                      ),
-                      _row(wide, _safePlaces),
-                      _row(wide, steps[3]),
-                      _footer(wide),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           );
         },
       ),

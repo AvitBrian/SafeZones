@@ -57,6 +57,74 @@ class AlertCard extends StatelessWidget {
     return "Tap to show on map";
   }
 
+  /// A prediction the user has not voted on yet opens the vote.
+  static bool opensVote(Zone zone, String? userId) =>
+      zone.isAiPrediction &&
+      userId != null &&
+      !(zone.voteIds ?? const {}).containsKey(userId);
+
+  /// What tapping the zone's card or row does: silences an alarm, asks for
+  /// a vote, then shows the zone.
+  static void open(
+    BuildContext context,
+    Zone zone, {
+    required String? userId,
+    required bool alerting,
+    void Function(Zone zone)? onSelected,
+  }) {
+    if (alerting) {
+      NotificationManager.snooze();
+      onSelected?.call(zone);
+    } else if (opensVote(zone, userId)) {
+      showVoteDialog(
+        context,
+        zone,
+        userId!,
+        onDone: () => onSelected?.call(zone),
+      );
+    } else {
+      onSelected?.call(zone);
+    }
+  }
+
+  static String picture(Zone zone) {
+    var tag = zone.dangerTag ?? 'Other';
+    if (tag == 'Natural Hazard') tag = 'hazard';
+    return zone.isAiPrediction
+        ? 'assets/avatars/prediction.png'
+        : 'assets/avatars/${tag.toLowerCase()}_near.png';
+  }
+
+  /// Agree and disagree counts of a prediction.
+  static Widget votes(Zone zone, bool dark, TextStyle style) {
+    Widget count(IconData icon, Color color, int? count) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: AppSizes.iconSmall),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          '${count ?? 0}',
+          style: style.copyWith(color: AppColors.glassText(dark)),
+        ),
+      ],
+    );
+    return Row(
+      children: [
+        count(
+          AppIcons.thumbsUpFill,
+          dark ? AppColors.successOnDark : AppColors.success,
+          zone.upVotes,
+        ),
+        const SizedBox(width: AppSpacing.md),
+        count(
+          AppIcons.thumbsDownFill,
+          AppColors.dangerText(dark),
+          zone.downVotes,
+        ),
+      ],
+    );
+  }
+
   /// Up to four lines at the user's text size, so large text never overflows.
   static double heightFor(BuildContext context, {bool votes = true}) {
     final scaler = MediaQuery.textScalerOf(context);
@@ -75,39 +143,12 @@ class AlertCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isAi = zone.isAiPrediction;
-    final voteData = (zone.voteIds ?? <String, dynamic>{});
-    final hasVoted = voteData.containsKey(userId);
-    final opensVote = isAi && !hasVoted && userId != null;
+    final opensVote = AlertCard.opensVote(zone, userId);
     final upVotes = zone.upVotes ?? 0;
     final downVotes = zone.downVotes ?? 0;
     final isFlag = zone.type == ZoneType.flag;
 
-    void onTap() {
-      if (alerting) {
-        NotificationManager.snooze();
-        onSelected?.call(zone);
-      } else if (opensVote) {
-        showVoteDialog(
-          context,
-          zone,
-          userId!,
-          onDone: () => onSelected?.call(zone),
-        );
-      } else {
-        onSelected?.call(zone);
-      }
-    }
-
     const small = AppTextStyles.bodySmall;
-    Widget votes(IconData icon, Color color, int count) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color, size: AppSizes.iconSmall),
-        const SizedBox(width: AppSpacing.xs),
-        Text('$count', style: small.copyWith(color: AppColors.glassText(dark))),
-      ],
-    );
-
     return MapCard(
       dark: dark,
       glow: alerting,
@@ -117,7 +158,13 @@ class AlertCard extends StatelessWidget {
         if (isAi) '$upVotes agree, $downVotes disagree',
         cardHint(opensVote: opensVote, alerting: alerting),
       ].join('. '),
-      onTap: onTap,
+      onTap: () => open(
+        context,
+        zone,
+        userId: userId,
+        alerting: alerting,
+        onSelected: onSelected,
+      ),
       picture: Container(
         decoration: BoxDecoration(
           color: isFlag
@@ -126,7 +173,7 @@ class AlertCard extends StatelessWidget {
           borderRadius: AppRadius.small,
         ),
         padding: const EdgeInsets.all(AppSpacing.xs),
-        child: Image.asset(_getAvatarPath(zone), fit: BoxFit.contain),
+        child: Image.asset(picture(zone), fit: BoxFit.contain),
       ),
       title: cardTitle(zone),
       lines: [
@@ -137,31 +184,8 @@ class AlertCard extends StatelessWidget {
           dark,
           icon: alerting ? AppIcons.alertsOff : AppIcons.place,
         ),
-        if (isAi)
-          Row(
-            children: [
-              votes(
-                AppIcons.thumbsUpFill,
-                dark ? AppColors.successOnDark : AppColors.success,
-                upVotes,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              votes(
-                AppIcons.thumbsDownFill,
-                AppColors.dangerText(dark),
-                downVotes,
-              ),
-            ],
-          ),
+        if (isAi) votes(zone, dark, small),
       ],
     );
-  }
-
-  String _getAvatarPath(Zone zone) {
-    var tag = zone.dangerTag ?? 'Other';
-    if (tag == 'Natural Hazard') tag = 'hazard';
-    return zone.isAiPrediction
-        ? 'assets/avatars/prediction.png'
-        : 'assets/avatars/${tag.toLowerCase()}_near.png';
   }
 }

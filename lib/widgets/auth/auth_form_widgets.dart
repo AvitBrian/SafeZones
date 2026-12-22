@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../Components/button.dart';
@@ -47,6 +48,33 @@ class AuthGreeting extends StatelessWidget {
   }
 }
 
+/// What went wrong, or went through, under the website's form: the page
+/// shows no messages before sign-in.
+class FormNote extends StatelessWidget {
+  final String text;
+  final bool problem;
+
+  const FormNote(this.text, {super.key, required this.problem});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
+    return Semantics(
+      liveRegion: true,
+      child: Text(
+        text,
+        style: AppTextStyles.bodySmall.copyWith(
+          color: problem
+              ? AppColors.dangerText(dark)
+              : dark
+              ? AppColors.successOnDark
+              : AppColors.success,
+        ),
+      ),
+    );
+  }
+}
+
 class LoadingButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
@@ -70,7 +98,7 @@ class LoadingButton extends StatelessWidget {
           label: label,
           onTap: isLoading ? () {} : onTap,
           width: width,
-          height: 52,
+          height: kIsWeb ? AppSizes.minTapTarget : AppSizes.authButton,
           roundness: AppRadius.card,
           backgroundColor: AppColors.buttonFill(dark),
           color: AppColors.onButton(dark),

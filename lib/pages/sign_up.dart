@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -25,6 +26,9 @@ class _SignUpFormState extends State<SignUpForm> {
 
   final _formKey = GlobalKey<FormState>();
 
+  /// On the website, shown above the button in place of a message.
+  String? _error;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -48,12 +52,12 @@ class _SignUpFormState extends State<SignUpForm> {
         username: _usernameController.text.trim(),
         location: _locationController.text.trim(),
       );
-      if (!signedUp && context.mounted) {
-        openSnackBar(
-          context,
-          authProvider.errorMessage ?? "Sign up failed",
-          ToastificationType.error,
-        );
+      if (signedUp || !context.mounted) return;
+      final error = authProvider.errorMessage ?? "Sign up failed";
+      if (kIsWeb) {
+        setState(() => _error = error);
+      } else {
+        openSnackBar(context, error, ToastificationType.error);
       }
     }
 
@@ -133,6 +137,10 @@ class _SignUpFormState extends State<SignUpForm> {
             },
           ),
           const SizedBox(height: AppSpacing.lg),
+          if (_error case final error?) ...[
+            FormNote(error, problem: true),
+            const SizedBox(height: AppSpacing.md),
+          ],
           LoadingButton(
             label: "Sign Up",
             onTap: handleSignUp,

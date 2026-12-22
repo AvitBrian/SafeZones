@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
@@ -11,6 +12,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/snack_bar.dart';
+import '../utils/wide_layout.dart';
 
 /// Rwanda's general emergency line (gov.rw/emergency).
 const String emergencyNumber = '112';
@@ -27,13 +29,18 @@ String rwandaNumber(String contact) {
 class SosButton extends StatelessWidget {
   final LatLng userLocation;
 
-  const SosButton({super.key, required this.userLocation});
+  /// Follows whether the choices are open, and opens or closes them.
+  final ValueNotifier<bool>? open;
+
+  const SosButton({super.key, required this.userLocation, this.open});
 
   static const String semanticLabel = 'SOS: call or message for help';
 
   @override
   Widget build(BuildContext context) {
     final onWhatsApp = context.watch<SettingsProvider>().contactOnWhatsApp;
+    // On the website it lines up under the square map buttons.
+    final wide = wideLayout(MediaQuery.sizeOf(context));
     // The package's own label never wraps, so with large text it pushes the
     // buttons off a phone screen. This one leaves room for the button and
     // the screen edges on both sides.
@@ -69,9 +76,18 @@ class SosButton extends StatelessWidget {
       tooltip: semanticLabel,
       backgroundColor: AppColors.danger,
       foregroundColor: AppColors.onPrimary,
+      // The package's scrim blends with what is under it, which the website's
+      // map, a web page element, breaks; the map screen dims it instead.
+      renderOverlay: !kIsWeb,
       overlayColor: AppColors.scrim,
       overlayOpacity: 1,
-      buttonSize: const Size.square(AppSizes.sosButton),
+      openCloseDial: open,
+      buttonSize: Size.square(
+        wide ? AppSizes.minTapTarget : AppSizes.sosButton,
+      ),
+      shape: wide
+          ? const RoundedRectangleBorder(borderRadius: AppRadius.card)
+          : const StadiumBorder(),
       childrenButtonSize: const Size.square(AppSizes.minTapTarget),
       onOpen: HapticFeedback.mediumImpact,
       activeChild: const Icon(AppIcons.close, size: AppSizes.icon),

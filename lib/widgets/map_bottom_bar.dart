@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
@@ -97,53 +99,56 @@ class MapBottomBar extends StatelessWidget {
             ),
           ),
       body: body,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.sm),
-        child: BottomBarItems(
-          centerAction: BottomBarCenterAction(
-            icon: const Icon(AppIcons.add),
-            tooltip: 'Flag a place where you are',
-            style: BottomBarCenterActionStyle.notched,
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.onPrimary,
-            onPressed: onFlag,
+      child: PointerInterceptor(
+        intercepting: kIsWeb,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: BottomBarItems(
+            centerAction: BottomBarCenterAction(
+              icon: const Icon(AppIcons.add),
+              tooltip: 'Flag a place where you are',
+              style: BottomBarCenterActionStyle.notched,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
+              onPressed: onFlag,
+            ),
+            children: [
+              BottomBarItem(
+                icon: Icon(
+                  nearby.isEmpty ? AppIcons.alerts : AppIcons.alertsFill,
+                ),
+                label: const Text('Alerts'),
+                badge: BottomBarBadge.count(
+                  nearby.length,
+                  backgroundColor: AppColors.danger,
+                  semanticLabel: '',
+                ),
+                semanticLabel: nearby.isEmpty
+                    ? 'Alerts: none nearby'
+                    : 'Alerts: ${nearby.length} nearby '
+                          'zone${nearby.length == 1 ? '' : 's'}',
+                onTap: openAlerts,
+              ),
+              BottomBarItem(
+                icon: const Icon(AppIcons.search),
+                label: const Text('Search'),
+                tooltip: 'Search a place',
+                onTap: onSearch,
+              ),
+              BottomBarItem(
+                icon: const Icon(AppIcons.safePlaces),
+                label: const Text('Safety'),
+                tooltip: 'Safe places near me',
+                onTap: onSafePlaces,
+              ),
+              BottomBarItem(
+                icon: profileIcon,
+                label: const Text('Profile'),
+                tooltip: 'Profile',
+                onTap: onProfile,
+              ),
+            ],
           ),
-          children: [
-            BottomBarItem(
-              icon: Icon(
-                nearby.isEmpty ? AppIcons.alerts : AppIcons.alertsFill,
-              ),
-              label: const Text('Alerts'),
-              badge: BottomBarBadge.count(
-                nearby.length,
-                backgroundColor: AppColors.danger,
-                semanticLabel: '',
-              ),
-              semanticLabel: nearby.isEmpty
-                  ? 'Alerts: none nearby'
-                  : 'Alerts: ${nearby.length} nearby '
-                        'zone${nearby.length == 1 ? '' : 's'}',
-              onTap: openAlerts,
-            ),
-            BottomBarItem(
-              icon: const Icon(AppIcons.search),
-              label: const Text('Search'),
-              tooltip: 'Search a place',
-              onTap: onSearch,
-            ),
-            BottomBarItem(
-              icon: const Icon(AppIcons.safePlaces),
-              label: const Text('Safety'),
-              tooltip: 'Safe places near me',
-              onTap: onSafePlaces,
-            ),
-            BottomBarItem(
-              icon: profileIcon,
-              label: const Text('Profile'),
-              tooltip: 'Profile',
-              onTap: onProfile,
-            ),
-          ],
         ),
       ),
     );

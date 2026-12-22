@@ -8,17 +8,20 @@ extension MapProviderLocation on MapProvider {
     _checkingLocation = true;
     _isLoading = true;
     _notify();
+    final session = _session;
     try {
       await _settings.loaded;
       final problem = _settings.locationTracking
           ? await LocationService.checkAccess()
           : LocationProblem.trackingOff;
+      if (session != _session) return;
       if (problem != null) {
         await _stopFollowing(problem);
         return;
       }
 
       final position = await LocationService.currentPosition();
+      if (session != _session) return;
       if (position == null) {
         await _stopFollowing(LocationProblem.noFix);
         return;
@@ -29,6 +32,7 @@ extension MapProviderLocation on MapProvider {
       final loaded = await _loadZones(
         LatLng(position.latitude, position.longitude),
       );
+      if (session != _session) return;
       if (!loaded && context.mounted) {
         openSnackBar(
           context,
@@ -63,6 +67,7 @@ extension MapProviderLocation on MapProvider {
 
   /// Forgets the signed-in session: no more location, alerts or loaded zones.
   void signOut() {
+    _session++;
     _positionSubscription?.cancel();
     _positionSubscription = null;
     _compass?.cancel();

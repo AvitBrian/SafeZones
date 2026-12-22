@@ -29,8 +29,9 @@ class SafeMap extends StatelessWidget {
   /// Google Maps only: keep the tilted 3D view (see [GoogleSafeMap]).
   final bool locked3d;
 
-  /// Google Maps only: false keeps the map still under the website's landing
-  /// page, since its web element gets pointer events even under Flutter's.
+  /// Google Maps only: false keeps the map still while the website covers
+  /// it (the landing page, a sheet, a dialog), since its web element gets
+  /// pointer events even under Flutter's.
   final bool interactive;
 
   final ValueChanged<SafeMapController> onMapReady;

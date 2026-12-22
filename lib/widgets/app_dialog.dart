@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../theme/app_theme.dart';
 
@@ -10,8 +12,21 @@ Future<T?> showAppDialog<T>(
 }) => showDialog<T>(
   context: context,
   barrierDismissible: dismissible,
-  builder: (context) => Theme(
-    data: AppTheme.chrome(Theme.of(context)),
-    child: Builder(builder: builder),
-  ),
+  builder: (context) {
+    final dialog = Theme(
+      data: AppTheme.chrome(Theme.of(context)),
+      child: Builder(builder: builder),
+    );
+    if (!kIsWeb) return dialog;
+    // The map would also take the dialog's clicks. The interceptor covers the
+    // screen, so the clear barrier under the dialog takes the clicks outside.
+    return PointerInterceptor(
+      child: Stack(
+        children: [
+          ModalBarrier(dismissible: dismissible),
+          dialog,
+        ],
+      ),
+    );
+  },
 );

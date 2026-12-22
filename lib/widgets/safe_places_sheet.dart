@@ -36,6 +36,11 @@ String safePlaceLabel(HazardKind kind) => switch (kind) {
   _ => 'Safe place',
 };
 
+/// "880 m away · Medical help".
+String safePlaceDetail(Hazard place, LatLng from) =>
+    '${distanceText(Zone.calculateDistance(from, place.center))}'
+    ' · ${safePlaceLabel(place.kind)}';
+
 /// Rebuilds as [updates] fires, so places found while it is open appear.
 /// [message] replaces the list when it is empty.
 void showSafePlacesSheet(
@@ -75,8 +80,6 @@ void showSafePlacesSheet(
   );
 }
 
-/// The heading and list shared by the phone sheet and the website's card.
-/// [collapsed] keeps only the heading row.
 class SafePlacesList extends StatelessWidget {
   final List<Hazard> places;
   final bool busy;
@@ -85,10 +88,6 @@ class SafePlacesList extends StatelessWidget {
   final bool dark;
   final void Function(Hazard place) onSelected;
   final void Function(Hazard place) onWalk;
-  final Widget? action;
-  final bool collapsed;
-  final bool labelledWalk;
-  final String? walkingTo;
 
   const SafePlacesList({
     super.key,
@@ -99,35 +98,10 @@ class SafePlacesList extends StatelessWidget {
     required this.dark,
     required this.onSelected,
     required this.onWalk,
-    this.action,
-    this.collapsed = false,
-    this.labelledWalk = false,
-    this.walkingTo,
   });
 
-  Widget _walkButton(Hazard place) {
-    if (!labelledWalk) {
-      return IconButton(
-        tooltip: 'Walk there',
-        icon: Icon(AppIcons.walk, color: AppColors.glassAccent(dark)),
-        onPressed: () => onWalk(place),
-      );
-    }
-    final walking = place.id == walkingTo;
-    return FilledButton.icon(
-      onPressed: () => onWalk(place),
-      style: FilledButton.styleFrom(
-        backgroundColor: walking
-            ? AppColors.route
-            : AppColors.route.withValues(alpha: 0.14),
-        foregroundColor: walking ? AppColors.onRoute : AppColors.route,
-        minimumSize: const Size(AppSizes.labelledButton, AppSizes.minTapTarget),
-        padding: EdgeInsets.zero,
-      ),
-      icon: const Icon(AppIcons.walk, size: AppSizes.iconSmall),
-      label: Text(walking ? 'Walking' : 'Walk there'),
-    );
-  }
+  static const String intro =
+      'Where to go for help within 5 km, and the cameras watching the area';
 
   @override
   Widget build(BuildContext context) {
@@ -142,41 +116,27 @@ class SafePlacesList extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
             AppSpacing.md,
             AppSpacing.md,
-            collapsed ? AppSpacing.md : AppSpacing.sm,
+            AppSpacing.sm,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              action == null
-                  ? heading
-                  : Row(
-                      children: [
-                        Expanded(child: heading),
-                        action!,
-                      ],
-                    ),
-              if (!collapsed) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  places.isEmpty
-                      ? message
-                      : 'Where to go for help within 5 km, and the '
-                            'cameras watching the area',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.glassMuted(dark),
-                  ),
+              heading,
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                places.isEmpty ? message : intro,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.glassMuted(dark),
                 ),
-              ],
+              ),
             ],
           ),
         ),
-        if (collapsed)
-          const SizedBox.shrink()
-        else if (places.isNotEmpty)
+        if (places.isNotEmpty)
           Flexible(
             child: ListView.separated(
               shrinkWrap: true,
@@ -203,13 +163,21 @@ class SafePlacesList extends StatelessWidget {
                     ),
                   ),
                   subtitle: Text(
-                    '${distanceText(Zone.calculateDistance(from, place.center))}'
-                    ' · ${safePlaceLabel(place.kind)}',
+                    safePlaceDetail(place, from),
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.glassMuted(dark),
                     ),
                   ),
-                  trailing: isHelpPlace(place) ? _walkButton(place) : null,
+                  trailing: isHelpPlace(place)
+                      ? IconButton(
+                          tooltip: 'Walk there',
+                          icon: Icon(
+                            AppIcons.walk,
+                            color: AppColors.glassAccent(dark),
+                          ),
+                          onPressed: () => onWalk(place),
+                        )
+                      : null,
                   onTap: () => onSelected(place),
                 );
               },

@@ -48,6 +48,9 @@ class AppSizes {
   /// Fits "Walk there", so a button keeps its width as its label changes.
   static const double labelledButton = 128;
 
+  /// The sign-in buttons in the app.
+  static const double authButton = 52;
+
   /// The SOS button, the widest in the column of map buttons on the right.
   static const double sosButton = 60;
 
@@ -68,8 +71,6 @@ class AppSizes {
 
   /// Of the website's search results.
   static const double searchResultsHeight = 480;
-
-  static const double routeChipWidth = 520;
 
   static const double onboardingWidth = 520;
 
