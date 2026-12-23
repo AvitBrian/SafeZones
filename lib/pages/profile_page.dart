@@ -122,7 +122,6 @@ class _ProfilePageState extends State<ProfilePage> {
                       backgroundColor: AppColors.buttonFill(dark),
                       foregroundColor: AppColors.onButton(dark),
                       minimumSize: const Size.fromHeight(52),
-                      textStyle: AppTextStyles.label,
                     ),
                     child: const Text("Sign Out"),
                   ),

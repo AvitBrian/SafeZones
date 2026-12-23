@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Five clearly separate sizes (32, 20, 16, 14, 12; 11 only for the map
-/// attribution and tab labels, 48 only for the website's landing headline).
+/// attribution and tab labels, 44 only for the website's landing headline).
 /// Flutter scales them with the system font size, so layouts holding them
 /// must not have fixed heights. The font (Atkinson Hyperlegible Next) keeps
 /// look-alikes such as I, l, 1 distinct.
@@ -9,7 +9,7 @@ class AppTextStyles {
   AppTextStyles._();
 
   static const TextStyle hero = TextStyle(
-    fontSize: 48,
+    fontSize: 44,
     fontWeight: FontWeight.w700,
     height: 1.1,
     letterSpacing: -0.5,

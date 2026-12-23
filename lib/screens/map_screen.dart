@@ -642,7 +642,7 @@ class _MapScreenState extends State<MapScreen> with RouteAware {
               ),
             ),
             if (auth.known && !auth.isSignedIn)
-              LandingScreen(attribution: attribution)
+              LandingScreen(attribution: attribution, mapReady: _mapInitialized)
             else
               unavailable ??
                   const LoadingOverlay(animation: LoadingOverlay.mapLoading),
