@@ -32,9 +32,8 @@ class MyTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Outline at 3:1 or more so the field stands out from the page. On the
-    // website the fields are light on the dark panel (14.7:1), which sets
-    // them apart without one.
+    // Outline at 3:1 or more so the field stands out from the page. The
+    // website's card shows its fields as light filled boxes instead.
     final dark = !kIsWeb && AppColors.isDark(context);
     final radius = roundness ?? AppRadius.card;
     OutlineInputBorder outline(Color color, [double width = 1]) =>

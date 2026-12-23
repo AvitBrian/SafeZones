@@ -39,10 +39,12 @@ class TermsCheckbox extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   alignment: Alignment.centerLeft,
                 ),
-                child: RichText(
-                  text: TextSpan(
+                child: Text.rich(
+                  TextSpan(
                     text: 'I agree to the ',
-                    style: TextStyle(color: AppColors.text(dark)),
+                    // Body text, not the button's bold label.
+                    style: Theme.of(context).textTheme.bodyMedium!
+                        .copyWith(color: AppColors.text(dark)),
                     children: [
                       TextSpan(
                         text: 'Terms & Conditions',
@@ -110,7 +112,7 @@ class GoogleSignInButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Light and unoutlined on the website, like its fields.
+    // White with a hairline on the website's light card.
     final dark = !kIsWeb && AppColors.isDark(context);
     return Semantics(
       button: true,
@@ -124,9 +126,11 @@ class GoogleSignInButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.heading(dark),
             backgroundColor: AppColors.background(dark),
-            side: kIsWeb
-                ? BorderSide.none
-                : BorderSide(color: AppColors.fieldOutline(dark)),
+            side: BorderSide(
+              color: kIsWeb
+                  ? AppColors.divider(false)
+                  : AppColors.fieldOutline(dark),
+            ),
             shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
           ),
           child: isLoading

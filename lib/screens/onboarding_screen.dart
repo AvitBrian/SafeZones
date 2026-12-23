@@ -44,32 +44,11 @@ class OnboardingStep {
 const _muted = TextStyle(color: AppColors.onPrimaryMuted);
 
 final onboardingSteps = <OnboardingStep>[
-  OnboardingStep(
+  const OnboardingStep(
     'See danger before you reach it',
     'SafeZones shows what people around you have reported, and warns you '
         'when you come close to a place that isn\'t safe.',
-    Row(
-      children: [
-        _avatar('theft_near', AppSizes.cardPicture),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Theft reported nearby',
-                style: AppTextStyles.title.copyWith(color: AppColors.onPrimary),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '120 m away, near Nyabugogo bus park\nPlaced 3 days ago at 21:40',
-                style: AppTextStyles.bodySmall.merge(_muted),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
+    WarningExample(),
   ),
   OnboardingStep(
     'Flag what you see',
@@ -192,6 +171,45 @@ final onboardingSteps = <OnboardingStep>[
     ),
   ),
 ];
+
+/// The warning the app shows near a reported place, as an example.
+class WarningExample extends StatelessWidget {
+  /// Drawn on a dark page; false on a light one.
+  final bool dark;
+  final TextStyle titleStyle;
+
+  const WarningExample({
+    super.key,
+    this.dark = true,
+    this.titleStyle = AppTextStyles.title,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      _avatar('theft_near', AppSizes.cardPicture),
+      const SizedBox(width: AppSpacing.md),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Theft reported nearby',
+              style: titleStyle.copyWith(color: AppColors.heading(dark)),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '120 m away, near Nyabugogo bus park\nPlaced 3 days ago at 21:40',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.subtext(dark),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
 
 Widget _avatar(String name, double size) =>
     Image.asset('assets/avatars/$name.png', width: size, height: size);
@@ -385,7 +403,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 backgroundColor: AppColors.buttonFill(true),
                                 foregroundColor: AppColors.onButton(true),
                                 minimumSize: const Size(120, 52),
-                                textStyle: AppTextStyles.label,
                                 shape: const RoundedRectangleBorder(
                                   borderRadius: AppRadius.card,
                                 ),

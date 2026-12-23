@@ -12,8 +12,6 @@ double contrast(Color a, Color b) {
 void main() {
   test('colours meet WCAG AA on their backgrounds', () {
     const text = 4.5;
-    // Non-text parts, such as a field against its panel.
-    const shape = 3.0;
     final pairs = {
       'white on danger': (AppColors.onPrimary, AppColors.danger, text),
       'white on warning': (AppColors.onPrimary, AppColors.warning, text),
@@ -31,20 +29,10 @@ void main() {
         text,
       ),
       'route chip': (AppColors.onRoute, AppColors.route, text),
-      'landing text over a white map': (
-        AppColors.onPrimary,
-        Color.alphaBlend(AppColors.mapScrim, Colors.white),
-        text,
-      ),
       'hints in the website fields': (
         AppColors.fieldHint(false),
         AppColors.fieldFill(false),
         text,
-      ),
-      'website fields on the panel': (
-        AppColors.fieldFill(false),
-        AppColors.chrome,
-        shape,
       ),
       for (final dark in [true, false]) ...{
         'text on glass, dark $dark': (

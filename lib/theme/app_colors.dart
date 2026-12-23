@@ -125,13 +125,6 @@ class AppColors {
   /// Dims the map behind panels and the SOS choices.
   static const Color scrim = Color(0x42000000);
 
-  /// Over the map behind the landing page's text, so the map's own labels
-  /// don't show through it. White on it: 13:1, even where the map is white.
-  static const Color mapScrim = Color(0xEB1C1D24);
-
-  /// Where the landing page has no text, so the city still shows.
-  static const Color mapScrimLight = Color(0x991C1D24);
-
   static const Color shadow = Color(0x33000000);
 
   static const Color loadingBarrier = Color(0xE6000000);
