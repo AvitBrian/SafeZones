@@ -101,7 +101,11 @@ class _AuthWrapperState extends State<AuthWrapper> {
   Widget build(BuildContext context) {
     final authService = Provider.of<AuthService>(context);
     // The website's landing page is part of the map screen, over the map.
-    if (authService.isSignedIn || kIsWeb) return const MapScreen();
+    if (authService.canUseMap || kIsWeb) return const MapScreen();
+    // An approved account's profile is still being read.
+    if (!authService.known) {
+      return ColoredBox(color: Theme.of(context).scaffoldBackgroundColor);
+    }
 
     return FutureBuilder<bool>(
       future: _seenOnboarding,

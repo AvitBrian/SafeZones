@@ -1,5 +1,6 @@
 """Command line: ``python -m safezones_server run [--dry-run] [--from-csv PATH]``, ``purge``, ``report``,
-``delete-legacy-ai``."""
+``delete-legacy-ai``, ``notify-owner``, ``approve UID``,
+``hide-warning ID``, ``restore-warning ID``."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import sys
 
 from . import __version__
 from .config import TAG_METHODS, ServerConfig
+from .review import approve, notify, set_hidden
 from .runner import RunRefused, delete_legacy_ai, input_value, purge, report, run
 
 
@@ -30,6 +32,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("purge", parents=[common],
                    help="delete the flags of deleted accounts hidden for 30 days, and their profiles")
+
+    sub.add_parser("notify-owner", parents=[common],
+                   help="hide warnings with enough reports, then email the owner the accounts and reports to review")
+    approve_cmd = sub.add_parser("approve", parents=[common], help="let the account with this uid use the map")
+    approve_cmd.add_argument("uid")
+    hide = sub.add_parser("hide-warning", parents=[common], help="hide a map-made warning for everyone")
+    hide.add_argument("hazard_id")
+    restore = sub.add_parser("restore-warning", parents=[common], help="show a hidden map-made warning again")
+    restore.add_argument("hazard_id")
 
     legacy = sub.add_parser("delete-legacy-ai", parents=[common],
                             help='delete the previous server\'s AI documents (userId "AI" without source "model")')
@@ -54,6 +65,12 @@ def main(argv: list[str] | None = None) -> int:
             delete_legacy_ai(ServerConfig.from_env(), dry_run=args.dry_run)
         elif args.command == "purge":
             purge(ServerConfig.from_env())
+        elif args.command == "notify-owner":
+            notify(ServerConfig.from_env())
+        elif args.command == "approve":
+            approve(ServerConfig.from_env(), args.uid)
+        elif args.command in ("hide-warning", "restore-warning"):
+            set_hidden(ServerConfig.from_env(), args.hazard_id, hidden=args.command == "hide-warning")
         elif args.command == "report":
             report(ServerConfig.from_env(), days=args.days)
         elif args.command == "input-value":

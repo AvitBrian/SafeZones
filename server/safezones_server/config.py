@@ -17,6 +17,8 @@ AI_USER_ID = "AI"
 MODEL_SOURCE = "model"
 # Flags hidden when their account was deleted are deleted for good after this many days.
 DELETED_ACCOUNT_DAYS = 30
+# A map-made warning is hidden for everyone once this many different people report it.
+REPORTS_TO_HIDE = 3
 
 # Grid origin, as in the exploration notebook (get_grid_index / get_grid_center).
 GRID_MIN_LAT = -1.98

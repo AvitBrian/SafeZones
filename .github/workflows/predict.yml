@@ -58,6 +58,19 @@ jobs:
           OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
         run: python -m safezones_server run ${{ inputs.dry_run && '--dry-run' || '' }}
 
+      # Hides warnings reported by 3 people, then emails what is new to review:
+      # accounts to approve (Approve workflow) and reported warnings (Hide
+      # warning and Restore warning workflows).
+      - name: Email the owner what to review
+        if: ${{ !inputs.dry_run }}
+        continue-on-error: true
+        env:
+          FIRESTORE_PROJECT: ${{ vars.FIRESTORE_PROJECT }}
+          APPROVAL_EMAIL: ${{ secrets.APPROVAL_EMAIL }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python -m safezones_server notify-owner
+
       # Needs Firebase Authentication read access; without it this step fails
       # and deletes nothing, while the predictions above stay published.
       - name: Delete flags of deleted accounts

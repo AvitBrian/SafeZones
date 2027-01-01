@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart' show BoneMock;
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
@@ -11,6 +12,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/app_icons.dart';
 import 'glass.dart';
+import 'skeleton.dart';
 
 class PlaceSearchPanel extends StatefulWidget {
   final LatLng? near;
@@ -183,14 +185,6 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
                   ),
                 ],
               ),
-              SizedBox(
-                height: 2,
-                child: _loading
-                    ? LinearProgressIndicator(
-                        color: AppColors.glassAccent(dark),
-                      )
-                    : null,
-              ),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
@@ -201,29 +195,52 @@ class _PlaceSearchPanelState extends State<PlaceSearchPanel> {
                         padding: const EdgeInsets.all(AppSpacing.md),
                         child: Text(_message, style: muted),
                       ),
-                    for (final place in _results)
-                      ListTile(
-                        leading: Icon(
-                          AppIcons.place,
-                          color: AppColors.glassAccent(dark),
-                        ),
-                        title: Text(
-                          place.name,
-                          style: AppTextStyles.body.copyWith(
-                            color: text,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: place.detail.isEmpty
-                            ? null
-                            : Text(
-                                place.detail,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: muted,
+                    // While a search or a picked place loads, the results
+                    // show as rows still loading.
+                    LoadingRows(
+                      dark: dark,
+                      enabled: _loading,
+                      child: Column(
+                        children: [
+                          for (final place
+                              in _results.isEmpty && _loading
+                                  ? List.filled(
+                                      3,
+                                      PlaceSuggestion(
+                                        name: BoneMock.chars(16),
+                                        detail: BoneMock.chars(24),
+                                        center: const LatLng(0, 0),
+                                        source: '',
+                                        osmType: '',
+                                        osmId: 0,
+                                      ),
+                                    )
+                                  : _results)
+                            ListTile(
+                              leading: Icon(
+                                AppIcons.place,
+                                color: AppColors.glassAccent(dark),
                               ),
-                        onTap: _loading ? null : () => _pick(place),
+                              title: Text(
+                                place.name,
+                                style: AppTextStyles.body.copyWith(
+                                  color: text,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: place.detail.isEmpty
+                                  ? null
+                                  : Text(
+                                      place.detail,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: muted,
+                                    ),
+                              onTap: _loading ? null : () => _pick(place),
+                            ),
+                        ],
                       ),
+                    ),
                     if (_results.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.all(AppSpacing.md),

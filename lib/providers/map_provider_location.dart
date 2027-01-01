@@ -28,10 +28,10 @@ extension MapProviderLocation on MapProvider {
       }
       _locationProblem = null;
       _currentPosition = position;
+      final found = LatLng(position.latitude, position.longitude);
+      _settings.setLastPosition(found);
 
-      final loaded = await _loadZones(
-        LatLng(position.latitude, position.longitude),
-      );
+      final loaded = await _loadZones(found);
       if (session != _session) return;
       if (!loaded && context.mounted) {
         openSnackBar(
@@ -68,6 +68,7 @@ extension MapProviderLocation on MapProvider {
   /// Forgets the signed-in session: no more location, alerts or loaded zones.
   void signOut() {
     _session++;
+    _settings.setLastPosition(null);
     _positionSubscription?.cancel();
     _positionSubscription = null;
     _compass?.cancel();
@@ -80,6 +81,7 @@ extension MapProviderLocation on MapProvider {
     _markers = [];
     _circles = [];
     _hazards = [];
+    _hiddenHazards.clear();
     _hazardsAt = null;
     _explore = null;
     _routeTo = null;

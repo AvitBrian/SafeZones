@@ -17,9 +17,12 @@ class AuthService extends ChangeNotifier {
   final GoogleSignIn _googleSignIn = GoogleSignIn();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   late final StreamSubscription<User?> _userChanges;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _profile;
 
   bool _isLoading = false;
-  late bool _known;
+  late bool _sessionKnown;
+  bool _profileRead = false;
+  bool _approved = false;
   bool _showSignIn = true;
   String? _errorMessage;
   User? _currentUser;
@@ -29,8 +32,19 @@ class AuthService extends ChangeNotifier {
 
   bool get isSignedIn => _currentUser != null;
 
-  /// False on the website until Firebase has restored the saved session.
-  bool get known => _known;
+  /// False on the website until Firebase has restored the saved session, and
+  /// while a signed-in account's profile is still being read.
+  bool get known => _sessionKnown && (_currentUser == null || _profileRead);
+
+  /// Firebase marks accounts that signed in with Google as confirmed.
+  bool get emailConfirmed => _currentUser?.emailVerified ?? false;
+
+  /// Set only by the owner, through the server.
+  bool get approved => _approved;
+
+  /// Signed in, with a confirmed email and the owner's approval: the only
+  /// state in which the map and its data open.
+  bool get canUseMap => isSignedIn && emailConfirmed && _approved;
 
   bool get showSignIn => _showSignIn;
 
@@ -41,35 +55,75 @@ class AuthService extends ChangeNotifier {
   UserModel? get userData => _userData;
 
   AuthService() {
-    _currentUser = _auth.currentUser;
-    _known = !kIsWeb || _currentUser != null;
+    _watchProfile(_auth.currentUser);
+    _sessionKnown = !kIsWeb || _currentUser != null;
     _userChanges = _auth.authStateChanges().listen(_onUserChanged);
   }
 
-  Future<void> _onUserChanged(User? user) async {
+  void _onUserChanged(User? user) {
+    if (user?.uid != _currentUser?.uid) _watchProfile(user);
     _currentUser = user;
-    _known = true;
-    _userData = null;
+    _sessionKnown = true;
     notifyListeners();
-    await _fetchUserData();
+  }
+
+  /// The profile follows the database, so the app opens by itself the moment
+  /// the owner approves the account.
+  void _watchProfile(User? user) {
+    _profile?.cancel();
+    _currentUser = user;
+    _userData = null;
+    _approved = false;
+    _profileRead = false;
+    _profile = user == null
+        ? null
+        : _firestore
+              .collection('users')
+              .doc(user.uid)
+              .snapshots()
+              .listen(
+                _onProfile,
+                onError: (Object e) {
+                  debugPrint('Reading the profile failed: $e');
+                  _profileRead = true;
+                  notifyListeners();
+                },
+              );
+  }
+
+  void _onProfile(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    _userData = data == null
+        ? null
+        : UserModel.fromMap(data, firebaseUser: _currentUser);
+    _approved = data?['approved'] == true;
+    _profileRead = true;
+    notifyListeners();
   }
 
   @override
   void dispose() {
     _userChanges.cancel();
+    _profile?.cancel();
     super.dispose();
   }
 
-  Future<void> _fetchUserData() async {
-    if (_currentUser == null) return;
+  /// After the user opened the link: reads the account again, and renews
+  /// its token, which Firestore's rules read the confirmed email from.
+  Future<void> reloadUser() async {
+    await _currentUser?.reload();
+    await _auth.currentUser?.getIdToken(true);
+    _currentUser = _auth.currentUser;
+    notifyListeners();
+  }
 
-    final doc = await _firestore
-        .collection('users')
-        .doc(_currentUser!.uid)
-        .get();
-    if (doc.exists) {
-      _userData = UserModel.fromMap(doc.data()!, firebaseUser: _currentUser);
-      notifyListeners();
+  /// Null when sent, otherwise the message to show.
+  Future<String?> sendVerificationAgain() async {
+    try {
+      await _currentUser!.sendEmailVerification();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return authErrorMessage(e);
     }
   }
 

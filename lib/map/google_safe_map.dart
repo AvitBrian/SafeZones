@@ -188,31 +188,53 @@ class _GoogleSafeMapState extends State<GoogleSafeMap> {
       builder: (context, styles) {
         if (!styles.hasData) return const SizedBox.expand();
         final (light, dark) = styles.data!;
+        // A map ID's colour scheme is read only when the map is made, so
+        // switching dark mode makes a new map where the old one was looking.
+        final shown = _controller;
         return gm.GoogleMap(
+          key: mapId == null ? null : ValueKey(widget.darkMode),
           mapId: mapId,
+          colorScheme: widget.darkMode
+              ? gm.MapColorScheme.dark
+              : gm.MapColorScheme.light,
           style: mapId != null ? null : (widget.darkMode ? dark : light),
-          initialCameraPosition: gm.CameraPosition(
-            target: GoogleSafeMap.toGoogleLatLng(widget.initialCenter),
-            zoom: GoogleSafeMap.zoomFor(
-              widget.initialZoom,
-              locked3d: widget.locked3d,
-            ),
-            tilt: widget.locked3d ? GoogleSafeMap.maxTilt : GoogleSafeMap.tilt,
-            bearing: GoogleSafeMap.bearing,
-          ),
+          initialCameraPosition: shown != null && mapId != null
+              ? gm.CameraPosition(
+                  target: GoogleSafeMap.toGoogleLatLng(shown.lastCenter),
+                  zoom: shown.lastZoom,
+                  tilt: shown.lastTilt,
+                  bearing: shown.lastBearing,
+                )
+              : gm.CameraPosition(
+                  target: GoogleSafeMap.toGoogleLatLng(widget.initialCenter),
+                  zoom: GoogleSafeMap.zoomFor(
+                    widget.initialZoom,
+                    locked3d: widget.locked3d,
+                  ),
+                  tilt: widget.locked3d
+                      ? GoogleSafeMap.maxTilt
+                      : GoogleSafeMap.tilt,
+                  bearing: GoogleSafeMap.bearing,
+                ),
           tiltGesturesEnabled: !widget.locked3d,
           scrollGesturesEnabled: widget.interactive,
           zoomGesturesEnabled: widget.interactive,
-          webCameraControlEnabled: widget.interactive,
+          webCameraControlEnabled: false,
           minMaxZoomPreference: widget.locked3d
               ? const gm.MinMaxZoomPreference(GoogleSafeMap.zoom3d, null)
               : gm.MinMaxZoomPreference.unbounded,
           onMapCreated: (controller) {
             _controller = _GoogleMapController(
               controller,
-              widget.initialCenter,
+              shown?.lastCenter ?? widget.initialCenter,
               () => widget.locked3d,
             );
+            if (shown != null) {
+              _controller!
+                ..lastZoom = shown.lastZoom
+                ..lastTilt = shown.lastTilt
+                ..lastBearing = shown.lastBearing;
+            }
             widget.onMapReady(_controller!);
             _logStyleError(controller);
           },
@@ -255,18 +277,57 @@ class _GoogleMapController implements SafeMapController {
   double lastTilt = GoogleSafeMap.tilt;
   double lastBearing = GoogleSafeMap.bearing;
 
+  gm.CameraPosition? _before;
+
   _GoogleMapController(this._controller, this.lastCenter, this._locked3d);
 
-  /// Keeps the current bearing, and the tilt unless the 3D view is on.
+  /// The map must not be locked in 3D meanwhile: that keeps the zoom in.
   @override
-  Future<void> moveTo(LatLng target, double zoom, {double? bearing}) {
+  Future<void> lookDown(LatLng target, double zoom) {
+    _before = gm.CameraPosition(
+      target: GoogleSafeMap.toGoogleLatLng(lastCenter),
+      zoom: lastZoom,
+      tilt: lastTilt,
+      bearing: lastBearing,
+    );
+    return _controller.moveCamera(
+      gm.CameraUpdate.newCameraPosition(
+        gm.CameraPosition(
+          target: GoogleSafeMap.toGoogleLatLng(target),
+          zoom: zoom,
+        ),
+      ),
+    );
+  }
+
+  /// Sets the last tilt and bearing at once, so a [moveTo] right after
+  /// keeps them.
+  @override
+  Future<void> lookBack() {
+    final before = _before!;
+    lastTilt = before.tilt;
+    lastBearing = before.bearing;
+    return _controller.moveCamera(gm.CameraUpdate.newCameraPosition(before));
+  }
+
+  @override
+  double get tilt => lastTilt;
+
+  /// The 3D view keeps its own tilt.
+  @override
+  Future<void> moveTo(
+    LatLng target,
+    double zoom, {
+    double? bearing,
+    double? tilt,
+  }) {
     final locked = _locked3d();
     return _controller.animateCamera(
       gm.CameraUpdate.newCameraPosition(
         gm.CameraPosition(
           target: GoogleSafeMap.toGoogleLatLng(target),
           zoom: GoogleSafeMap.zoomFor(zoom, locked3d: locked),
-          tilt: locked ? GoogleSafeMap.maxTilt : lastTilt,
+          tilt: locked ? GoogleSafeMap.maxTilt : tilt ?? lastTilt,
           bearing: bearing ?? lastBearing,
         ),
       ),

@@ -106,7 +106,7 @@ class MapBottomBar extends StatelessWidget {
           child: BottomBarItems(
             centerAction: BottomBarCenterAction(
               icon: const Icon(AppIcons.add),
-              tooltip: 'Flag a place where you are',
+              tooltip: 'Flag a place',
               style: BottomBarCenterActionStyle.notched,
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.onPrimary,

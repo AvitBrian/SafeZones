@@ -24,20 +24,26 @@ final hazards = [
 ];
 
 void main() {
-  test('dangers mix zones and hazards nearest first, the alarm on top', () {
-    List<String> order({String? alerting}) => [
+  test('dangers follow the place looked at, the alarm on top', () {
+    List<String> order(LatLng from, {String? alerting}) => [
       for (final danger in dangersInOrder(
         zones: zones,
-        user: user,
         hazards: hazards,
-        hazardsFrom: user,
+        from: from,
         alerting: alerting,
       ))
         danger.zone?.id ?? danger.hazard!.title,
     ];
 
-    expect(order(), ['near-flag', 'Zindiro', 'far-flag']);
-    expect(order(alerting: 'far-flag'), ['far-flag', 'near-flag', 'Zindiro']);
+    expect(order(user), ['near-flag', 'Zindiro', 'far-flag']);
+    expect(order(user, alerting: 'far-flag'), [
+      'far-flag',
+      'near-flag',
+      'Zindiro',
+    ]);
+    // Exploring 10 km away, the zones near the user drop off the list.
+    expect(order(north(10000)), isEmpty);
+    expect(order(north(10000), alerting: 'near-flag'), ['near-flag']);
   });
 
   testWidgets('an alarm opens the dangers, even with the list hidden', (
@@ -55,11 +61,11 @@ void main() {
             onPlaceSelected: (_) {},
             onWalk: (_) {},
             zones: zones,
-            user: user,
             userId: null,
             hazards: hazards,
             onZoneSelected: (_) {},
             onHazardSelected: (_) {},
+            onReportHazard: (_) {},
             onFlag: () {},
           ),
         ),

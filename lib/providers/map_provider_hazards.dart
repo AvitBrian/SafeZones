@@ -24,7 +24,7 @@ extension MapProviderHazards on MapProvider {
       final lookup = await _hazardSource.around(
         at,
         onMapData: (early) {
-          _hazards = early;
+          _hazards = _shown(early);
           updateMap();
         },
       );
@@ -34,7 +34,7 @@ extension MapProviderHazards on MapProvider {
       }
       // Keep the previous hazards when nothing at all could be read.
       if (lookup.failed.length < HazardPart.values.length) {
-        _hazards = lookup.hazards;
+        _hazards = _shown(lookup.hazards);
       }
     } catch (e) {
       debugPrint('Hazards unavailable: $e');
@@ -42,6 +42,43 @@ extension MapProviderHazards on MapProvider {
     } finally {
       _loadingHazards = false;
     }
+    await updateMap();
+  }
+
+  List<Hazard> _shown(List<Hazard> hazards) => [
+    for (final hazard in hazards)
+      if (!_hiddenHazards.contains(hazard.id)) hazard,
+  ];
+
+  /// Hazards hidden for everyone and, with [uid], the ones that user
+  /// reported.
+  Future<void> loadHiddenHazards({String? uid}) async {
+    final session = _session;
+    try {
+      final hidden = await _firestoreService.hiddenHazards();
+      final reported = uid == null
+          ? const <String>{}
+          : await _firestoreService.reportedHazards(uid);
+      if (session != _session) return;
+      _hiddenHazards.addAll({...hidden, ...reported});
+    } catch (e) {
+      debugPrint('Hidden hazards unavailable: $e');
+      return;
+    }
+    _hazards = _shown(_hazards);
+    await updateMap();
+  }
+
+  /// Hidden for this user once the report is saved.
+  Future<void> reportHazard(
+    Hazard hazard,
+    String uid,
+    String reason,
+    String note,
+  ) async {
+    await _firestoreService.reportHazard(hazard, uid, reason, note);
+    _hiddenHazards.add(hazard.id);
+    _hazards = _shown(_hazards);
     await updateMap();
   }
 }

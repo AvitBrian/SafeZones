@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart' show Bone, BoneMock;
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../models/hazard.dart';
@@ -9,6 +10,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/distance_text.dart';
 import 'map_panel.dart';
+import 'skeleton.dart';
 
 /// Somewhere to go for help, rather than a camera.
 bool isHelpPlace(Hazard h) => const {
@@ -21,10 +23,13 @@ bool isHelpPlace(Hazard h) => const {
 List<Hazard> safePlacesInOrder(List<Hazard> hazards, LatLng from) {
   const help = isHelpPlace;
   double away(Hazard h) => Zone.calculateDistance(from, h.center);
-  return hazards.where((h) => h.kind.isSafetyPlace).toList()..sort(
-    (a, b) =>
-        help(a) != help(b) ? (help(a) ? -1 : 1) : away(a).compareTo(away(b)),
-  );
+  return hazards
+      .where((h) => h.kind.isSafetyPlace && away(h) <= HazardRules.searchRadius)
+      .toList()
+    ..sort(
+      (a, b) =>
+          help(a) != help(b) ? (help(a) ? -1 : 1) : away(a).compareTo(away(b)),
+    );
 }
 
 String safePlaceLabel(HazardKind kind) => switch (kind) {
@@ -184,14 +189,22 @@ class SafePlacesList extends StatelessWidget {
             ),
           )
         else if (busy)
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: SizedBox.square(
-              dimension: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: AppColors.glassAccent(dark),
-              ),
+          LoadingRows(
+            dark: dark,
+            child: Column(
+              children: [
+                for (var i = 0; i < 3; i++)
+                  ListTile(
+                    leading: const Bone.circle(size: AppSizes.iconLarge),
+                    minLeadingWidth: AppSizes.iconLarge,
+                    title: Text(BoneMock.chars(18), style: AppTextStyles.body),
+                    subtitle: Text(
+                      BoneMock.chars(14),
+                      style: AppTextStyles.caption,
+                    ),
+                    trailing: const Bone.circle(size: AppSizes.icon),
+                  ),
+              ],
             ),
           )
         else

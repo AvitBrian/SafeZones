@@ -122,8 +122,14 @@ class AppColors {
   static const Color route = Color(0xFF2EE59D);
   static const Color onRoute = Color(0xFF06291B);
 
-  /// Dims the map behind panels and the SOS choices.
-  static const Color scrim = Color(0x42000000);
+  /// Dims everything behind dialogs, sheets, panels and the SOS choices
+  /// (Material's black54), dark enough over the bright map.
+  static const Color scrim = Color(0x8A000000);
+
+  /// Behind the map until it draws: the land colour of its own styles in
+  /// assets/map_styles.
+  static Color mapBackground(bool dark) =>
+      dark ? const Color(0xFF172056) : const Color(0xFFEEF0F6);
 
   static const Color shadow = Color(0x33000000);
 

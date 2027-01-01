@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/hazard.dart';
 import '../models/zone_model.dart';
+import '../providers/map_provider.dart';
 import '../providers/settings_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
@@ -28,22 +29,25 @@ List<Hazard> nearbyHazards(List<Hazard> hazards, LatLng from) {
 /// A reported zone or a hazard from the map data, [metres] from the user.
 typedef Danger = ({double metres, Zone? zone, Hazard? hazard});
 
-/// Every zone and nearby hazard, nearest first, with the alerting zone at
-/// the top.
+/// The zones and hazards around [from], the user or the place they are
+/// exploring, nearest first, with the alerting zone at the top. Zones count
+/// within the radius they are loaded in, since exploring keeps the ones
+/// near the user loaded for the alerts.
 List<Danger> dangersInOrder({
   required List<Zone> zones,
-  required LatLng user,
   required List<Hazard> hazards,
-  required LatLng hazardsFrom,
+  required LatLng from,
   String? alerting,
 }) {
   int rank(Danger d) => d.zone != null && d.zone!.id == alerting ? 0 : 1;
   return [
     for (final zone in zones)
-      (metres: zone.edgeDistanceFrom(user), zone: zone, hazard: null),
-    for (final hazard in nearbyHazards(hazards, hazardsFrom))
+      if (zone.edgeDistanceFrom(from) <= MapProvider.zoneLoadRadiusKm * 1000 ||
+          zone.id == alerting)
+        (metres: zone.edgeDistanceFrom(from), zone: zone, hazard: null),
+    for (final hazard in nearbyHazards(hazards, from))
       (
-        metres: Zone.calculateDistance(hazardsFrom, hazard.center),
+        metres: Zone.calculateDistance(from, hazard.center),
         zone: null,
         hazard: hazard,
       ),

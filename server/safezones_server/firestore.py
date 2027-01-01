@@ -53,6 +53,13 @@ def missing_accounts(uids: set[str]) -> set[str]:
             for identifier in auth.get_users([auth.UidIdentifier(uid) for uid in ids[start:start + 100]]).not_found}
 
 
+def expiring(docs: list[tuple[str, dict[str, Any]]], stamp: str, now: pd.Timestamp) -> list[tuple[str, str, Any]]:
+    """Deletes for the documents whose ``stamp`` is ``DELETED_ACCOUNT_DAYS`` old, and the stamp for those without."""
+    cutoff = now - pd.Timedelta(days=DELETED_ACCOUNT_DAYS)
+    return ([("delete", doc_id, None) for doc_id, data in docs if stamp in data and pd.Timestamp(data[stamp]) < cutoff]
+            + [("update", doc_id, {stamp: now.to_pydatetime()}) for doc_id, data in docs if stamp not in data])
+
+
 class FlagStore:
     def __init__(self, client, collection: str = "flaggedZones"):
         self.client = client
@@ -133,24 +140,27 @@ class FlagStore:
         return len(deletes)
 
     def delete_flags_of_deleted_accounts(self, now: pd.Timestamp, missing=missing_accounts) -> int:
-        """Delete flags hidden ``DELETED_ACCOUNT_DAYS`` ago whose Firebase account is gone, and those accounts'
-        ``users`` documents. A hidden flag without ``hiddenAt`` gets it now. Returns the number of flags deleted.
+        """Delete flags hidden ``DELETED_ACCOUNT_DAYS`` ago whose Firebase account is gone, those accounts'
+        ``users`` documents, and their ``hazardReports`` once ``DELETED_ACCOUNT_DAYS`` have passed since the
+        account was first found gone. A hidden flag without ``hiddenAt`` gets it now, a report without
+        ``accountGoneAt`` gets that. Returns the number of flags deleted.
         """
-        users = self.client.collection("users")
+        users, reports = self.client.collection("users"), self.client.collection("hazardReports")
         user_ids = {doc.id for doc in users.stream()}
+        report_docs = [(doc.id, doc.to_dict()) for doc in reports.stream()]
         hidden = [(doc_id, data) for doc_id, data in (self._snapshot or self._scan())
                   if data.get("hidden") is True and data.get("userId") not in ("", None, AI_USER_ID)]
-        gone = missing({data["userId"] for _, data in hidden} | user_ids)
-        orphans = [(doc_id, data) for doc_id, data in hidden if data["userId"] in gone]
-        cutoff = now - pd.Timedelta(days=DELETED_ACCOUNT_DAYS)
-        deletes = [("delete", doc_id, None) for doc_id, data in orphans
-                   if "hiddenAt" in data and pd.Timestamp(data["hiddenAt"]) < cutoff]
-        marks = [("update", doc_id, {"hiddenAt": now.to_pydatetime()}) for doc_id, data in orphans
-                 if "hiddenAt" not in data]
-        self._commit(deletes + marks)
+        gone = missing({data["userId"] for _, data in hidden} | user_ids | {data["uid"] for _, data in report_docs})
+        flag_ops = expiring([(doc_id, data) for doc_id, data in hidden if data["userId"] in gone], "hiddenAt", now)
+        report_ops = expiring([(doc_id, data) for doc_id, data in report_docs if data["uid"] in gone],
+                              "accountGoneAt", now)
+        self._commit(flag_ops)
+        self._commit(report_ops, reports)
         self._commit([("delete", uid, None) for uid in sorted(gone & user_ids)], users)
-        log.info("Deleted %d flags and %d profiles of deleted accounts", len(deletes), len(gone & user_ids))
-        return len(deletes)
+        deleted = [sum(op == "delete" for op, _, _ in ops) for ops in (flag_ops, report_ops)]
+        log.info("Deleted %d flags, %d warning reports and %d profiles of deleted accounts",
+                 *deleted, len(gone & user_ids))
+        return deleted[0]
 
     def _commit(self, operations: list[tuple[str, str, Any]], collection=None) -> None:
         collection = collection or self.collection
