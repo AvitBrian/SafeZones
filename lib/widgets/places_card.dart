@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart' show Bone, BoneMock;
 
 import '../models/hazard.dart';
 import '../models/zone_model.dart';
@@ -13,6 +14,7 @@ import 'alerts_sheet.dart';
 import 'hazard_card.dart';
 import 'map_surface.dart';
 import 'notification_manager.dart';
+import 'skeleton.dart';
 import 'safe_places_sheet.dart';
 
 final Color _muted = AppColors.glassMuted(true);
@@ -20,7 +22,6 @@ final Divider _divider = Divider(height: 1, color: AppColors.divider(true));
 
 /// The tab bar's default indicator weight, which it adds under the tabs.
 const double _underline = 2;
-const List<String> _tabNames = ['Safe places', 'Dangers near you'];
 const BoxConstraints _button = BoxConstraints.tightFor(
   width: AppSizes.minTapTarget,
   height: AppSizes.minTapTarget,
@@ -28,14 +29,14 @@ const BoxConstraints _button = BoxConstraints.tightFor(
 
 /// A small link: the actions and hints at the end of the card's rows.
 Widget _link(
-  IconData icon,
+  IconData? icon,
   String text, {
   Color color = AppColors.linkOnDark,
 }) => Row(
   mainAxisSize: MainAxisSize.min,
+  spacing: AppSpacing.xs,
   children: [
-    Icon(icon, size: AppSizes.iconSmall, color: color),
-    const SizedBox(width: AppSpacing.xs),
+    if (icon != null) Icon(icon, size: AppSizes.iconSmall, color: color),
     Text(
       text,
       style: AppTextStyles.caption.copyWith(
@@ -124,16 +125,19 @@ class PlacesCard extends StatefulWidget {
 
   /// Where [places] and [hazards] are measured from.
   final LatLng placesFrom;
+
+  /// Exploring a place: the dangers are around it, not the user.
+  final bool exploring;
   final String? walkingTo;
   final void Function(Hazard place) onPlaceSelected;
   final void Function(Hazard place) onWalk;
 
   final List<Zone> zones;
-  final LatLng user;
   final String? userId;
   final List<Hazard> hazards;
   final void Function(Zone zone) onZoneSelected;
   final void Function(Hazard hazard) onHazardSelected;
+  final void Function(Hazard hazard) onReportHazard;
 
   final VoidCallback onFlag;
 
@@ -144,15 +148,16 @@ class PlacesCard extends StatefulWidget {
     required this.loadingPlaces,
     required this.noPlaces,
     required this.placesFrom,
+    this.exploring = false,
     this.walkingTo,
     required this.onPlaceSelected,
     required this.onWalk,
     required this.zones,
-    required this.user,
     required this.userId,
     required this.hazards,
     required this.onZoneSelected,
     required this.onHazardSelected,
+    required this.onReportHazard,
     required this.onFlag,
   });
 
@@ -167,6 +172,9 @@ class _PlacesCardState extends State<PlacesCard>
   final _scroll = [ScrollController(), ScrollController()];
   bool _open = true;
   bool _moreBelow = false;
+
+  /// The hazard whose explanation is open.
+  String? _why;
 
   @override
   void initState() {
@@ -202,14 +210,20 @@ class _PlacesCardState extends State<PlacesCard>
     return false;
   }
 
+  Widget _picture(String asset) =>
+      Image.asset(asset, width: AppSizes.iconLarge, height: AppSizes.iconLarge);
+
+  /// With [explanation], the row is open: raised, with the text under it.
   Widget _row({
-    required String picture,
+    required Widget picture,
     required String title,
     required String detail,
     Widget? votes,
     Widget? end,
     required VoidCallback onTap,
     bool alerting = false,
+    String? explanation,
+    Widget? below,
   }) {
     final detailText = Text(
       detail,
@@ -224,7 +238,7 @@ class _PlacesCardState extends State<PlacesCard>
         ?end,
       ],
     );
-    return Material(
+    final row = Material(
       color: alerting
           ? AppColors.danger.withValues(alpha: 0.16)
           : Colors.transparent,
@@ -241,11 +255,7 @@ class _PlacesCardState extends State<PlacesCard>
           child: Row(
             spacing: AppSpacing.md,
             children: [
-              Image.asset(
-                picture,
-                width: AppSizes.iconLarge,
-                height: AppSizes.iconLarge,
-              ),
+              picture,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,7 +283,68 @@ class _PlacesCardState extends State<PlacesCard>
         ),
       ),
     );
+    return AnimatedSize(
+      duration: AppMotion.short,
+      alignment: Alignment.topCenter,
+      child: explanation == null
+          ? row
+          : Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
+              ),
+              child: Material(
+                color: AppColors.chromeRaised,
+                borderRadius: AppRadius.card,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    row,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md + AppSizes.iconLarge + AppSpacing.md,
+                        0,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AppSpacing.sm,
+                        children: [
+                          Text(
+                            explanation,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: _muted,
+                            ),
+                          ),
+                          ?below,
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
   }
+
+  /// Rows shaped like the real ones, while places and hazards load.
+  Widget _loadingRows() => LoadingRows(
+    dark: true,
+    child: Column(
+      children: [
+        for (var i = 0; i < 3; i++)
+          _row(
+            picture: const Bone.circle(size: AppSizes.iconLarge),
+            title: BoneMock.chars(18),
+            detail: BoneMock.chars(14),
+            end: _link(null, BoneMock.chars(10)),
+            onTap: () {},
+          ),
+      ],
+    ),
+  );
 
   Widget _note(String text) => Padding(
     padding: const EdgeInsets.fromLTRB(
@@ -288,17 +359,13 @@ class _PlacesCardState extends State<PlacesCard>
   List<Widget> _safePlaces() {
     final places = widget.places;
     return [
-      _note(places.isEmpty ? widget.noPlaces : SafePlacesList.intro),
       if (places.isEmpty && widget.loadingPlaces)
-        const Padding(
-          padding: EdgeInsets.only(bottom: AppSpacing.md),
-          child: Center(
-            child: CircularProgressIndicator(color: AppColors.linkOnDark),
-          ),
-        ),
+        _loadingRows()
+      else
+        _note(places.isEmpty ? widget.noPlaces : SafePlacesList.intro),
       for (final place in places)
         _row(
-          picture: place.kind.asset,
+          picture: _picture(place.kind.asset),
           title: place.title,
           detail: safePlaceDetail(place, widget.placesFrom),
           end: isHelpPlace(place)
@@ -317,11 +384,12 @@ class _PlacesCardState extends State<PlacesCard>
   List<Widget> _dangers(List<Danger> dangers) {
     final alerting = NotificationManager.alertingZone.value;
     return [
-      if (dangers.isEmpty) _note('No reported danger'),
+      if (dangers.isEmpty)
+        widget.loadingPlaces ? _loadingRows() : _note('No reported danger'),
       for (final danger in dangers)
         switch (danger) {
           (zone: final zone?, :final metres, hazard: _) => _row(
-            picture: AlertCard.picture(zone),
+            picture: _picture(AlertCard.picture(zone)),
             title: AlertCard.cardTitle(zone),
             detail: AlertCard.cardDetail(zone, zoneDistanceText(metres)),
             votes: zone.isAiPrediction
@@ -344,17 +412,34 @@ class _PlacesCardState extends State<PlacesCard>
             ),
           ),
           (hazard: final hazard!, :final metres, zone: _) => _row(
-            picture: hazard.kind.asset,
+            picture: _picture(hazard.kind.asset),
             title: hazard.title,
             detail: HazardCard.detail(hazard.kind, hazardDistanceText(metres)),
-            end: _link(AppIcons.info, 'Tap to see why'),
-            onTap: () => widget.onHazardSelected(hazard),
+            end: _link(null, _why == hazard.id ? 'Hide' : 'Tap to see why'),
+            explanation: _why == hazard.id ? hazard.reason : null,
+            below: _linkButton(
+              () => widget.onReportHazard(hazard),
+              Text(
+                'Report a mistake',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.linkOnDark,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AppColors.linkOnDark,
+                ),
+              ),
+            ),
+            onTap: () {
+              final open = _why != hazard.id;
+              setState(() => _why = open ? hazard.id : null);
+              if (open) widget.onHazardSelected(hazard);
+            },
           ),
         },
     ];
   }
 
-  Widget _tab(String label, int count, {bool dot = false}) => Tab(
+  /// No [count] while the lists load.
+  Widget _tab(String label, int? count, {bool dot = false}) => Tab(
     height: AppSizes.minTapTarget - _underline,
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -370,12 +455,13 @@ class _PlacesCardState extends State<PlacesCard>
           ),
         Text.rich(
           TextSpan(
-            text: '$label ',
+            text: label,
             children: [
-              TextSpan(
-                text: '$count',
-                style: const TextStyle(fontWeight: FontWeight.w400),
-              ),
+              if (count != null)
+                TextSpan(
+                  text: ' $count',
+                  style: const TextStyle(fontWeight: FontWeight.w400),
+                ),
             ],
           ),
         ),
@@ -387,12 +473,18 @@ class _PlacesCardState extends State<PlacesCard>
   Widget build(BuildContext context) {
     final dangers = dangersInOrder(
       zones: widget.zones,
-      user: widget.user,
       hazards: widget.hazards,
-      hazardsFrom: widget.placesFrom,
+      from: widget.placesFrom,
       alerting: NotificationManager.alertingZone.value,
     );
     final tab = _tabs.index;
+    final loading =
+        widget.loadingPlaces && widget.places.isEmpty && dangers.isEmpty;
+    // The explore chip above names the place, which wouldn't fit here.
+    final names = [
+      'Safe places',
+      widget.exploring ? 'Dangers nearby' : 'Dangers near you',
+    ];
     final list = tab == 0 ? _safePlaces() : _dangers(dangers);
     final tabs = Row(
       children: [
@@ -410,8 +502,12 @@ class _PlacesCardState extends State<PlacesCard>
             indicatorSize: TabBarIndicatorSize.tab,
             dividerHeight: 0,
             tabs: [
-              _tab(_tabNames[0], widget.places.length),
-              _tab(_tabNames[1], dangers.length, dot: dangers.isNotEmpty),
+              _tab(names[0], loading ? null : widget.places.length),
+              _tab(
+                names[1],
+                loading ? null : dangers.length,
+                dot: dangers.isNotEmpty,
+              ),
             ],
           ),
         ),
@@ -420,7 +516,8 @@ class _PlacesCardState extends State<PlacesCard>
           padding: const EdgeInsets.only(right: AppSpacing.xs),
           child: IconButton(
             tooltip:
-                '${_open ? 'Hide' : 'Show'} ${_tabNames[tab].toLowerCase()}',
+                '${_open ? 'Hide' : 'Show'} '
+                '${names[tab][0].toLowerCase()}${names[tab].substring(1)}',
             constraints: _button,
             color: _muted,
             icon: AnimatedRotation(
@@ -474,7 +571,7 @@ class _PlacesCardState extends State<PlacesCard>
             iconSize: AppSizes.icon,
           ),
           icon: const Icon(AppIcons.add),
-          label: const Text('Flag a place where you are'),
+          label: const Text('Flag a place'),
         ),
       ),
     ];

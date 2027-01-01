@@ -66,16 +66,21 @@ class AppTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
+        barrierColor: AppColors.scrim,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.panel),
         backgroundColor: dark ? AppColors.chrome : null,
+        // From the text theme, which carries the app's font.
         titleTextStyle: dark
-            ? AppTextStyles.title.copyWith(color: AppColors.onPrimary)
+            ? theme.textTheme.titleLarge?.copyWith(color: AppColors.onPrimary)
             : null,
         contentTextStyle: dark
-            ? AppTextStyles.body.copyWith(color: AppColors.onPrimaryMuted)
+            ? theme.textTheme.bodyLarge?.copyWith(
+                color: AppColors.onPrimaryMuted,
+              )
             : null,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
+        modalBarrierColor: AppColors.scrim,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.sheet),
         dragHandleColor: AppColors.onPrimaryMuted,
       ),

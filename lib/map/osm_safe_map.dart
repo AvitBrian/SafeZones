@@ -160,10 +160,32 @@ class _OsmSafeMapState extends State<OsmSafeMap> {
 class _OsmMapController implements SafeMapController {
   final MapController _controller;
 
+  MapCamera? _before;
+
   _OsmMapController(this._controller);
 
   @override
-  Future<void> moveTo(LatLng target, double zoom, {double? bearing}) async {
+  Future<void> lookDown(LatLng target, double zoom) async {
+    _before = _controller.camera;
+    _controller.moveAndRotate(target, zoom, 0);
+  }
+
+  @override
+  Future<void> lookBack() async {
+    final before = _before!;
+    _controller.moveAndRotate(before.center, before.zoom, before.rotation);
+  }
+
+  @override
+  double get tilt => 0;
+
+  @override
+  Future<void> moveTo(
+    LatLng target,
+    double zoom, {
+    double? bearing,
+    double? tilt,
+  }) async {
     if (bearing == null) {
       _controller.move(target, zoom);
     } else {

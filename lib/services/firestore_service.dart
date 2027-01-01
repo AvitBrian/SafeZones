@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:safezones/models/zone_model.dart';
 import 'package:flutter/foundation.dart';
 
+import '../models/hazard.dart';
 import '../utils/app_config.dart';
 import '../utils/nearby_area.dart';
 import '../utils/time_of_day.dart';
@@ -119,6 +120,41 @@ class FirestoreService {
   }
 
   /// Flags their owners removed are not counted.
+  /// One report per user and hazard; firestore.rules checks the id.
+  Future<void> reportHazard(
+    Hazard hazard,
+    String uid,
+    String reason,
+    String note,
+  ) => _db.collection('hazardReports').doc('${hazard.id}_$uid').set({
+    'hazardId': hazard.id,
+    'kind': hazard.kind.name,
+    'title': hazard.title,
+    'lat': hazard.center.latitude,
+    'lng': hazard.center.longitude,
+    'reason': reason,
+    'note': note,
+    'uid': uid,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+
+  Future<Set<String>> reportedHazards(String uid) async {
+    final reports = await _db
+        .collection('hazardReports')
+        .where('uid', isEqualTo: uid)
+        .get();
+    return {for (final doc in reports.docs) doc.data()['hazardId'] as String};
+  }
+
+  /// Hazards the server hid for everyone after checking reports.
+  Future<Set<String>> hiddenHazards() async {
+    final hidden = await _db
+        .collection('hiddenHazards')
+        .where('hidden', isEqualTo: true)
+        .get();
+    return {for (final doc in hidden.docs) doc.id};
+  }
+
   Future<int> countUserFlags(String userId) async {
     final snapshot = await _db
         .collection('flaggedZones')

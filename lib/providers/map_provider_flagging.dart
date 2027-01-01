@@ -15,7 +15,7 @@ extension MapProviderFlagging on MapProvider {
           position,
           LatLng(user.latitude, user.longitude),
         ) >
-        1000) {
+        MapProvider.flagReach) {
       openSnackBar(
         context,
         'Can only flag zones within 1km of your location',

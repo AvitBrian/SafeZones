@@ -87,7 +87,7 @@ void main() {
 
     expect(find.text('Profile'), findsOneWidget);
     expect(find.text('Search'), findsOneWidget);
-    expect(find.bySemanticsLabel('Flag a place where you are'), findsOneWidget);
+    expect(find.bySemanticsLabel('Flag a place'), findsOneWidget);
     // flag at 100 m and prediction at 200 m are within the default 300 m.
     expect(
       find.bySemanticsLabel(RegExp('Alerts: 2 nearby zones')),

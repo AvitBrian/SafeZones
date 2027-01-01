@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,6 +19,8 @@ class SettingsProvider extends ChangeNotifier {
   static const String _map3dKey = 'map_3d';
   static const String _mapBackendKey = 'map_backend';
   static const String _locationTrackingKey = 'location_tracking';
+  static const String _lastLatitudeKey = 'last_latitude';
+  static const String _lastLongitudeKey = 'last_longitude';
 
   /// Days. Older flags stay in Firestore for the prediction model.
   static const List<int> flagAgeChoices = [7, 30];
@@ -32,6 +35,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _showHazards = true;
   bool _map3d = true;
   int _flagMaxAgeDays = 30;
+  LatLng? _lastPosition;
 
   /// The website opens on Google's 3D map when it has a key.
   MapBackend _mapBackend = kIsWeb
@@ -62,6 +66,10 @@ class SettingsProvider extends ChangeNotifier {
   bool get map3d => _map3d;
 
   int get flagMaxAgeDays => _flagMaxAgeDays;
+
+  /// Where the app last found the user, kept on this device (the browser's
+  /// storage on the website) for the landing map to turn round.
+  LatLng? get lastPosition => _lastPosition;
 
   MapBackend get mapBackend => _mapBackend;
 
@@ -104,6 +112,10 @@ class SettingsProvider extends ChangeNotifier {
     _mapBackend = MapBackend.fromName(
       prefs.getString(_mapBackendKey) ?? _mapBackend.name,
     );
+    if ((prefs.getDouble(_lastLatitudeKey), prefs.getDouble(_lastLongitudeKey))
+        case (final latitude?, final longitude?)) {
+      _lastPosition = LatLng(latitude, longitude);
+    }
     notifyListeners();
   }
 
@@ -120,6 +132,21 @@ class SettingsProvider extends ChangeNotifier {
         await prefs.setString(key, v);
     }
     notifyListeners();
+  }
+
+  /// Nothing on screen follows it until the next visit, so it notifies no
+  /// one. Null forgets it, so the next person on a shared computer doesn't
+  /// see where the last one was.
+  Future<void> setLastPosition(LatLng? position) async {
+    _lastPosition = position;
+    final prefs = await SharedPreferences.getInstance();
+    if (position == null) {
+      await prefs.remove(_lastLatitudeKey);
+      await prefs.remove(_lastLongitudeKey);
+      return;
+    }
+    await prefs.setDouble(_lastLatitudeKey, position.latitude);
+    await prefs.setDouble(_lastLongitudeKey, position.longitude);
   }
 
   Future<void> setDarkMode(bool value) {

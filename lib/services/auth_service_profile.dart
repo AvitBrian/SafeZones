@@ -13,12 +13,8 @@ extension AuthServiceProfile on AuthService {
         'flags': user.flags,
         'createdAt': user.createdAt,
         'firebaseUser': user.firebaseUser?.uid ?? user.uid,
-      });
-      // Keep the cached profile in step with what was just saved, so the
-      // greeting shows the new username without restarting the app.
-      if (user.uid == _currentUser?.uid) {
-        await _fetchUserData();
-      }
+        // Merged, so the server's approval fields stay.
+      }, SetOptions(merge: true));
       return true;
     } catch (e) {
       debugPrint('Error saving user data: $e');
@@ -45,7 +41,6 @@ extension AuthServiceProfile on AuthService {
     await _firestore.collection('users').doc(_currentUser!.uid).update({
       'location': newLocation,
     });
-    await _fetchUserData();
   }
 }
 

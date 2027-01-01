@@ -8,6 +8,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../pages/sign_in.dart';
 import '../pages/sign_up.dart';
+import '../widgets/auth/account_pending.dart';
 import '../widgets/auth/auth_form_widgets.dart';
 import '../widgets/auth/auth_widgets.dart';
 
@@ -19,9 +20,18 @@ class AuthScreen extends StatelessWidget {
     final dark = AppColors.isDark(context);
     final background = AppColors.background(dark);
     final iconBrightness = dark ? Brightness.light : Brightness.dark;
-    final signIn = Provider.of<AuthService>(context).showSignIn;
+    final auth = Provider.of<AuthService>(context);
+    final signIn = auth.showSignIn;
     final logo = 'assets/images/logo_${dark ? 'dark' : 'light'}.png';
-    final form = signIn
+    final form = auth.isSignedIn
+        ? <Widget>[
+            Center(
+              child: Image.asset(logo, height: 45, semanticLabel: 'SafeZones'),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            const AccountPending(),
+          ]
+        : signIn
         ? <Widget>[
             Center(
               child: Image.asset(logo, height: 45, semanticLabel: 'SafeZones'),
@@ -84,10 +94,11 @@ class AuthScreen extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: AuthSwitch(),
-                        ),
+                        if (!auth.isSignedIn)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                            child: AuthSwitch(),
+                          ),
                       ],
                     ),
                   ),

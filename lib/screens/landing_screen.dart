@@ -11,6 +11,7 @@ import '../pages/privacy_policy_page.dart';
 import '../pages/sign_in.dart';
 import '../pages/sign_up.dart';
 import '../providers/map_provider.dart';
+import '../providers/settings_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_icons.dart';
@@ -20,6 +21,7 @@ import '../theme/app_theme.dart';
 import '../utils/distance_text.dart';
 import '../utils/next_screen.dart';
 import '../utils/wide_layout.dart';
+import '../widgets/auth/account_pending.dart';
 import '../widgets/auth/auth_form_widgets.dart';
 import '../widgets/auth/auth_widgets.dart';
 import '../widgets/map_surface.dart';
@@ -61,9 +63,14 @@ final _safePlaces = OnboardingStep(
 );
 
 /// The website's page for signed-out visitors, laid over the live map while
-/// it turns slowly round Kigali.
+/// it turns slowly round the visitor's last known position, or Kigali.
 class LandingScreen extends StatefulWidget {
   static const LatLng kigali = LatLng(-1.9441, 30.0619);
+
+  /// Never asks for the location: only a position saved after an earlier
+  /// sign-in counts.
+  static LatLng centre(SettingsProvider settings) =>
+      settings.lastPosition ?? kigali;
 
   /// Shown over the map at the bottom of the screen, where the
   /// OpenStreetMap tile licence asks for it.
@@ -98,7 +105,7 @@ class _LandingScreenState extends State<LandingScreen>
   bool _waited = false;
 
   void _turnMap() => context.read<MapProvider>().orbit(
-    LandingScreen.kigali,
+    LandingScreen.centre(context.read<SettingsProvider>()),
     360 * _orbit.value,
   );
 
@@ -244,25 +251,30 @@ class _LandingScreenState extends State<LandingScreen>
   );
 
   Widget _signIn(bool wide) {
-    final signIn = context.watch<AuthService>().showSignIn;
+    final auth = context.watch<AuthService>();
+    final signIn = auth.showSignIn;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AuthGreeting(
-          title: signIn ? 'Sign in to open the map' : 'Create your account',
-          // A heading, without the letter spacing of the text around it.
-          titleStyle: AppTextStyles.label.copyWith(letterSpacing: 0),
-          lines: [
-            signIn
-                ? 'Use the same account as the SafeZones app.'
-                : 'Use it on the website and in the SafeZones app.',
-          ],
-          lineStyle: AppTextStyles.bodySmall,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        signIn ? const SignInForm() : const SignUpForm(),
-        const SizedBox(height: AppSpacing.sm),
-        const AuthSwitch(),
+        if (auth.isSignedIn)
+          const AccountPending()
+        else ...[
+          AuthGreeting(
+            title: signIn ? 'Sign in to open the map' : 'Create your account',
+            // A heading, without the letter spacing of the text around it.
+            titleStyle: AppTextStyles.label.copyWith(letterSpacing: 0),
+            lines: [
+              signIn
+                  ? 'Use the same account as the SafeZones app.'
+                  : 'Use it on the website and in the SafeZones app.',
+            ],
+            lineStyle: AppTextStyles.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          signIn ? const SignInForm() : const SignUpForm(),
+          const SizedBox(height: AppSpacing.sm),
+          const AuthSwitch(),
+        ],
         if (!wide) Center(child: _howLink()),
       ],
     );
@@ -354,10 +366,11 @@ class _LandingScreenState extends State<LandingScreen>
             ),
           ],
         ),
-        Text(
-          'Map data ${OsmAttribution.text}',
-          style: AppTextStyles.bodySmall.merge(_muted),
-        ),
+        if (widget.attribution != null)
+          Text(
+            'Map data ${OsmAttribution.text}',
+            style: AppTextStyles.bodySmall.merge(_muted),
+          ),
       ],
     );
     return wide
@@ -404,10 +417,7 @@ class _LandingScreenState extends State<LandingScreen>
       data: AppTheme.chrome(Theme.of(context)),
       child: Stack(
         children: [
-          // The page stops above the map's bottom row, so nothing covers
-          // Google's logo and terms.
           Positioned.fill(
-            bottom: AppSpacing.xxl,
             child: LayoutBuilder(
               builder: (context, viewport) {
                 final margin = EdgeInsets.symmetric(
@@ -425,17 +435,24 @@ class _LandingScreenState extends State<LandingScreen>
                         constraints: BoxConstraints(
                           minHeight: viewport.maxHeight,
                         ),
-                        child: Align(
-                          alignment: wide
-                              ? Alignment.center
-                              : Alignment.topCenter,
-                          child: Padding(
-                            padding: const EdgeInsets.all(
-                              AppSpacing.screenEdge,
-                            ),
-                            child: SizedBox(
-                              width: wide ? LandingScreen._cardWidth : null,
-                              child: card,
+                        // The first view keeps clear of Google's logo and
+                        // terms; once scrolled, the sheet covers the map.
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.xxl,
+                          ),
+                          child: Align(
+                            alignment: wide
+                                ? Alignment.center
+                                : Alignment.topCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.all(
+                                AppSpacing.screenEdge,
+                              ),
+                              child: SizedBox(
+                                width: wide ? LandingScreen._cardWidth : null,
+                                child: card,
+                              ),
                             ),
                           ),
                         ),

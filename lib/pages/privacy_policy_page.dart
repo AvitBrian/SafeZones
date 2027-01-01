@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:skeletonizer/skeletonizer.dart' show BoneMock;
 
 import '../theme/app_text_styles.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/page_title.dart';
 import '../widgets/readable_width.dart';
+import '../widgets/skeleton.dart';
 
 class PrivacyPolicyPage extends StatelessWidget {
   const PrivacyPolicyPage({super.key});
@@ -20,9 +22,6 @@ class PrivacyPolicyPage extends StatelessWidget {
       body: FutureBuilder<String>(
         future: rootBundle.loadString('assets/texts/privacy_policy.txt'),
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
           if (snapshot.hasError) {
             return const Center(child: Text('Failed to load privacy policy'));
           }
@@ -34,11 +33,15 @@ class PrivacyPolicyPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    snapshot.data ?? 'No privacy policy available',
-                    style: AppTextStyles.body.copyWith(
-                      height: 1.6,
-                      color: AppColors.text(dark),
+                  LoadingRows(
+                    dark: dark,
+                    enabled: !snapshot.hasData,
+                    child: Text(
+                      snapshot.data ?? BoneMock.longParagraph,
+                      style: AppTextStyles.body.copyWith(
+                        height: 1.6,
+                        color: AppColors.text(dark),
+                      ),
                     ),
                   ),
                 ],

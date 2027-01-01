@@ -13,6 +13,15 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // The map's data is open only to accounts with a confirmed email that the
+    // owner has approved. Only the server sets `approved`.
+    function approvedUser() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid))
+             .data.get('approved', false) == true;
+    }
+
     function isPrediction(data) {
       return data.get('userId', '') == 'AI' || data.get('source', '') == 'model';
     }
@@ -82,17 +91,17 @@ service cloud.firestore {
     }
 
     match /flaggedZones/{zoneId} {
-      allow read: if signedIn();
+      allow read: if approvedUser();
 
       // New user flags only; createdAt must be the server time.
-      allow create: if signedIn()
+      allow create: if approvedUser()
         && hasValidFlagFields(request.resource.data)
         && request.resource.data.createdAt == request.time;
 
       // Predictions accept votes only. User flags have no voting; only the
       // owner may edit them, keeping the original createdAt, or remove them
       // from the map.
-      allow update: if signedIn() && (
+      allow update: if approvedUser() && (
         (isPrediction(resource.data) && isValidVote())
         || (!isPrediction(resource.data) && isHideByOwner())
         || (!isPrediction(resource.data)
@@ -102,15 +111,58 @@ service cloud.firestore {
       );
     }
 
+    // A user saying a map-made hazard is wrong, as
+    // FirestoreService.reportHazard writes it: one per user and hazard, kept
+    // as sent. The server reads them; users read only their own.
+    match /hazardReports/{reportId} {
+      function reportFields() {
+        return ['hazardId', 'kind', 'title', 'lat', 'lng', 'reason', 'note',
+                'uid', 'createdAt'];
+      }
+
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if approvedUser()
+        && request.resource.data.keys().hasOnly(reportFields())
+        && request.resource.data.keys().hasAll(reportFields())
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.hazardId is string
+        && request.resource.data.hazardId.matches('hazard_[a-z]+_[-0-9.]+_[-0-9.]+')
+        && reportId == request.resource.data.hazardId + '_' + request.auth.uid
+        && request.resource.data.kind is string
+        && request.resource.data.kind.size() <= 20
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.lat is number
+        && request.resource.data.lng is number
+        && request.resource.data.reason in ['missing', 'wrong_place',
+                                            'not_dangerous', 'other']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Hazards the server hid for everyone after checking reports.
+    match /hiddenHazards/{hazardId} {
+      allow read: if approvedUser();
+    }
+
     // Profiles: each user reads and writes only their own document, with the
-    // fields AuthService writes.
+    // fields AuthService writes. The approval fields belong to the server.
     match /users/{userId} {
+      function profileFields() {
+        return ['uid', 'email', 'username', 'location', 'profileImageUrl',
+                'emailVerified', 'flags', 'createdAt', 'firebaseUser',
+                'flagsCount'];
+      }
+
       allow read: if signedIn() && request.auth.uid == userId;
-      allow create, update: if signedIn() && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly([
-             'uid', 'email', 'username', 'location', 'profileImageUrl',
-             'emailVerified', 'flags', 'createdAt', 'firebaseUser',
-             'flagsCount']);
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(profileFields());
+      allow update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys()
+             .hasOnly(profileFields().concat(['approved', 'approvalRequested']))
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['approved', 'approvalRequested']);
     }
   }
 }

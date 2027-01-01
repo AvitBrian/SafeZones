@@ -50,10 +50,16 @@ class MapProvider with ChangeNotifier {
   );
 
   List<Hazard> _hazards = [];
+
+  /// Hidden for everyone by the server, or reported by this user.
+  final Set<String> _hiddenHazards = {};
   LatLng? _hazardsAt;
   bool _loadingHazards = false;
   Set<HazardPart> _hazardProblems = {};
   Place? _explore;
+
+  /// The tilt when exploring started, so [showExplored] can return to it.
+  double? _exploreTilt;
   final RouteService _routes = RouteService();
   Hazard? _routeTo;
   WalkingRoute? _route;
@@ -86,6 +92,9 @@ class MapProvider with ChangeNotifier {
   MapProvider(this._settings);
 
   static const double zoneLoadRadiusKm = 5;
+
+  /// Metres from the user a flag may be placed.
+  static const double flagReach = 1000;
   static const double zoneRefreshDistanceMeters = 1000;
   static const double arrivedWithin = 30;
   static const double rerouteAfter = 40;

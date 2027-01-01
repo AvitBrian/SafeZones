@@ -80,6 +80,9 @@ class AppSizes {
   /// From this width the website floats its panels over a full map.
   static const double wideLayoutWidth = 960;
 
+  /// The pictures that go with a message, such as on the sign-in card.
+  static const double illustration = 200;
+
   static const double iconSmall = 16;
   static const double icon = 24;
   static const double iconLarge = 32;
@@ -91,4 +94,7 @@ class AppMotion {
   static const Duration short = Duration(milliseconds: 200);
   static const Duration medium = Duration(milliseconds: 350);
   static const Duration long = Duration(milliseconds: 500);
+
+  /// How far a pulsing ring grows before it fades out.
+  static const double pulseScale = 1.6;
 }

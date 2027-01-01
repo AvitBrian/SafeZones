@@ -142,6 +142,9 @@ def test_flags_of_deleted_accounts_go_30_days_after_they_were_hidden():
         "shown": {"userId": "gone", "dangerTag": "Theft"},
     })
     client.collection("users").docs.update({"gone": {}, "kept": {}})
+    client.collection("hazardReports").docs.update({
+        "old_gone": {"uid": "gone", "accountGoneAt": long_ago}, "new_gone": {"uid": "gone"},
+        "x_reporter": {"uid": "reporter"}})
     asked = []
 
     def missing(uids):
@@ -149,11 +152,13 @@ def test_flags_of_deleted_accounts_go_30_days_after_they_were_hidden():
         return {"gone"} & uids
 
     assert FlagStore(client).delete_flags_of_deleted_accounts(now, missing) == 1
-    assert asked == [{"gone", "alive", "kept"}]
+    assert asked == [{"gone", "alive", "kept", "reporter"}]
     docs = client.collection("flaggedZones").docs
     assert set(docs) == {"gone_recent", "gone_undated", "no_profile", "shown"}
     assert docs["gone_undated"]["hiddenAt"] == now.to_pydatetime()
     assert set(client.collection("users").docs) == {"kept"}
+    reports = client.collection("hazardReports").docs
+    assert set(reports) == {"new_gone", "x_reporter"} and reports["new_gone"]["accountGoneAt"] == now.to_pydatetime()
 
 
 def test_nothing_is_deleted_when_auth_cannot_be_read():

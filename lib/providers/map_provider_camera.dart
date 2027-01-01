@@ -18,8 +18,9 @@ extension MapProviderCamera on MapProvider {
     LatLng target,
     double zoom, {
     double? bearing,
+    double? tilt,
   }) async {
-    await _mapController?.moveTo(target, zoom, bearing: bearing);
+    await _mapController?.moveTo(target, zoom, bearing: bearing, tilt: tilt);
   }
 
   /// [bearing] null keeps the current one.
@@ -54,6 +55,11 @@ extension MapProviderCamera on MapProvider {
       zonetype == ZoneType.flag ? SafeMap.flagZoom : SafeMap.dangerZoneZoom,
     );
   }
+
+  Future<void> lookDown(LatLng target, double zoom) async =>
+      _mapController?.lookDown(target, zoom);
+
+  Future<void> lookBack() async => _mapController?.lookBack();
 
   Future<void> centerOnPoint(LatLng point) =>
       _moveCamera(point, SafeMap.dangerZoneZoom);
